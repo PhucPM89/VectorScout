@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from etl.backtest import fit_empirical_bayes_joint_model, predict_joint_site_posteriors
 from etl.constants import classify_time_bucket, get_ability_meta
 from etl.extract_val import _build_bayesian_tells, patch_sort_key, select_supplement_pose
 from etl.geometry import DamageCalibrator, MapLandmarks, WalkableMapGrid, discover_map_landmarks, wilson_ci
@@ -142,3 +143,36 @@ def test_discover_map_landmarks_and_taxonomy():
     assert set(lm.sites.keys()) == {"A", "B"}
     assert get_ability_meta("poison-cloud").is_thrown_placeable is True
     assert get_ability_meta("trapwire").is_thrown_placeable is False
+
+
+def test_official_riot_lotus_callouts_prevent_site_swap():
+    lm = discover_map_landmarks([], [], [], n_sites=3, map_name="lotus")
+    # Official Riot Lotus A Site is at y ~ +5557; C Site is at y ~ -4819 (fixes v1/v2 A<->C swap!)
+    assert lm.sites["A"][1] > 3000.0
+    assert lm.sites["C"][1] < -2000.0
+    assert lm.label_point(4401.0, 4918.0) == "A Rubble"
+    assert lm.site_of_point(4401.0, 4918.0) == "A"
+
+
+def test_empirical_bayes_joint_model_spotted_and_absent_updates():
+    recs = []
+    for i in range(12):
+        recs.append({
+            "weakSites": {"C"} if i < 10 else {"A"},
+            "earlyTells": {("gatecrash", "A Site"), ("haunt", "A Rubble")},
+            "replayId": "r1",
+        })
+    for i in range(24):
+        recs.append({
+            "weakSites": {"A"} if i < 18 else {"C"},
+            "earlyTells": {("dark-cover", "C Mound")},
+            "replayId": "r2",
+        })
+    m = fit_empirical_bayes_joint_model(recs, ["A", "B", "C"], alpha=4.0, damp=0.55)
+    prior_c = m["priors"]["C"]
+    # Spotting BOTH Gatecrash @ A Site AND confirming Dark Cover @ C Mound ABSENT boosts P(C weak)!
+    post_one = predict_joint_site_posteriors(m, {("gatecrash", "A Site")}, set())["C"]
+    post_joint = predict_joint_site_posteriors(m, {("gatecrash", "A Site"), ("haunt", "A Rubble")}, {("dark-cover", "C Mound")})["C"]
+    assert post_one > prior_c
+    assert post_joint > post_one
+    assert 0.0 < post_joint < 1.0

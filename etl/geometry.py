@@ -21,8 +21,10 @@ Core invariants:
 
 from __future__ import annotations
 
+import json
 import math
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
@@ -290,8 +292,22 @@ class MapLandmarks:
     defender_spawn: Tuple[float, float]
     attacker_spawn: Tuple[float, float]
     mid_center: Tuple[float, float]
+    callouts: Optional[List[dict]] = None
+    minimap_meta: Optional[dict] = None
 
     def label_point(self, x: float, y: float) -> str:
+        """Return official Riot tournament callout (e.g. 'A Rubble', 'B Pillars', 'C Waterfall')."""
+        if self.callouts:
+            best_name = None
+            best_d = float("inf")
+            for c in self.callouts:
+                d = math.hypot(x - c["x"], y - c["y"])
+                if d < best_d:
+                    best_d = d
+                    best_name = c["name"]
+            if best_name:
+                return best_name
+        # Fallback if map not in callouts catalog
         best_site = None
         best_dist = float("inf")
         for sname, (sx, sy) in self.sites.items():
@@ -301,8 +317,6 @@ class MapLandmarks:
                 best_site = sname
         d_def = math.hypot(x - self.defender_spawn[0], y - self.defender_spawn[1])
         d_atk = math.hypot(x - self.attacker_spawn[0], y - self.attacker_spawn[1])
-        d_mid = math.hypot(x - self.mid_center[0], y - self.mid_center[1])
-
         if best_site and best_dist <= 1850.0:
             return f"{best_site} Site"
         if d_def <= 1700.0:
@@ -310,12 +324,23 @@ class MapLandmarks:
         if d_atk <= 1700.0:
             return "Attacker Spawn"
         if best_site and best_dist <= 3400.0:
-            if d_atk < d_def:
-                return f"{best_site} Main"
-            return f"{best_site} Link"
-        if d_mid <= 2600.0:
-            return "Mid"
-        return f"{best_site} Approach" if best_site else "Mid"
+            return f"{best_site} Main" if d_atk < d_def else f"{best_site} Link"
+        return "Mid"
+
+    def site_of_point(self, x: float, y: float) -> Optional[str]:
+        """Map any world coordinate to official superRegion site ('A'|'B'|'C') or None if Mid/Spawn."""
+        if self.callouts:
+            best_sr = None
+            best_d = float("inf")
+            for c in self.callouts:
+                d = math.hypot(x - c["x"], y - c["y"])
+                if d < best_d:
+                    best_d = d
+                    best_sr = c.get("superRegion", "")
+            if best_sr in self.sites:
+                return best_sr
+            return None
+        return self.nearest_site(x, y)
 
     def nearest_site(self, x: float, y: float) -> Optional[str]:
         best_site = None
@@ -328,12 +353,31 @@ class MapLandmarks:
         return best_site
 
     def to_dict(self) -> dict:
-        return {
+        out = {
             "sites": {k: {"x": round(v[0], 1), "y": round(v[1], 1)} for k, v in self.sites.items()},
             "defenderSpawn": {"x": round(self.defender_spawn[0], 1), "y": round(self.defender_spawn[1], 1)},
             "attackerSpawn": {"x": round(self.attacker_spawn[0], 1), "y": round(self.attacker_spawn[1], 1)},
             "mid": {"x": round(self.mid_center[0], 1), "y": round(self.mid_center[1], 1)},
         }
+        if self.callouts:
+            out["callouts"] = self.callouts
+        if self.minimap_meta:
+            out["minimap"] = self.minimap_meta
+        return out
+
+
+_OFFICIAL_CALLOUTS_CACHE: Optional[Dict[str, dict]] = None
+
+
+def load_official_map_callouts() -> Dict[str, dict]:
+    global _OFFICIAL_CALLOUTS_CACHE
+    if _OFFICIAL_CALLOUTS_CACHE is None:
+        p = Path(__file__).resolve().parent / "map_callouts.json"
+        if p.exists():
+            _OFFICIAL_CALLOUTS_CACHE = json.loads(p.read_text(encoding="utf-8"))
+        else:
+            _OFFICIAL_CALLOUTS_CACHE = {}
+    return _OFFICIAL_CALLOUTS_CACHE
 
 
 def discover_map_landmarks(
@@ -341,6 +385,7 @@ def discover_map_landmarks(
     def_spawn_points: Sequence[Tuple[float, float]],
     atk_spawn_points: Sequence[Tuple[float, float]],
     n_sites: int = 2,
+    map_name: Optional[str] = None,
 ) -> MapLandmarks:
     if def_spawn_points:
         d_arr = np.array(def_spawn_points, dtype=np.float64)
@@ -354,28 +399,63 @@ def discover_map_landmarks(
     else:
         atk_spawn = (0.0, 0.0)
 
+    official_all = load_official_map_callouts()
+    official = official_all.get(map_name.lower()) if map_name else None
+
     sites: Dict[str, Tuple[float, float]] = {}
-    if len(plant_points) >= n_sites * 3:
+    if official and official.get("sites"):
+        # Use exact official Riot site identity (prevents A/C swaps!) refined by nearest plant cluster
+        official_sites = {k: (float(v["x"]), float(v["y"])) for k, v in official["sites"].items()}
+        if len(plant_points) >= len(official_sites) * 3:
+            p_arr = np.array(plant_points, dtype=np.float64)
+            # Snap each plant to its closest official site to get exact default-plant centroid
+            by_site: Dict[str, List[Tuple[float, float]]] = {k: [] for k in official_sites}
+            for px, py in plant_points:
+                best_k = min(official_sites.keys(), key=lambda k: math.hypot(px - official_sites[k][0], py - official_sites[k][1]))
+                by_site[best_k].append((px, py))
+            for k, orig_pt in official_sites.items():
+                if len(by_site[k]) >= 3:
+                    arr_k = np.array(by_site[k], dtype=np.float64)
+                    sites[k] = (float(np.median(arr_k[:, 0])), float(np.median(arr_k[:, 1])))
+                else:
+                    sites[k] = orig_pt
+        else:
+            sites = official_sites
+    elif len(plant_points) >= n_sites * 3:
         p_arr = np.array(plant_points, dtype=np.float64)
         km = KMeans(n_clusters=n_sites, n_init=10, random_state=42)
         km.fit(p_arr)
         centers = km.cluster_centers_
         ax = def_spawn[0] - atk_spawn[0]
         ay = def_spawn[1] - atk_spawn[1]
-        def _side_key(c: np.ndarray) -> float:
-            rx = c[0] - atk_spawn[0]
-            ry = c[1] - atk_spawn[1]
-            return ax * ry - ay * rx
-        ordered = sorted(centers, key=_side_key)
-        labels = ["A", "B", "C"][:n_sites]
-        for lbl, c in zip(labels, ordered):
+        ordered = sorted(centers, key=lambda c: ax * (c[1] - atk_spawn[1]) - ay * (c[0] - atk_spawn[0]))
+        for lbl, c in zip(["A", "B", "C"][:n_sites], ordered):
             sites[lbl] = (float(c[0]), float(c[1]))
     elif plant_points:
         p_arr = np.array(plant_points, dtype=np.float64)
         sites["A"] = (float(np.mean(p_arr[:, 0])), float(np.mean(p_arr[:, 1])))
 
     mid = (0.5 * (def_spawn[0] + atk_spawn[0]), 0.5 * (def_spawn[1] + atk_spawn[1]))
-    return MapLandmarks(sites=sites, defender_spawn=def_spawn, attacker_spawn=atk_spawn, mid_center=mid)
+    minimap_meta = None
+    callouts_list = None
+    if official:
+        callouts_list = official.get("callouts")
+        minimap_meta = {
+            "image": official["minimapImage"],
+            "xMultiplier": official["xMultiplier"],
+            "yMultiplier": official["yMultiplier"],
+            "xScalarToAdd": official["xScalarToAdd"],
+            "yScalarToAdd": official["yScalarToAdd"],
+            "alignmentHitRate": official["alignmentHitRate"],
+        }
+    return MapLandmarks(
+        sites=sites,
+        defender_spawn=def_spawn,
+        attacker_spawn=atk_spawn,
+        mid_center=mid,
+        callouts=callouts_list,
+        minimap_meta=minimap_meta,
+    )
 
 
 class DamageCalibrator:

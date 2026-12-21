@@ -11,6 +11,49 @@ export interface CorpusMeta {
   topEvents: string[];
 }
 
+export interface WalkforwardCalibrationBin {
+  bin: string;
+  count: number;
+  predictedMean: number;
+  observedRate: number;
+}
+
+export interface WalkforwardReport {
+  methodology: string;
+  teamMapSplitsEvaluated: number;
+  unseenFutureGames: number;
+  unseenFutureDefRounds: number;
+  weakSitePrediction: {
+    totalSitePredictions: number;
+    naivePriorBrier: number;
+    rawMleBrier: number;
+    empiricalBayesBrier: number;
+    brierSkillScorePct: number;
+    naivePriorLogLoss: number;
+    empiricalBayesLogLoss: number;
+    top1PriorAccuracy: number;
+    top1ModelAccuracy: number;
+    top1EvalRounds: number;
+    expectedCalibrationError: number;
+    beatsNaivePrior: boolean;
+    beatsRawMle: boolean;
+    calibrationCurve: WalkforwardCalibrationBin[];
+  };
+  placeableHotzonePrecisionAt3: {
+    unseenCastsEvaluated: number;
+    hitWithin450cm: number;
+    precisionAt3: number;
+    randomWalkableBaseline: number;
+    liftVsRandom: number;
+  };
+  operatorZoneTop2Prediction: {
+    unseenOpRounds: number;
+    top2HitRate: number;
+    uniformBaseline: number;
+    liftVsUniform: number;
+  };
+}
+
 export interface DamageCalibEntry {
   weights: number[];
   trainSamples: number;
@@ -50,10 +93,28 @@ export interface VectorScoutIndex {
   version?: string;
   generatedAt: string;
   corpus: CorpusMeta;
+  walkforward?: WalkforwardReport;
   damageCalibration: Record<string, DamageCalibEntry>;
   maps: string[];
   teams: TeamIndexEntry[];
   abilityTaxonomy: Record<string, AbilityTaxonomyEntry>;
+}
+
+export interface MapCalloutPoint {
+  name: string;
+  superRegion: string;
+  region: string;
+  x: number;
+  y: number;
+}
+
+export interface MapMinimapMeta {
+  image: string;
+  xMultiplier: number;
+  yMultiplier: number;
+  xScalarToAdd: number;
+  yScalarToAdd: number;
+  alignmentHitRate: number;
 }
 
 export interface MapData {
@@ -78,6 +139,8 @@ export interface MapData {
     defenderSpawn: { x: number; y: number };
     attackerSpawn: { x: number; y: number };
     mid: { x: number; y: number };
+    callouts?: MapCalloutPoint[];
+    minimap?: MapMinimapMeta;
   };
 }
 
@@ -190,6 +253,30 @@ export interface BayesianTellsSection {
   totalDefRounds: number;
   priors: Record<string, number>;
   tells: BayesianTell[];
+}
+
+export interface JointBayesSignal {
+  id: string;
+  ability: string;
+  displayName: string;
+  agent: string;
+  zone: string;
+  observedRounds: number;
+  baseRate: number;
+  topSite: string;
+  singleLift: number;
+  direction?: "WEAKENS" | "STACKS";
+  logOddsPresent: Record<string, number>;
+  logOddsAbsent: Record<string, number>;
+  replayId?: string | null;
+}
+
+export interface JointBayesModel {
+  nTrain: number;
+  alpha: number;
+  damp: number;
+  priors: Record<string, number>;
+  signals: JointBayesSignal[];
 }
 
 export interface WeaponSightline {
@@ -346,6 +433,7 @@ export interface TeamMapSection {
   };
   defensiveSetups: DefensiveSetup[];
   bayesianTells?: BayesianTellsSection;
+  jointBayes?: JointBayesModel;
   weapons: {
     defender: Record<string, WeaponProfile>;
     attacker: Record<string, WeaponProfile>;
@@ -368,6 +456,7 @@ export interface TeamDossier {
   maps: Record<string, TeamMapSection>;
 }
 
-export type ActiveLayer = "placeable" | "utility" | "operator" | "setups" | "tells" | "matchup";
+export type ActiveLayer = "placeable" | "utility" | "operator" | "setups" | "tells" | "route" | "matchup";
 export type TimeFilter = "all" | "pre" | "0-20s" | "20-40s" | "40s+";
 export type PatchEra = "all" | "recent";
+export type SignalEvidenceState = "neutral" | "spotted" | "absent";

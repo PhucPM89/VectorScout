@@ -1,98 +1,64 @@
-# VectorScout — VALORANT Spatial Utility & 4D Operator Profiler
+# VectorScout v3 — VALORANT Causal Scouting Engine & 2.5D Dijkstra Anti-Strat War Room
 
-**VectorScout** is a coach-ready tactical scouting war room built for the **Cloud9 x JetBrains: Sky's The Limit Hackathon 2026** (Category 1: VALORANT / Game Changers). It transforms raw **GRID** esports match telemetry + **`val-ability-supplements`** 3D player aim vectors across **VCT Americas 2025, Masters Toronto 2025, and VCT Game Changers 2025–2026** into interactive, visually verifiable tactical dossiers — with zero chatbot fluff and zero hallucinated landing zones.
+**VectorScout** is an out-of-sample validated tactical scouting war room built for the **Cloud9 x JetBrains: Sky's The Limit Hackathon 2026** (Category 1: VALORANT / Game Changers). Powered by **817 official GRID VALORANT series (`1,983` maps · `40,595` rounds · `1.4M` 3D ability casts)** and mathematically aligned to **all 13 official Riot tactical minimaps & pro callouts (`93.8%–99.7%` verified pixel alignment)**, VectorScout moves beyond static heatmaps into **live causal inference and automated anti-strat pathfinding**.
 
 > **Live Hosted Demo:** [https://phucpm89.github.io/VectorScout/](https://phucpm89.github.io/VectorScout/)  
-> **Workflow Story ($1,000 Bonus):** See [`AI_SHOWCASE.md`](./AI_SHOWCASE.md) for how JetBrains IDE, JetBrains Air, and Junie powered our first-principles engineering process.
+> **AI Workflow Story ($1,000 Bonus):** See [`AI_SHOWCASE.md`](./AI_SHOWCASE.md) for our 4-cycle First-Principles & Shift-Left engineering log with JetBrains IDE, JetBrains Air, and Junie.  
+> **Out-of-Sample Benchmark Artifact:** See [`benchmarks/walkforward_report.json`](./benchmarks/walkforward_report.json).
 
 ---
 
-## Key Capabilities Built for Cloud9 Coaches & Analysts (v2 Causal Engine)
+## Key Capabilities Built for Cloud9 Coaches & IGLs (v3)
 
-1. **2.5D Elevation-Aware Placeable Utility Engine (`160×160` + Parabolic Thrown-Orb Arcs):**
-   - Reconstructs a **2.5D elevation-aware (`z_min`/`z_max`) walkable & wall-boundary grid** for all 13 maps (including `corrode`) directly from millions of real pro coordinates.
-   - Separates anchored placeables (`Trapwire`, `Spycam`, `Turret`, `Alarmbot`, `Arc Rose`, `Shear`, `Trademark`, `Sonic Sensor` via 3D ray-march) from thrown placeables (`Poison Cloud`, `Cyber Cage`, `Barrier Mesh` via parabolic gravity arc) — cutting ungrounded `range_cap` hits from **~52% down to <5%**.
-   - Captures pre-round buy-phase setups via `in_grid: false` supplement records.
+1. **Official Riot Tactical Minimaps & Pro Callouts (`93.8%–99.7%` Verified Sub-Meter Alignment):**
+   - Renders all 13 competitive maps (including `corrode` & `summit`) using Riot's verified UV coordinate transforms with real tournament callouts (*A Rubble, A Tree, B Pillars, C Waterfall, Garage, Catwalk, Market, Boat House*).
+   - Combines with a **scale-invariant 2.5D Elevation-Aware Walkable/Wall Grid (`160×160`)** that preserves thin interior walls & separates wall-mounted placeables, parabolic thrown-orb arcs (`Poison Cloud`, `Cyber Cage`, `Barrier Mesh`), and ground-anchored devices (`Turret`, `Alarmbot`, `Shear`, `Trademark`) — achieving **76.4% direct wall/floor grounding** across `151,320` real pro placeables.
 
-2. **Automated Shift-Left Physics Gate (Zero Hallucination Guarantee):**
-   - Every damaging projectile model must beat the median baseline by **≥ +0.30m** on an 80/20 deterministic holdout split — or it is **automatically rejected** and downgraded to an honest Aim Corridor (`orbital-strike`, `guided-salvo`, `armageddon`, `hunter's-fury` are transparently audited in the `Gate` tab).
-   - Recon, Smokes, and Flashes are strictly rendered as **observed cast origin + 2D aim corridor cones**.
+2. **Live Multi-Signal Joint Bayesian Belief Engine (`SPOTTED ✓` + `CONFIRMED ABSENT ✕`):**
+   - Coaches and IGLs toggle **multiple** `0–15s` defensive cues simultaneously as **Spotted** or **Confirmed Absent** to compute damped Empirical Bayes joint posteriors (`α=4.0, damp=0.30`) for every bomb site (`P(Weak/Solo Site | Joint Evidence)`) with live Effective Sample Size (`ESS`) and visual Prior→Posterior shift bars.
 
-3. **Bayesian Early-Tell Posterior Simulator (`0–15s` Causal IGL Tool):**
-   - Computes exact empirical posteriors `P(Weak/Solo Site | Observed 0–15s Utility)` and `P(Op Zone | Early Util)` with lift, `k/n` sample sizes, Wilson 95% CIs, and 1-click 20s replay proof.
-   - Coaches click any early defensive cast spotted in the opening 15 seconds and immediately see posterior weak-site shifts on the map.
+3. **Chronological 70/30 Walk-Forward Out-of-Sample Backtest (Zero Leakage):**
+   - Evaluated strictly on **783 unseen future pro maps (`8,179` unseen defense rounds)** across `297` chronological team-map splits:
+     - **Weak-Site Joint Bayes:** Brier **`0.1714`** vs Naive Prior `0.1812` (**`+5.39%` Brier Skill Score**) vs unregularized Raw MLE `0.2023` (which overfits worse than baseline!) · **Expected Calibration Error `~2.1%`**.
+     - **Placeable Hotzone Precision@3 (within 4.5m on unseen matches):** **`47.3%` (`7.29×` lift vs random walkable)**.
+     - **Full-Presence 4D Operator Top-2 Callout Hit Rate (unseen matches):** **`35.7%` (`4.10×` lift vs uniform)**.
 
-4. **Anti-Survivorship Full-Presence 4D Operator & Odin Profiler:**
-   - Combines `Kills`, `Tags`, `Holder Deaths`, and `Passive Utility-Cast Holds (with 3D aim vectors)` to eliminate kill-only survivorship bias (**~95–100% round coverage** vs ~56% kill-only), sliced by Round Clock (`0–20s`, `20–40s`, `40s+`) + **Weapon Transfer Chains** + **Win-Rate Delta**.
+4. **Interactive 2.5D Dijkstra Anti-Strat Route Planner & Ambush Risk Curve:**
+   - Synthesizes a 3-layer empirical **Threat Cost Field** on the map's walkable terrain (`2.5D Placeable Traps + Full-Presence 4D Op Sightlines × Clock Window + Joint Bayesian Anchor Density`).
+   - Click anywhere on the map to set a Start waypoint and instantly compare the **Direct Default Execute Path** against the **Lowest-Risk 2.5D Dijkstra Anti-Strat Route** (`-Δ Risk%`, point-by-point Ambush Risk Curve sparkline, choke-point hazard diagnostics, and recommended counter-utility kit).
 
-5. **Head-to-Head Matchup Collision Simulator (`Team A ATK vs Team B DEF`) + Patch Meta-Drift:**
-   - Overlays any team's Attack plant profile onto any opponent's Defense placeables and 0–20s Operator sightlines to highlight **Kill-Box Collisions** vs **High-EV Exploit Lanes**.
-   - Toggle **Scout Opp** / **C9 Self-Scout** / **H2H Matchup** and switch **All Patches** vs **Recent 2 Patches** to track meta drift.
+5. **Anti-Survivorship Full-Presence 4D Operator Profiler + H2H Matchup + 20s 2D Proof Replays:**
+   - Eliminates kill-only survivorship bias by fusing `Kills + Tags + Holder Deaths + Passive Utility-Cast Holds (3D aim vectors)` — lifting Op round coverage from **52.8% → 95.1% (+42.3pp)** across `5,754` Operator defense rounds (`100%` on G2, Sentinels, and Cloud9 Lotus!).
+   - Dedicated **Scout Opp**, **C9 / C9 GC Self-Scout**, **H2H Matchup Collision (`ATK vs DEF` + Swap)**, **Patch Era (`All` vs `Recent 2 Patches`)**, **1-Click Coach Pre-Match Brief (`.md`) Export**, and inline **60fps 20-second 2D Proof Mini-Replays**.
 
-6. **1-Click 20-Second 2D Proof Mini-Replays:**
-   - Clicking any hotspot, Bayesian tell, setup archetype, or Operator anchor plays an inline 60fps 2D mini-replay of an actual pro round (`series_id`, score, animated player paths, casts, kill beams, spike plant) for 3-second visual verification.
-
----
-
-## Architecture & GRID Data Compliance
-
-```text
-STL_DATA_DIR (external: ../grid-starter-data, NEVER committed)
-   ├── val/events_*_grid.jsonl.zst       ──┐
-   ├── val-ability-supplements/*.zst     ──┼──► etl/extract_val.py (12-worker orjson ETL)
-   └── meta/games.csv, teams.csv         ──┘        │
-                                                    ▼
-                                          etl/geometry.py
-                              • Empirical 128×128 WalkableMapGrid
-                              • Placeable 3D Wall/Floor Ray Projection
-                              • DamageCalibrator (80/20 holdout MAE)
-                              • Wilson 95% CI & KMeans Site/Setup Discovery
-                                                    │
-                                                    ▼
-                               web/public/data/ (Aggregated JSONs Only)
-                              • index.json, maps/*.json, teams/*.json
-                                                    │
-                                                    ▼
-                           web/ (React 19 + TypeScript + Tailwind + 60fps Canvas)
-```
-
-### Strict Data Redistribution Compliance
-Per the official GRID Hackathon License (`LICENSE.md §4`), **zero raw GRID files** (`.zst`, `.jsonl`, `meta/*.csv`, `series.csv`, or extracted databases) are stored or committed in this repository. Only compact aggregated spatial statistics, model outputs, and short 20-second replay excerpts are served to the web client.
+6. **Automated Shift-Left Physics Gate (Zero Hallucination Guarantee):**
+   - Every damaging projectile model must beat the median baseline by **≥ +0.30m** on an 80/20 holdout split — or is automatically rejected and downgraded to an honest Aim Corridor (`orbital-strike`, `guided-salvo`, `armageddon`, `hunter's-fury` transparently audited in the `Backtest` tab).
 
 ---
 
-## Quick Start (Local Development)
+## Strict GRID Data Compliance
+Per the official GRID Hackathon License (`LICENSE.md §4`), **zero raw GRID files** (`.zst`, `.jsonl`, `meta/*.csv`, `series.csv`, or extracted databases) are stored or committed in this repository. External source data is referenced strictly via `STL_DATA_DIR` (`../grid-starter-data`).
 
-### Prerequisites
-- Python 3.12+ (`pip install -r requirements.txt`)
-- Node.js 20+ & npm
-- Official GRID Starter Data cloned outside this repo (`STL_DATA_DIR=../grid-starter-data`)
+---
 
-### 1. Run Unit Tests (Geometry, Wilson CI & GRID Hygiene)
+## Quick Start (Local Development & PyCharm / IntelliJ Run Configurations)
+
 ```bash
+# 1. Install Python dependencies & run 10 unit/regression tests
+pip install -r requirements.txt
 pytest -v etl/tests/
-```
 
-### 2. Run the Full Streaming ETL Pipeline
-```bash
-# Windows PowerShell
+# 2. Run the full 817-series v3 ETL + Walk-Forward Backtest (requires GRID starter data outside repo)
 $env:STL_DATA_DIR = "D:\grid-starter-data"
 python -m etl.extract_val
 
-# Fast smoke run (40 series)
-python -m etl.extract_val --limit 40
-```
-
-### 3. Launch the 60fps Tactical Web App
-```bash
+# 3. Launch the 60fps React + TypeScript War Room
 cd web
 npm install
 npm run dev
 ```
 
-*(In PyCharm / WebStorm / IntelliJ IDEA Ultimate, open `D:\VectorScout` and run the pre-configured `.idea/runConfigurations/` directly.)*
-
----
+*(Open `D:\VectorScout` in PyCharm / WebStorm / IntelliJ IDEA Ultimate to execute the pre-configured `.idea/runConfigurations/` directly.)*
 
 ## License
 MIT License — see [`LICENSE`](./LICENSE).

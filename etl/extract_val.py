@@ -20,6 +20,7 @@ import csv
 import datetime as dt
 import math
 import os
+import pickle
 import time
 from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor, as_completed
@@ -31,6 +32,10 @@ import orjson
 import zstandard as zstd
 from sklearn.cluster import KMeans
 
+from etl.backtest import (
+    fit_empirical_bayes_joint_model,
+    run_chronological_walkforward_backtest,
+)
 from etl.constants import (
     ABILITY_TAXONOMY,
     PRIORITY_TEAM_IDS,
@@ -1247,16 +1252,16 @@ def _build_team_map_section(
                         continue
                     z = lm.label_point(dx, dy)
                     z_counts[z] += 1
-                    for sname in lm.sites.keys():
-                        if z.startswith(sname):
-                            site_cnt[sname] += 1
+                    sr = lm.site_of_point(dx, dy)
+                    if sr and sr in lm.sites:
+                        site_cnt[sr] += 1
                     def_pts.append((dx, dy, ag, pn, z))
                 if len(def_pts) >= 4:
                     n_d = len(def_pts)
-                    fa = sum(1 for _, _, _, _, z in def_pts if z.startswith("A")) / n_d
-                    fb = sum(1 for _, _, _, _, z in def_pts if z.startswith("B")) / n_d
-                    fc = sum(1 for _, _, _, _, z in def_pts if z.startswith("C")) / n_d
-                    fm = sum(1 for _, _, _, _, z in def_pts if z == "Mid") / n_d
+                    fa = site_cnt["A"] / n_d
+                    fb = site_cnt["B"] / n_d
+                    fc = site_cnt["C"] / n_d
+                    fm = sum(1 for _, _, _, _, z in def_pts if z.startswith("Mid")) / n_d
                     weak_sites = {s for s in lm.sites.keys() if site_cnt[s] <= 1}
                     plant_zone = lm.label_point(rd["plant_pos"][0], rd["plant_pos"][1]) if rd["plant_pos"] else None
                     def_setup_records.append({
@@ -1347,11 +1352,14 @@ def _build_team_map_section(
                 non_pl += 1
         utility_layers[side] = kept
 
-    # Finalize Defensive Setups & attach setupId to records for Bayesian Tell Engine
+    # Finalize Defensive Setups, Bayesian Tells & Multi-Signal Empirical Bayes Joint Model
     defensive_setups, rec_setup_map = _build_defensive_setups(def_setup_records, def_rounds, lm)
     for ridx, rec in enumerate(def_setup_records):
         rec["setupId"] = rec_setup_map.get(ridx, "")
     bayesian_tells = _build_bayesian_tells(def_setup_records, lm)
+    joint_bayes = fit_empirical_bayes_joint_model(
+        def_setup_records, sorted(lm.sites.keys()), alpha=4.0, max_signals=16, damp=0.30
+    )
 
     # Finalize Full-Presence Weapon Profiles
     weapon_profiles: Dict[str, Dict[str, dict]] = {"defender": {}, "attacker": {}}
@@ -1463,6 +1471,9 @@ def _build_team_map_section(
     for t in bayesian_tells["tells"]:
         if t.get("replayId") not in keep_set:
             t["replayId"] = fallback_rid
+    for sig in joint_bayes.get("signals", []):
+        if sig.get("replayId") not in keep_set:
+            sig["replayId"] = fallback_rid
     for side in ("defender", "attacker"):
         for u in utility_layers[side]:
             for cl in u["clusters"]:
@@ -1492,6 +1503,7 @@ def _build_team_map_section(
         "utility": utility_layers,
         "defensiveSetups": defensive_setups,
         "bayesianTells": bayesian_tells,
+        "jointBayes": joint_bayes,
         "weapons": weapon_profiles,
         "attackProfile": attack_profile,
         "callouts": callouts,
@@ -1608,10 +1620,16 @@ def _generate_coach_callouts(
     return callouts[:6]
 
 
-def run_etl(data_dir: Path, out_dir: Path, limit: Optional[int] = None, max_teams: int = 42) -> None:
+def run_etl(
+    data_dir: Path,
+    out_dir: Path,
+    limit: Optional[int] = None,
+    max_teams: int = 42,
+    cache_file: Optional[Path] = None,
+) -> None:
     t0 = time.perf_counter()
-    print(f"[VectorScout v2 ETL] Source: {data_dir}")
-    print(f"[VectorScout v2 ETL] Output: {out_dir}")
+    print(f"[VectorScout v3 ETL] Source: {data_dir}")
+    print(f"[VectorScout v3 ETL] Output: {out_dir}")
 
     series_event_map: Dict[str, str] = {}
     with open(data_dir / "val" / "series.csv", encoding="utf-8") as fh:
@@ -1673,49 +1691,78 @@ def run_etl(data_dir: Path, out_dir: Path, limit: Optional[int] = None, max_team
         ]
         all_sids = (prio_sids + [s for s in all_sids if s not in set(prio_sids)])[:limit]
 
-    tasks = []
-    for sid in all_sids:
-        gp = str(data_dir / "val" / f"events_{sid}_grid.jsonl.zst")
-        sp = str(data_dir / "val-ability-supplements" / f"{sid}.jsonl.zst")
-        tasks.append((sid, gp, sp if os.path.exists(sp) else "", valid_games_by_series[sid], selected_team_set))
+    if cache_file and cache_file.exists():
+        print(f"[Pass 1] Loading cached Pass-1 telemetry from {cache_file}...")
+        with open(cache_file, "rb") as cf:
+            cached = pickle.load(cf)
+        global_bounds = cached["global_bounds"]
+        global_xy = cached["global_xy"]
+        global_xyz = cached["global_xyz"]
+        global_plants = cached["global_plants"]
+        global_def_spawns = cached["global_def_spawns"]
+        global_atk_spawns = cached["global_atk_spawns"]
+        global_damage_pairs = cached["global_damage_pairs"]
+        all_games = cached["all_games"]
+        print(f"  loaded {len(all_games)} games from cache in {time.perf_counter() - t0:.1f}s")
+    else:
+        tasks = []
+        for sid in all_sids:
+            gp = str(data_dir / "val" / f"events_{sid}_grid.jsonl.zst")
+            sp = str(data_dir / "val-ability-supplements" / f"{sid}.jsonl.zst")
+            tasks.append((sid, gp, sp if os.path.exists(sp) else "", valid_games_by_series[sid], selected_team_set))
 
-    workers = max(1, min(12, (os.cpu_count() or 4) - 2))
-    print(f"[Pass 1] Streaming {len(tasks)} valid VAL series across {workers} workers...")
+        workers = max(1, min(12, (os.cpu_count() or 4) - 2))
+        print(f"[Pass 1] Streaming {len(tasks)} valid VAL series across {workers} workers...")
 
-    global_bounds: Dict[str, dict] = {}
-    global_xy: Dict[str, List[Tuple[float, float]]] = defaultdict(list)
-    global_xyz: Dict[str, List[Tuple[float, float, float]]] = defaultdict(list)
-    global_plants: Dict[str, List[Tuple[float, float]]] = defaultdict(list)
-    global_def_spawns: Dict[str, List[Tuple[float, float]]] = defaultdict(list)
-    global_atk_spawns: Dict[str, List[Tuple[float, float]]] = defaultdict(list)
-    global_damage_pairs: Dict[str, List[Tuple[float, float]]] = defaultdict(list)
-    all_games: List[dict] = []
+        global_bounds = {}
+        global_xy = defaultdict(list)
+        global_xyz = defaultdict(list)
+        global_plants = defaultdict(list)
+        global_def_spawns = defaultdict(list)
+        global_atk_spawns = defaultdict(list)
+        global_damage_pairs = defaultdict(list)
+        all_games = []
 
-    done_count = 0
-    with ProcessPoolExecutor(max_workers=workers) as ex:
-        futs = [ex.submit(_process_single_series, t) for t in tasks]
-        for fut in as_completed(futs):
-            res = fut.result()
-            done_count += 1
-            if done_count % 100 == 0 or done_count == len(tasks):
-                print(f"  parsed {done_count}/{len(tasks)} series ({time.perf_counter() - t0:.1f}s)")
-            if not res:
-                continue
-            for m, b in res["map_bounds"].items():
-                global_bounds[m] = b
-            for m, pts in res["map_xy"].items():
-                global_xy[m].extend(pts)
-            for m, pts in res["map_xyz"].items():
-                global_xyz[m].extend(pts)
-            for m, pts in res["map_plants"].items():
-                global_plants[m].extend(pts)
-            for m, pts in res["map_def_spawns"].items():
-                global_def_spawns[m].extend(pts)
-            for m, pts in res["map_atk_spawns"].items():
-                global_atk_spawns[m].extend(pts)
-            for ab, pairs in res["damage_calib_pairs"].items():
-                global_damage_pairs[ab].extend(pairs)
-            all_games.extend(res["games"])
+        done_count = 0
+        with ProcessPoolExecutor(max_workers=workers) as ex:
+            futs = [ex.submit(_process_single_series, t) for t in tasks]
+            for fut in as_completed(futs):
+                res = fut.result()
+                done_count += 1
+                if done_count % 100 == 0 or done_count == len(tasks):
+                    print(f"  parsed {done_count}/{len(tasks)} series ({time.perf_counter() - t0:.1f}s)")
+                if not res:
+                    continue
+                for m, b in res["map_bounds"].items():
+                    global_bounds[m] = b
+                for m, pts in res["map_xy"].items():
+                    global_xy[m].extend(pts)
+                for m, pts in res["map_xyz"].items():
+                    global_xyz[m].extend(pts)
+                for m, pts in res["map_plants"].items():
+                    global_plants[m].extend(pts)
+                for m, pts in res["map_def_spawns"].items():
+                    global_def_spawns[m].extend(pts)
+                for m, pts in res["map_atk_spawns"].items():
+                    global_atk_spawns[m].extend(pts)
+                for ab, pairs in res["damage_calib_pairs"].items():
+                    global_damage_pairs[ab].extend(pairs)
+                all_games.extend(res["games"])
+
+        if cache_file:
+            cache_file.parent.mkdir(parents=True, exist_ok=True)
+            with open(cache_file, "wb") as cf:
+                pickle.dump({
+                    "global_bounds": global_bounds,
+                    "global_xy": dict(global_xy),
+                    "global_xyz": dict(global_xyz),
+                    "global_plants": dict(global_plants),
+                    "global_def_spawns": dict(global_def_spawns),
+                    "global_atk_spawns": dict(global_atk_spawns),
+                    "global_damage_pairs": dict(global_damage_pairs),
+                    "all_games": all_games,
+                }, cf, protocol=pickle.HIGHEST_PROTOCOL)
+            print(f"  saved Pass-1 cache -> {cache_file}")
 
     print(f"[Pass 2] Reconstructing 2.5D Elevation-Aware Grids (160x160) & landmarks for {len(global_xy)} maps...")
     map_grids: Dict[str, WalkableMapGrid] = {}
@@ -1754,6 +1801,7 @@ def run_etl(data_dir: Path, out_dir: Path, limit: Optional[int] = None, max_team
             global_def_spawns.get(mname, []),
             global_atk_spawns.get(mname, []),
             n_sites=n_sites,
+            map_name=mname,
         )
         map_landmarks[mname] = lm
         payload = {
@@ -1778,7 +1826,30 @@ def run_etl(data_dir: Path, out_dir: Path, limit: Optional[int] = None, max_team
         tag = "PASS" if info["gatePassed"] else "REJ "
         print(f"    [{tag}] {ab:<16} gain={info['gainMeters']:+.2f}m (MAE {info['holdoutMaeMeters']:.2f} vs base {info['baselineMaeMeters']:.2f})")
 
-    print(f"[Pass 3] Building v2 dossiers (Bayesian Tells + Full-Presence Op + Matchup + Drift) for {len(selected_team_set)} teams...")
+    print("[Pass 2c] Running Strict Chronological 70/30 Walk-Forward Backtest on UNSEEN future matches...")
+    walkforward_report = run_chronological_walkforward_backtest(
+        all_games, map_grids, map_landmarks, selected_team_set
+    )
+    wf_ws = walkforward_report["weakSitePrediction"]
+    wf_pl = walkforward_report["placeableHotzonePrecisionAt3"]
+    wf_op = walkforward_report["operatorZoneTop2Prediction"]
+    print(
+        f"  Walk-Forward ({walkforward_report['unseenFutureGames']} unseen games / {walkforward_report['unseenFutureDefRounds']} unseen def rds):"
+    )
+    print(
+        f"    Weak-Site Joint Bayes: Brier {wf_ws['empiricalBayesBrier']:.4f} vs Prior {wf_ws['naivePriorBrier']:.4f} "
+        f"(BSS {wf_ws['brierSkillScorePct']:+.2f}%) vs Raw MLE {wf_ws['rawMleBrier']:.4f} | "
+        f"Top-1 Acc {wf_ws['top1ModelAccuracy']*100:.1f}% vs {wf_ws['top1PriorAccuracy']*100:.1f}% | ECE={wf_ws['expectedCalibrationError']:.4f}"
+    )
+    print(
+        f"    Placeable Precision@3 (4.5m): {wf_pl['precisionAt3']*100:.1f}% ({wf_pl['liftVsRandom']}x vs random) | "
+        f"Op Top-2 Zone Hit: {wf_op['top2HitRate']*100:.1f}% ({wf_op['liftVsUniform']}x vs uniform)"
+    )
+    bench_dir = Path(__file__).resolve().parent.parent / "benchmarks"
+    bench_dir.mkdir(parents=True, exist_ok=True)
+    (bench_dir / "walkforward_report.json").write_bytes(orjson.dumps(walkforward_report, option=orjson.OPT_INDENT_2))
+
+    print(f"[Pass 3] Building v3 dossiers (Official Callouts + Joint Bayes + Full-Presence Op + Matchup + Drift) for {len(selected_team_set)} teams...")
     teams_out = out_dir / "teams"
     teams_out.mkdir(parents=True, exist_ok=True)
 
@@ -1866,7 +1937,7 @@ def run_etl(data_dir: Path, out_dir: Path, limit: Optional[int] = None, max_team
     )
 
     index_payload = {
-        "version": "2.0",
+        "version": "3.0",
         "generatedAt": dt.datetime.now(dt.timezone.utc).isoformat(),
         "corpus": {
             "seriesCount": len(all_sids),
@@ -1880,6 +1951,7 @@ def run_etl(data_dir: Path, out_dir: Path, limit: Optional[int] = None, max_team
             "topPatches": [p for p, _ in patches_corpus.most_common(12)],
             "topEvents": [e for e, _ in events_corpus.most_common(12)],
         },
+        "walkforward": walkforward_report,
         "damageCalibration": calib_report,
         "maps": sorted(map_grids.keys()),
         "teams": team_index_entries,
@@ -1906,8 +1978,9 @@ def main() -> None:
     parser.add_argument("--out-dir", type=Path, default=Path(__file__).resolve().parent.parent / "web" / "public" / "data")
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--max-teams", type=int, default=42)
+    parser.add_argument("--cache-file", type=Path, default=None, help="Optional scratch Pass-1 cache pickle outside repo")
     args = parser.parse_args()
-    run_etl(args.data_dir, args.out_dir, limit=args.limit, max_teams=args.max_teams)
+    run_etl(args.data_dir, args.out_dir, limit=args.limit, max_teams=args.max_teams, cache_file=args.cache_file)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,84 @@
+{
+  "methodology": "Strict Chronological 70/30 Walk-Forward Split (zero future leakage)",
+  "teamMapSplitsEvaluated": 283,
+  "unseenFutureGames": 783,
+  "unseenFutureDefRounds": 8179,
+  "weakSitePrediction": {
+    "totalSitePredictions": 19516,
+    "naivePriorBrier": 0.18164,
+    "rawMleBrier": 0.20391,
+    "empiricalBayesBrier": 0.1719,
+    "brierSkillScorePct": 5.36,
+    "naivePriorLogLoss": 0.5446,
+    "empiricalBayesLogLoss": 0.5179,
+    "top1PriorAccuracy": 0.746,
+    "top1ModelAccuracy": 0.7569,
+    "top1EvalRounds": 5233,
+    "expectedCalibrationError": 0.017,
+    "beatsNaivePrior": true,
+    "beatsRawMle": true,
+    "calibrationCurve": [
+      {
+        "bin": "0–12%",
+        "count": 3035,
+        "predictedMean": 0.0841,
+        "observedRate": 0.0768
+      },
+      {
+        "bin": "12–25%",
+        "count": 4890,
+        "predictedMean": 0.1833,
+        "observedRate": 0.1816
+      },
+      {
+        "bin": "25–37%",
+        "count": 3738,
+        "predictedMean": 0.3088,
+        "observedRate": 0.2948
+      },
+      {
+        "bin": "37–50%",
+        "count": 2613,
+        "predictedMean": 0.4343,
+        "observedRate": 0.3812
+      },
+      {
+        "bin": "50–62%",
+        "count": 1728,
+        "predictedMean": 0.5635,
+        "observedRate": 0.5255
+      },
+      {
+        "bin": "62–75%",
+        "count": 1598,
+        "predictedMean": 0.6902,
+        "observedRate": 0.6683
+      },
+      {
+        "bin": "75–87%",
+        "count": 1388,
+        "predictedMean": 0.8115,
+        "observedRate": 0.8127
+      },
+      {
+        "bin": "87–100%",
+        "count": 526,
+        "predictedMean": 0.916,
+        "observedRate": 0.9297
+      }
+    ]
+  },
+  "placeableHotzonePrecisionAt3": {
+    "unseenCastsEvaluated": 20231,
+    "hitWithin450cm": 9580,
+    "precisionAt3": 0.4735,
+    "randomWalkableBaseline": 0.065,
+    "liftVsRandom": 7.29
+  },
+  "operatorZoneTop2Prediction": {
+    "unseenOpRounds": 1649,
+    "top2HitRate": 0.3566,
+    "uniformBaseline": 0.0869,
+    "liftVsUniform": 4.1
+  }
+}
