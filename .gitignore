@@ -1,0 +1,32 @@
+# Strictly NEVER commit raw GRID starter data, extracted JSONL, raw CSVs, or local DBs (LICENSE.md compliance)
+*.zst
+*.jsonl
+*.parquet
+*.duckdb
+*.sqlite
+*.db
+grid-starter-data/
+stl-hackathon-2026-grid-starter/
+raw_data/
+etl/cache/
+etl/output_raw/
+
+# Standard Python / Node / Build ignores
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+node_modules/
+web/dist/
+.wrangler/
+.env
+.env.*
+!.env.example
+.DS_Store
+
+# JetBrains: Keep shared project configs (.idea/runConfigurations, misc.xml, modules.xml) for hackathon evidence; ignore user-local workspace state
+.idea/workspace.xml
+.idea/usage.statistics.xml
+.idea/shelf/
+.idea/httpRequests/
+.idea/dataSources.local.xml
