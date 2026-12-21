@@ -535,51 +535,106 @@ export const TacticalMapCanvas: React.FC<Props> = ({
     } else if (activeLayer === "setups") {
       const setup = setups.find((s) => s.id === selectedSetupId) || setups[0];
       if (setup) {
-        // Draw defender anchor positions
+        // Greedy screen-space bounding-box collision resolver for crisp readable labels
+        const placedBoxes: Array<{ x1: number; y1: number; x2: number; y2: number }> = [];
+        const placeLabel = (
+          cx: number,
+          cy: number,
+          text: string,
+          defaultDy: number,
+          boxH = 14
+        ): [number, number] => {
+          const halfW = Math.max(26, text.length * 3.4);
+          const candidates = [defaultDy, defaultDy > 0 ? defaultDy + 15 : defaultDy - 15, -defaultDy, defaultDy + 28, defaultDy - 28];
+          for (const dy of candidates) {
+            const ly = Math.max(14, Math.min(628, cy + dy));
+            const lx = Math.max(halfW + 4, Math.min(636 - halfW, cx));
+            const b = { x1: lx - halfW, y1: ly - boxH / 2, x2: lx + halfW, y2: ly + boxH / 2 };
+            const hit = placedBoxes.some(
+              (p) => !(b.x2 < p.x1 || b.x1 > p.x2 || b.y2 < p.y1 || b.y1 > p.y2)
+            );
+            if (!hit) {
+              placedBoxes.push(b);
+              return [lx, ly];
+            }
+          }
+          const fallbackY = Math.max(14, Math.min(628, cy + defaultDy));
+          const fallbackX = Math.max(halfW + 4, Math.min(636 - halfW, cx));
+          placedBoxes.push({ x1: fallbackX - halfW, y1: fallbackY - boxH / 2, x2: fallbackX + halfW, y2: fallbackY + boxH / 2 });
+          return [fallbackX, fallbackY];
+        };
+
+        // Draw defender anchor positions (deduplicate duplicate agent names per anchor slot cleanly)
         for (const a of setup.anchors) {
           const [ax, ay] = worldToCanvas(a.x, a.y);
           ctx.save();
-          const grad = ctx.createRadialGradient(ax, ay, 4, ax, ay, 30);
-          grad.addColorStop(0, "rgba(56, 189, 248, 0.48)");
+          const grad = ctx.createRadialGradient(ax, ay, 4, ax, ay, 28);
+          grad.addColorStop(0, "rgba(56, 189, 248, 0.45)");
           grad.addColorStop(1, "rgba(56, 189, 248, 0.0)");
           ctx.fillStyle = grad;
           ctx.beginPath();
-          ctx.arc(ax, ay, 30, 0, Math.PI * 2);
+          ctx.arc(ax, ay, 28, 0, Math.PI * 2);
           ctx.fill();
 
           ctx.beginPath();
-          ctx.arc(ax, ay, 9, 0, Math.PI * 2);
+          ctx.arc(ax, ay, 8.5, 0, Math.PI * 2);
           ctx.fillStyle = "#0ea5e9";
           ctx.fill();
           ctx.strokeStyle = "#f8fafc";
           ctx.lineWidth = 2;
           ctx.stroke();
 
-          ctx.font = "700 10.5px 'Inter', sans-serif";
-          ctx.fillStyle = "#f8fafc";
+          const agentLabel = a.topAgent.charAt(0).toUpperCase() + a.topAgent.slice(1);
+          const [lx, ly] = placeLabel(ax, ay, `${agentLabel} (${a.zone})`, -16, 16);
+          if (Math.hypot(lx - ax, ly - ay) > 22) {
+            ctx.strokeStyle = "rgba(125, 211, 252, 0.45)";
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(ax, ay);
+            ctx.lineTo(lx, ly + 4);
+            ctx.stroke();
+          }
+          ctx.font = "700 10px 'Inter', sans-serif";
+          const tw = ctx.measureText(`${agentLabel} · ${a.zone}`).width + 8;
+          ctx.fillStyle = "rgba(7, 11, 20, 0.84)";
+          ctx.fillRect(lx - tw / 2, ly - 7, tw, 14);
+          ctx.fillStyle = "#e0f2fe";
           ctx.textAlign = "center";
-          ctx.fillText(a.topAgent, ax, ay - 14);
-          ctx.font = "500 9px 'JetBrains Mono', monospace";
-          ctx.fillStyle = "#7dd3fc";
-          ctx.fillText(a.zone, ax, ay + 20);
+          ctx.textBaseline = "middle";
+          ctx.fillText(`${agentLabel} · ${a.zone}`, lx, ly);
           ctx.restore();
         }
 
-        // Draw signature sentinel utility for this setup
+        // Draw signature sentinel utility for this setup (offset labels below dots with pill backdrop)
         for (const su of setup.signatureUtility) {
           const [ux, uy] = worldToCanvas(su.px, su.py);
           ctx.save();
           ctx.beginPath();
-          ctx.arc(ux, uy, 6.5, 0, Math.PI * 2);
+          ctx.arc(ux, uy, 6, 0, Math.PI * 2);
           ctx.fillStyle = "#f59e0b";
           ctx.fill();
           ctx.strokeStyle = "#070b14";
           ctx.lineWidth = 1.6;
           ctx.stroke();
+
+          const lbl = `${su.displayName} ${Math.round(su.rate * 100)}%`;
+          const [lx, ly] = placeLabel(ux, uy, lbl, 15, 14);
+          if (Math.hypot(lx - ux, ly - uy) > 18) {
+            ctx.strokeStyle = "rgba(251, 191, 36, 0.5)";
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(ux, uy);
+            ctx.lineTo(lx, ly);
+            ctx.stroke();
+          }
           ctx.font = "600 9.5px 'JetBrains Mono', monospace";
+          const tw = ctx.measureText(lbl).width + 8;
+          ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+          ctx.fillRect(lx - tw / 2, ly - 7, tw, 13);
           ctx.fillStyle = "#fcd34d";
           ctx.textAlign = "center";
-          ctx.fillText(`${su.displayName} (${Math.round(su.rate * 100)}%)`, ux, uy - 10);
+          ctx.textBaseline = "middle";
+          ctx.fillText(lbl, lx, ly);
           ctx.restore();
 
           targets.push({
@@ -643,30 +698,59 @@ export const TacticalMapCanvas: React.FC<Props> = ({
   };
 
   return (
-    <div className="relative w-full aspect-square max-w-[680px] mx-auto rounded-xl border border-slate-800/90 bg-[#080d18] shadow-2xl overflow-hidden select-none">
-      <canvas
-        ref={canvasRef}
-        width={640}
-        height={640}
-        onMouseMove={handleMouseMove}
-        onMouseLeave={() => setHoverTip(null)}
-        onClick={handleClick}
-        className={`w-full h-full block ${hoverTip?.replayId ? "cursor-pointer" : "cursor-crosshair"}`}
-      />
+    <div className="w-full max-w-[660px] mx-auto select-none">
+      <div
+        className={`relative w-full aspect-square mx-auto rounded-xl border border-slate-800/90 bg-[#080d18] shadow-2xl overflow-hidden transition-all ${
+          activeReplay ? "max-w-[500px]" : "max-w-[640px]"
+        }`}
+      >
+        <canvas
+          ref={canvasRef}
+          width={640}
+          height={640}
+          onMouseMove={handleMouseMove}
+          onMouseLeave={() => setHoverTip(null)}
+          onClick={handleClick}
+          className={`w-full h-full block ${hoverTip?.replayId ? "cursor-pointer" : "cursor-crosshair"}`}
+        />
 
-      {/* Top-Left Map Telemetry Badge */}
-      <div className="pointer-events-none absolute top-3 left-3 flex items-center gap-2 bg-slate-950/80 backdrop-blur-md border border-slate-800/80 rounded-lg px-2.5 py-1.5 text-[11px] font-mono">
-        <span className="h-2 w-2 rounded-full bg-sky-400 animate-pulse" />
-        <span className="font-semibold text-slate-100 uppercase tracking-wider">{mapData.displayName}</span>
-        <span className="text-slate-500">|</span>
-        <span className="text-slate-400">
-          {(mapData.positionSamples / 1000).toFixed(0)}k pro coords · {mapData.plantSamples} plants
-        </span>
+        {/* Top-Left Map Telemetry Badge */}
+        <div className="pointer-events-none absolute top-2.5 left-2.5 flex items-center gap-2 bg-slate-950/85 backdrop-blur-md border border-slate-800/80 rounded-lg px-2.5 py-1 text-[11px] font-mono">
+          <span className="h-2 w-2 rounded-full bg-sky-400 animate-pulse" />
+          <span className="font-semibold text-slate-100 uppercase tracking-wider">{mapData.displayName}</span>
+          <span className="text-slate-500">|</span>
+          <span className="text-slate-400">
+            {(mapData.positionSamples / 1000).toFixed(0)}k pro coords · {mapData.plantSamples} plants
+          </span>
+        </div>
+
+        {/* Hover Tooltip */}
+        {hoverTip && !activeReplay && (
+          <div
+            className="pointer-events-none absolute z-20 max-w-[290px] bg-slate-950/95 border border-sky-500/40 rounded-lg p-2.5 shadow-xl text-xs"
+            style={{
+              left: `${Math.min(54, Math.max(4, (hoverTip.x / 640) * 100 + 2))}%`,
+              top: `${Math.min(72, Math.max(6, (hoverTip.y / 640) * 100 - 4))}%`,
+            }}
+          >
+            <div className="font-semibold text-sky-300 mb-1">{hoverTip.title}</div>
+            {hoverTip.lines.map((l, idx) => (
+              <div
+                key={idx}
+                className={`text-[11px] leading-snug ${
+                  l.startsWith("Click") ? "text-emerald-400 font-medium mt-1" : "text-slate-300"
+                }`}
+              >
+                {l}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
-      {/* Bottom-Left Legend */}
+      {/* Dedicated Legend Strip Below Canvas (Zero Site Overlap) */}
       {!activeReplay && (
-        <div className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap items-center gap-3 bg-slate-950/85 backdrop-blur-md border border-slate-800/80 rounded-lg px-3 py-1.5 text-[10.5px] font-mono text-slate-300">
+        <div className="mt-2 flex flex-wrap items-center justify-center gap-3 bg-slate-950/85 border border-slate-800/80 rounded-lg px-3 py-1.5 text-[10.5px] font-mono text-slate-300">
           {activeLayer === "operator" ? (
             <>
               <span className="flex items-center gap-1.5">
@@ -702,29 +786,6 @@ export const TacticalMapCanvas: React.FC<Props> = ({
               </span>
             </>
           )}
-        </div>
-      )}
-
-      {/* Hover Tooltip */}
-      {hoverTip && !activeReplay && (
-        <div
-          className="pointer-events-none absolute z-20 max-w-[290px] bg-slate-950/95 border border-sky-500/40 rounded-lg p-2.5 shadow-xl text-xs"
-          style={{
-            left: `${Math.min(54, Math.max(4, (hoverTip.x / 640) * 100 + 2))}%`,
-            top: `${Math.min(72, Math.max(6, (hoverTip.y / 640) * 100 - 4))}%`,
-          }}
-        >
-          <div className="font-semibold text-sky-300 mb-1">{hoverTip.title}</div>
-          {hoverTip.lines.map((l, idx) => (
-            <div
-              key={idx}
-              className={`text-[11px] leading-snug ${
-                l.startsWith("Click") ? "text-emerald-400 font-medium mt-1" : "text-slate-300"
-              }`}
-            >
-              {l}
-            </div>
-          ))}
         </div>
       )}
     </div>

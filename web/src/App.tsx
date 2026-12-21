@@ -268,6 +268,8 @@ export default function App() {
           {/* Team + Map + Side Selectors */}
           <div className="flex flex-wrap items-center gap-2">
             <select
+              id="team-selector"
+              name="teamId"
               value={teamId}
               onChange={(e) => setTeamId(e.target.value)}
               aria-label="Select Team"
@@ -281,6 +283,8 @@ export default function App() {
             </select>
 
             <select
+              id="map-selector"
+              name="mapName"
               value={mapName}
               onChange={(e) => handleMapChange(e.target.value)}
               aria-label="Select Map"

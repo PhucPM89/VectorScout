@@ -13,6 +13,14 @@ interface Props {
   onClose: () => void;
 }
 
+function formatWinType(wt: string): string {
+  if (!wt) return "Round";
+  return wt
+    .replace(/([A-Z])/g, " $1")
+    .replace(/^./, (s) => s.toUpperCase())
+    .trim();
+}
+
 export const ReplayDrawer: React.FC<Props> = ({
   replay,
   replayTime,
@@ -37,38 +45,37 @@ export const ReplayDrawer: React.FC<Props> = ({
     .slice(0, 3);
 
   return (
-    <div className="mt-3 rounded-xl border border-sky-500/40 bg-slate-950/90 backdrop-blur-md p-3.5 shadow-xl">
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-        <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-rose-500/20 border border-rose-500/40 text-rose-300 text-[10.5px] font-mono font-semibold">
+    <div className="mt-2.5 max-w-[660px] w-full mx-auto rounded-xl border border-sky-500/40 bg-slate-950/95 backdrop-blur-md p-3 shadow-xl">
+      <div className="flex items-start justify-between gap-2 mb-2">
+        <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-500/20 border border-rose-500/40 text-rose-300 text-[10px] font-mono font-semibold shrink-0">
             <Radio className="w-3 h-3 animate-pulse" />
             2D PROOF REPLAY
           </span>
-          <span className="text-xs font-semibold text-slate-100">
-            vs {replay.opponent} · Round {replay.roundNum} ({replay.score})
+          <span className="text-xs font-semibold text-slate-100 truncate">
+            vs {replay.opponent} · R{replay.roundNum} ({replay.score})
           </span>
           <span
-            className={`text-[10.5px] font-mono px-1.5 py-0.5 rounded ${
+            className={`text-[10px] font-mono px-1.5 py-0.5 rounded shrink-0 ${
               replay.won
                 ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
                 : "bg-rose-500/20 text-rose-300 border border-rose-500/30"
             }`}
           >
-            {replay.won ? "WON" : "LOST"} · {replay.winType || "Round"}
+            {replay.won ? "WON" : "LOST"} · {formatWinType(replay.winType)}
+          </span>
+          <span className="text-[10.5px] font-mono text-slate-400">
+            · #{replay.seriesId} · P{replay.patch}
           </span>
         </div>
-        <div className="flex items-center gap-2 text-[11px] font-mono text-slate-400">
-          <span>Series #{replay.seriesId}</span>
-          <span>·</span>
-          <span>Patch {replay.patch}</span>
-          <button
-            onClick={onClose}
-            className="ml-2 p-1 rounded-md hover:bg-slate-800 text-slate-400 hover:text-white transition"
-            title="Exit Mini-Replay"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+        <button
+          onClick={onClose}
+          className="shrink-0 p-1 rounded-md bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-slate-300 hover:text-white transition"
+          title="Exit Mini-Replay"
+          aria-label="Exit Mini-Replay"
+        >
+          <X className="w-3.5 h-3.5" />
+        </button>
       </div>
 
       {/* Transport Controls */}

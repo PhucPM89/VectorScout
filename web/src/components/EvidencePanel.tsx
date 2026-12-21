@@ -48,7 +48,7 @@ export const EvidencePanel: React.FC<Props> = ({
 
   return (
     <div className="flex flex-col h-full rounded-xl border border-slate-800/90 bg-slate-950/75 backdrop-blur-md overflow-hidden">
-      {/* Panel Header Tabs */}
+      {/* Panel Header Tabs (auto-sync canvas layer on Setups / 4D Op click) */}
       <div className="grid grid-cols-4 border-b border-slate-800/90 bg-slate-900/50 text-[11px] font-semibold">
         {(
           [
@@ -60,7 +60,14 @@ export const EvidencePanel: React.FC<Props> = ({
         ).map(([id, label]) => (
           <button
             key={id}
-            onClick={() => setTab(id)}
+            onClick={() => {
+              setTab(id);
+              if (id === "setups") {
+                onJumpFocus({ layer: "setups", setupId: selectedSetupId || mapSection.defensiveSetups[0]?.id, side: "defender" });
+              } else if (id === "operator") {
+                onJumpFocus({ layer: "operator", weapon: selectedWeapon, side });
+              }
+            }}
             className={`py-2.5 px-2 text-center transition border-b-2 ${
               tab === id
                 ? "border-sky-400 text-sky-300 bg-sky-500/10"
@@ -127,9 +134,11 @@ export const EvidencePanel: React.FC<Props> = ({
                   <div className="text-[11px] font-mono text-sky-300/90 mb-2">{c.evidence}</div>
                   <div className="text-[11.5px] text-slate-300 bg-slate-950/70 border border-slate-800/80 rounded p-2 leading-snug">
                     <span className="text-emerald-400 font-semibold mr-1">
-                      {isSelfScout ? "Fix:" : "Counter:"}
+                      {isSelfScout ? "Self-Scout Prep:" : "Counter:"}
                     </span>
-                    {c.counter}
+                    {isSelfScout
+                      ? `Rivals can exploit this tendency: ${c.counter} Mix alternate anchors/timings to break predictability.`
+                      : c.counter}
                   </div>
                 </div>
               ))
@@ -281,7 +290,8 @@ export const EvidencePanel: React.FC<Props> = ({
                         <div className="flex items-center justify-between">
                           <span className="font-semibold text-slate-100">{h.player}</span>
                           <span className="font-mono text-[11px] text-slate-300">
-                            {h.buyRounds} buys · {h.kills} kills
+                            {h.buyRounds} {h.buyRounds === 1 ? "buy" : "buys"} · {h.kills}{" "}
+                            {h.kills === 1 ? "kill" : "kills"}
                           </span>
                         </div>
                         <div className="mt-1 flex items-center gap-2 text-[10.5px] font-mono">
