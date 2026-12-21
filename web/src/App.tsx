@@ -10,6 +10,8 @@ import {
   Clock,
   Activity,
   History,
+  Download,
+  ArrowLeftRight,
 } from "lucide-react";
 import type {
   ActiveLayer,
@@ -204,6 +206,56 @@ export default function App() {
     setIsPlaying(true);
   };
 
+  const handleExportBrief = () => {
+    if (!dossier || !mapSection) return;
+    const tells = mapSection.bayesianTells?.tells.slice(0, 4) || [];
+    const op = mapSection.weapons.defender?.operator;
+    const lines = [
+      `# VectorScout Pre-Match Scouting Brief — ${dossier.name} on ${mapSection.map.toUpperCase()}`,
+      `> Generated from GRID Official Telemetry (${mapSection.games} maps · ${mapSection.defRounds} DEF / ${mapSection.atkRounds} ATK rds · Patches: ${mapSection.patches.join(", ")})`,
+      ``,
+      `## 1. IGL Round-Start Bayesian Tells (0–15s)`,
+      ...(tells.length
+        ? tells.map(
+            (t) =>
+              `- **IF SPOT ${t.agent} ${t.displayName} @ ${t.zone}** → **${t.targetWeakSite} Site Weak/Solo: ${Math.round(t.prior * 100)}% → ${Math.round(t.posterior * 100)}%** (${t.k}/${t.n} rds, ${t.lift.toFixed(2)}× lift, 95% CI ${Math.round(t.ci[0] * 100)}–${Math.round(t.ci[1] * 100)}%)`
+          )
+        : ["- No statistically significant early tells above lift threshold on this map."]),
+      ``,
+      `## 2. Top Coaching Callouts & Counter-Strats`,
+      ...mapSection.callouts.map((c) => `- **[${c.tag}] ${c.headline}**\n  - Evidence: ${c.evidence}\n  - Action: ${c.counter}`),
+      ``,
+      `## 3. Defensive Setup Archetypes`,
+      ...mapSection.defensiveSetups.map(
+        (s) =>
+          `- **${s.label}** — ${Math.round(s.frequency * 100)}% (${s.rounds}/${s.totalDefRounds} rds) · Def WR ${Math.round(s.defWinRate * 100)}%\n  - Counter: ${s.counterStrat}`
+      ),
+      ``,
+      `## 4. Full-Presence 4D Operator Profile (Defense)`,
+      op
+        ? `- Buy Rate: ${Math.round(op.buyRate * 100)}% (${op.buyRounds}/${op.totalRounds} rds) · Win Rate ${Math.round(op.winRateWith * 100)}% w/ Op vs ${Math.round(op.winRateWithout * 100)}% w/o · Full-Presence Coverage: ${Math.round((op.fullPresenceCoverage || 0) * 100)}%`
+        : "- No Defense Operator buys recorded on this map.",
+      ...(op?.holders.slice(0, 3).map(
+        (h) =>
+          `  - **${h.player}**: ${h.buyRounds} buys, ${h.kills} kills, ${h.holds || 0} passive holds (${Math.round(h.aggressiveEarlyPct * 100)}% early 0–20s)`
+      ) || []),
+    ];
+    const blob = new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `VectorScout_${dossier.name.replace(/\s+/g, "_")}_${mapSection.map.toUpperCase()}_Brief.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleSwapMatchupSides = () => {
+    const prevAtk = attackerTeamId;
+    const prevDef = teamId;
+    setAttackerTeamId(prevDef);
+    setTeamId(prevAtk);
+  };
+
   const handleTabChange = (t: PanelTab) => {
     setPanelTab(t);
     setActiveReplayId(null);
@@ -218,6 +270,10 @@ export default function App() {
     } else if (t === "matchup") {
       setMode("matchup");
       setActiveLayer("matchup");
+      if (index && teamId === attackerTeamId) {
+        const alt = index.teams.find((tm) => tm.teamId !== attackerTeamId);
+        if (alt) setTeamId(alt.teamId);
+      }
     }
   };
 
@@ -341,7 +397,15 @@ export default function App() {
                     </option>
                   ))}
                 </select>
-                <span className="text-[10px] font-mono text-cyan-300 font-bold">vs DEF</span>
+                <button
+                  onClick={handleSwapMatchupSides}
+                  className="p-1.5 rounded-lg bg-slate-900 border border-slate-700 hover:border-sky-400 text-slate-300 hover:text-white transition"
+                  title="Swap ATK / DEF Teams"
+                  aria-label="Swap Attack and Defense Teams"
+                >
+                  <ArrowLeftRight className="w-3.5 h-3.5" />
+                </button>
+                <span className="text-[10px] font-mono text-cyan-300 font-bold">DEF</span>
               </div>
             )}
 
@@ -353,7 +417,7 @@ export default function App() {
               aria-label="Select Team"
               className="bg-slate-900 border border-slate-700/90 hover:border-sky-500/60 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-100 focus:outline-none focus:border-sky-400"
             >
-              {filteredTeams.map((t) => (
+              {(mode === "matchup" ? index.teams : filteredTeams).map((t) => (
                 <option key={t.teamId} value={t.teamId}>
                   {t.name} ({t.circuit} · {t.games}g)
                 </option>
@@ -408,6 +472,14 @@ export default function App() {
                 </button>
               </div>
             )}
+            <button
+              onClick={handleExportBrief}
+              disabled={!mapSection}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/50 text-sky-200 text-xs font-semibold transition disabled:opacity-40"
+              title="Export 1-Click Coach Pre-Match Brief (.md)"
+            >
+              <Download className="w-3.5 h-3.5" /> Brief
+            </button>
           </div>
         </div>
       </header>

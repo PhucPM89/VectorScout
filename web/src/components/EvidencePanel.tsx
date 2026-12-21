@@ -216,9 +216,21 @@ export const EvidencePanel: React.FC<Props> = ({
                         {t.lift.toFixed(2)}× LIFT
                       </span>
                     </div>
-                    <div className="text-xs font-semibold text-slate-100 mb-1">
+                    <div className="text-xs font-semibold text-slate-100 mb-1.5">
                       → {t.targetWeakSite} Site Weak/Solo: {Math.round(t.prior * 100)}% →{" "}
                       <span className="text-emerald-400">{Math.round(t.posterior * 100)}%</span> ({t.k}/{t.n} rds)
+                    </div>
+                    {/* Visual Prior -> Posterior Shift Bar */}
+                    <div className="relative h-2 w-full rounded-full bg-slate-800 overflow-hidden mb-2">
+                      <div
+                        className="absolute inset-y-0 left-0 bg-emerald-400/80 rounded-full transition-all"
+                        style={{ width: `${Math.min(100, Math.round(t.posterior * 100))}%` }}
+                      />
+                      <div
+                        className="absolute inset-y-0 w-0.5 bg-slate-100"
+                        style={{ left: `${Math.min(99, Math.round(t.prior * 100))}%` }}
+                        title={`Baseline Prior: ${Math.round(t.prior * 100)}%`}
+                      />
                     </div>
                     <div className="text-[10.5px] font-mono text-slate-400 mb-2">
                       95% CI [{Math.round(t.ci[0] * 100)}–{Math.round(t.ci[1] * 100)}%] · Def WR {Math.round(t.defWinRate * 100)}%
