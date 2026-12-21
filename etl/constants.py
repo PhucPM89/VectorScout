@@ -1,18 +1,14 @@
-"""Curated VALORANT tactical taxonomy for VectorScout.
+"""Curated VALORANT tactical taxonomy for VectorScout v2.
 
 Every ability is classified strictly by physical deployment mechanics:
-- placeable: Short-range world-anchored utility (Cypher, Killjoy, Vyse, Chamber, Deadlock, Sage).
-  Projected via 3D aim ray onto the empirical walkable/wall-boundary map grid.
-- molly_damage: Thrown damaging projectiles/zones. Eligible for damage-event impact calibration
-  with 80/20 holdout MAE verification against GRID player-damaged-player events.
-- recon: Information-gathering throws/drones (Sova, Fade, KAY/O, Skye, Tejo, Gekko).
-  Rendered as observed cast origin + exact 3D aim corridor cone (never fabricated impact).
-- smoke: Vision blockers / walls (Omen, Astra, Brimstone, Clove, Viper, Harbor, Jett).
-  Rendered as observed cast origin + aim corridor (or zone for tactical map smokes).
-- flash: Blinds / nearsights (Breach, Yoru, Phoenix, Skye, KAY/O, Omen, Gekko, Vyse).
-- cc: Stuns / slows / pulls / gravnets (Breach, Astra, Deadlock, Neon, Fade, Sage).
-- mobility: Dashes / teleports / satchels (Jett, Raze, Yoru, Omen, Chamber, Neon, Waylay).
-- ultimate: High-impact ultimates.
+- placeable: Short-range world-anchored utility (Cypher, Killjoy, Vyse, Chamber, Deadlock, Sage, Viper).
+  Sub-classified by `is_thrown_placeable` (parabolic gravity arc for Poison Cloud / Cyber Cage / Barrier Mesh)
+  vs direct 3D aim-ray onto the 2.5D elevation-aware walkable/wall-boundary map grid.
+- molly_damage: Thrown 3D ballistic damaging projectiles. Eligible for DamageCalibrator ONLY IF
+  they pass the Shift-Left Physics Gate (80/20 holdout MAE beats baseline by >= 0.30m).
+- recon: Information-gathering throws/drones -> Observed Cast Origin + 2D Aim Corridor Cone.
+- smoke: Vision blockers / walls -> Observed Cast Origin + Aim Corridor (or Tactical Pad).
+- flash / cc / mobility / ultimate: Classified honestly by physical mechanism.
 """
 
 from __future__ import annotations
@@ -28,42 +24,45 @@ class AbilityMeta:
     agent: str
     role: str  # Sentinel, Initiator, Controller, Duelist
     category: str  # placeable, molly_damage, recon, smoke, flash, cc, mobility, ultimate
-    max_range_cm: float  # Authentic placement or nominal corridor visualization range (100 cm = 1 m)
+    max_range_cm: float  # Authentic placement or corridor range (100 cm = 1 m)
     damage_calibratable: bool = False
     is_sentinel_setup: bool = False
+    is_thrown_placeable: bool = False
+    is_ground_placeable: bool = False  # Turret, Alarmbot, Trademark, Rendezvous, Shear, Lockdown, Barrier Orb
+    physics_note: str = ""
 
 
 ABILITY_TAXONOMY: Dict[str, AbilityMeta] = {
-    # --- PLACEABLE SENTINEL / ANCHOR UTILITY (Priority #1) ---
-    "trapwire": AbilityMeta("trapwire", "Trapwire", "Cypher", "Sentinel", "placeable", 850.0, False, True),
-    "spycam": AbilityMeta("spycam", "Spycam", "Cypher", "Sentinel", "placeable", 1050.0, False, True),
-    "cyber-cage": AbilityMeta("cyber-cage", "Cyber Cage", "Cypher", "Sentinel", "placeable", 1150.0, False, True),
-    "turret": AbilityMeta("turret", "Turret", "Killjoy", "Sentinel", "placeable", 750.0, True, True),
-    "alarmbot": AbilityMeta("alarmbot", "Alarmbot", "Killjoy", "Sentinel", "placeable", 750.0, False, True),
-    "nanoswarm": AbilityMeta("nanoswarm", "Nanoswarm", "Killjoy", "Sentinel", "molly_damage", 1800.0, True, True),
-    "lockdown": AbilityMeta("lockdown", "Lockdown", "Killjoy", "Sentinel", "placeable", 550.0, False, True),
-    "arc-rose": AbilityMeta("arc-rose", "Arc Rose", "Vyse", "Sentinel", "placeable", 1100.0, False, True),
-    "shear": AbilityMeta("shear", "Shear", "Vyse", "Sentinel", "placeable", 1000.0, False, True),
-    "razorvine": AbilityMeta("razorvine", "Razorvine", "Vyse", "Sentinel", "molly_damage", 1600.0, True, True),
-    "trademark": AbilityMeta("trademark", "Trademark", "Chamber", "Sentinel", "placeable", 850.0, False, True),
-    "rendezvous": AbilityMeta("rendezvous", "Rendezvous", "Chamber", "Sentinel", "placeable", 700.0, False, True),
-    "sonic-sensor": AbilityMeta("sonic-sensor", "Sonic Sensor", "Deadlock", "Sentinel", "placeable", 900.0, False, True),
-    "barrier-mesh": AbilityMeta("barrier-mesh", "Barrier Mesh", "Deadlock", "Sentinel", "placeable", 1300.0, False, True),
-    "barrier-orb": AbilityMeta("barrier-orb", "Barrier Orb", "Sage", "Sentinel", "placeable", 950.0, False, True),
-    "poison-cloud": AbilityMeta("poison-cloud", "Poison Cloud", "Viper", "Controller", "placeable", 1350.0, False, True),
+    # --- PLACEABLE SENTINEL / ANCHOR UTILITY ---
+    "trapwire": AbilityMeta("trapwire", "Trapwire", "Cypher", "Sentinel", "placeable", 850.0, False, True, False, False),
+    "spycam": AbilityMeta("spycam", "Spycam", "Cypher", "Sentinel", "placeable", 1050.0, False, True, False, False),
+    "cyber-cage": AbilityMeta("cyber-cage", "Cyber Cage", "Cypher", "Sentinel", "placeable", 1250.0, False, True, True, False),
+    "turret": AbilityMeta("turret", "Turret", "Killjoy", "Sentinel", "placeable", 750.0, False, True, False, True, "Ground placement; damage occurs later from turret FOV"),
+    "alarmbot": AbilityMeta("alarmbot", "Alarmbot", "Killjoy", "Sentinel", "placeable", 750.0, False, True, False, True),
+    "nanoswarm": AbilityMeta("nanoswarm", "Nanoswarm", "Killjoy", "Sentinel", "molly_damage", 1800.0, True, True, False, False),
+    "lockdown": AbilityMeta("lockdown", "Lockdown", "Killjoy", "Sentinel", "placeable", 550.0, False, True, False, True),
+    "arc-rose": AbilityMeta("arc-rose", "Arc Rose", "Vyse", "Sentinel", "placeable", 1100.0, False, True, False, False),
+    "shear": AbilityMeta("shear", "Shear", "Vyse", "Sentinel", "placeable", 1000.0, False, True, False, True),
+    "razorvine": AbilityMeta("razorvine", "Razorvine", "Vyse", "Sentinel", "molly_damage", 1600.0, True, True, False, False),
+    "trademark": AbilityMeta("trademark", "Trademark", "Chamber", "Sentinel", "placeable", 850.0, False, True, False, True),
+    "rendezvous": AbilityMeta("rendezvous", "Rendezvous", "Chamber", "Sentinel", "placeable", 700.0, False, True, False, True),
+    "sonic-sensor": AbilityMeta("sonic-sensor", "Sonic Sensor", "Deadlock", "Sentinel", "placeable", 900.0, False, True, False, False),
+    "barrier-mesh": AbilityMeta("barrier-mesh", "Barrier Mesh", "Deadlock", "Sentinel", "placeable", 1300.0, False, True, True, False),
+    "barrier-orb": AbilityMeta("barrier-orb", "Barrier Orb", "Sage", "Sentinel", "placeable", 950.0, False, True, False, True),
+    "poison-cloud": AbilityMeta("poison-cloud", "Poison Cloud", "Viper", "Controller", "placeable", 1350.0, False, True, True, False),
 
-    # --- DAMAGING THROWN / RANGED UTILITY (Damage-Calibratable) ---
+    # --- DAMAGING THROWN BALLISTICS (Tested by Shift-Left Physics Gate) ---
     "incendiary": AbilityMeta("incendiary", "Incendiary", "Brimstone", "Controller", "molly_damage", 2600.0, True, False),
     "snake-bite": AbilityMeta("snake-bite", "Snake Bite", "Viper", "Controller", "molly_damage", 2400.0, True, True),
     "paint-shells": AbilityMeta("paint-shells", "Paint Shells", "Raze", "Duelist", "molly_damage", 2000.0, True, False),
-    "boom-bot": AbilityMeta("boom-bot", "Boom Bot", "Raze", "Duelist", "molly_damage", 1600.0, True, False),
+    "boom-bot": AbilityMeta("boom-bot", "Boom Bot", "Raze", "Duelist", "molly_damage", 1600.0, True, False, False, "Ground roamer; bounces off walls independent of pitch"),
     "shock-bolt": AbilityMeta("shock-bolt", "Shock Bolt", "Sova", "Initiator", "molly_damage", 2800.0, True, False),
-    "guided-salvo": AbilityMeta("guided-salvo", "Guided Salvo", "Tejo", "Initiator", "molly_damage", 2600.0, True, False),
-    "aftershock": AbilityMeta("aftershock", "Aftershock", "Breach", "Initiator", "molly_damage", 1600.0, True, False),
+    "guided-salvo": AbilityMeta("guided-salvo", "Guided Salvo", "Tejo", "Initiator", "molly_damage", 2600.0, True, False, False, "Tactical map-pad targeted; camera pitch has zero causal effect"),
+    "aftershock": AbilityMeta("aftershock", "Aftershock", "Breach", "Initiator", "molly_damage", 1600.0, True, False, False, "Through-wall blast; distance governed by wall thickness, not pitch"),
     "frag-ment": AbilityMeta("frag-ment", "FRAG/ment", "KAY/O", "Initiator", "molly_damage", 2000.0, True, False),
     "mosh-pit": AbilityMeta("mosh-pit", "Mosh Pit", "Gekko", "Initiator", "molly_damage", 2000.0, True, False),
     "hot-hands": AbilityMeta("hot-hands", "Hot Hands", "Phoenix", "Duelist", "molly_damage", 1900.0, True, False),
-    "special-delivery": AbilityMeta("special-delivery", "Special Delivery", "Tejo", "Initiator", "molly_damage", 1800.0, True, False),
+    "special-delivery": AbilityMeta("special-delivery", "Special Delivery", "Tejo", "Initiator", "molly_damage", 1800.0, True, False, False, "Sticky bounce grenade; weak pitch-only distance correlation"),
 
     # --- RECON / INFO UTILITY (Observed Cast Origin + Aim Corridor) ---
     "recon-bolt": AbilityMeta("recon-bolt", "Recon Bolt", "Sova", "Initiator", "recon", 2800.0, False, False),
@@ -121,18 +120,18 @@ ABILITY_TAXONOMY: Dict[str, AbilityMeta] = {
     "shrouded-step": AbilityMeta("shrouded-step", "Shrouded Step", "Omen", "Controller", "mobility", 1400.0, False, False),
     "high-gear": AbilityMeta("high-gear", "High Gear", "Neon", "Duelist", "mobility", 900.0, False, False),
 
-    # --- ULTIMATES ---
-    "showstopper": AbilityMeta("showstopper", "Showstopper", "Raze", "Duelist", "ultimate", 2200.0, True, False),
-    "hunter's-fury": AbilityMeta("hunter's-fury", "Hunter's Fury", "Sova", "Initiator", "ultimate", 3500.0, True, False),
-    "orbital-strike": AbilityMeta("orbital-strike", "Orbital Strike", "Brimstone", "Controller", "ultimate", 2800.0, True, False),
-    "armageddon": AbilityMeta("armageddon", "Armageddon", "Tejo", "Initiator", "ultimate", 2800.0, True, False),
+    # --- ULTIMATES (Map-pad / straight-beam ults transparently audited by Physics Gate) ---
+    "showstopper": AbilityMeta("showstopper", "Showstopper", "Raze", "Duelist", "ultimate", 2200.0, True, False, False, "Straight-line rocket; hit range depends on target sightline not pitch"),
+    "hunter's-fury": AbilityMeta("hunter's-fury", "Hunter's Fury", "Sova", "Initiator", "ultimate", 3500.0, True, False, False, "Global linear beam; pitch has zero causal effect on impact distance"),
+    "orbital-strike": AbilityMeta("orbital-strike", "Orbital Strike", "Brimstone", "Controller", "ultimate", 2800.0, True, False, False, "Tactical map-pad targeted; camera pitch has zero causal effect"),
+    "armageddon": AbilityMeta("armageddon", "Armageddon", "Tejo", "Initiator", "ultimate", 2800.0, True, False, False, "Tactical map-pad targeted; camera pitch has zero causal effect"),
     "rolling-thunder": AbilityMeta("rolling-thunder", "Rolling Thunder", "Breach", "Initiator", "ultimate", 2800.0, False, False),
     "nightfall": AbilityMeta("nightfall", "Nightfall", "Fade", "Initiator", "ultimate", 2800.0, False, False),
     "viper's-pit": AbilityMeta("viper's-pit", "Viper's Pit", "Viper", "Controller", "ultimate", 900.0, False, True),
     "steel-garden": AbilityMeta("steel-garden", "Steel Garden", "Vyse", "Sentinel", "ultimate", 1400.0, False, True),
     "from-the-shadows": AbilityMeta("from-the-shadows", "From The Shadows", "Omen", "Controller", "ultimate", 2500.0, False, False),
     "neural-theft": AbilityMeta("neural-theft", "Neural Theft", "Cypher", "Sentinel", "ultimate", 900.0, False, False),
-    "annihilation": AbilityMeta("annihilation", "Annihilation", "Deadlock", "Sentinel", "ultimate", 2000.0, True, False),
+    "annihilation": AbilityMeta("annihilation", "Annihilation", "Deadlock", "Sentinel", "ultimate", 2000.0, True, False, False, "Single-bounce pulse beam; impact distance governed by enemy position"),
     "seekers": AbilityMeta("seekers", "Seekers", "Skye", "Initiator", "ultimate", 1800.0, False, False),
     "thrash": AbilityMeta("thrash", "Thrash", "Gekko", "Initiator", "ultimate", 1600.0, False, False),
     "reckoning": AbilityMeta("reckoning", "Reckoning", "Harbor", "Controller", "ultimate", 2000.0, False, False),
@@ -141,16 +140,15 @@ ABILITY_TAXONOMY: Dict[str, AbilityMeta] = {
     "not-dead-yet": AbilityMeta("not-dead-yet", "Not Dead Yet", "Clove", "Controller", "ultimate", 500.0, False, False),
     "resurrection": AbilityMeta("resurrection", "Resurrection", "Sage", "Sentinel", "ultimate", 500.0, False, False),
     "kill-contract": AbilityMeta("kill-contract", "Kill Contract", "Iso", "Duelist", "ultimate", 2200.0, False, False),
-    "tour-de-force": AbilityMeta("tour-de-force", "Tour De Force", "Chamber", "Sentinel", "ultimate", 3000.0, True, False),
-    "blade-storm": AbilityMeta("blade-storm", "Blade Storm", "Jett", "Duelist", "ultimate", 2400.0, True, False),
-    "overdrive": AbilityMeta("overdrive", "Overdrive", "Neon", "Duelist", "ultimate", 2200.0, True, False),
+    "tour-de-force": AbilityMeta("tour-de-force", "Tour De Force", "Chamber", "Sentinel", "ultimate", 3000.0, False, False),
+    "blade-storm": AbilityMeta("blade-storm", "Blade Storm", "Jett", "Duelist", "ultimate", 2400.0, False, False),
+    "overdrive": AbilityMeta("overdrive", "Overdrive", "Neon", "Duelist", "ultimate", 2200.0, False, False),
 }
 
 TRACKED_WEAPONS: Set[str] = {"operator", "odin", "outlaw"}
 
 THREE_SITE_MAPS: Set[str] = {"haven", "lotus"}
 
-# Priority teams always guaranteed full dossiers + mini-replays
 PRIORITY_TEAM_IDS: Set[str] = {
     "79",     # Cloud9 (VCT Americas)
     "3429",   # Cloud9 GC (Game Changers NA)
@@ -173,11 +171,6 @@ PRIORITY_TEAM_IDS: Set[str] = {
     "3612",   # Ghost Gaming
 }
 
-# Round timing windows (seconds relative to round-ended-freezetime)
-# pre_round: t < 0 (buy phase)
-# early: 0 <= t < 20 (first contact / aggressive holds)
-# mid: 20 <= t < 40 (default / mid-round utility)
-# late: t >= 40 (execute / post-plant / retake)
 TIME_BUCKETS = ("pre", "0-20s", "20-40s", "40s+")
 
 

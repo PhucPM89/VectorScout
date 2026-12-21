@@ -5,6 +5,8 @@ export interface CorpusMeta {
   utilityCastsCount: number;
   mapsCount: number;
   teamsInCatalog: number;
+  placeableHitAudit?: Record<string, number>;
+  physicsGateSummary?: { passed: number; rejected: number; minGainMeters: number };
   topPatches: string[];
   topEvents: string[];
 }
@@ -16,7 +18,10 @@ export interface DamageCalibEntry {
   holdoutMaeMeters: number;
   holdoutMedianMeters: number;
   baselineMaeMeters: number;
+  gainMeters?: number;
   medianDistMeters: number;
+  gatePassed?: boolean;
+  rejectionReason?: string;
 }
 
 export interface TeamIndexEntry {
@@ -38,9 +43,11 @@ export interface AbilityTaxonomyEntry {
   category: string;
   maxRangeMeters: number;
   damageCalibratable: boolean;
+  isThrownPlaceable?: boolean;
 }
 
 export interface VectorScoutIndex {
+  version?: string;
   generatedAt: string;
   corpus: CorpusMeta;
   damageCalibration: Record<string, DamageCalibEntry>;
@@ -53,8 +60,11 @@ export interface MapData {
   map: string;
   displayName: string;
   positionSamples: number;
+  elevationSamples?: number;
+  elevationSpanMeters?: number;
   plantSamples: number;
   gridSize: number;
+  physicsGridSize?: number;
   bounds: {
     minX: number;
     maxX: number;
@@ -83,6 +93,10 @@ export interface UtilityCluster {
   roundsUsed: number;
   totalRounds: number;
   rate: number;
+  recentRounds?: number;
+  recentTotal?: number;
+  recentRate?: number;
+  driftDelta?: number;
   ci: [number, number];
   hitType: "wall" | "floor" | "range_cap" | "damage_calibrated" | "aim_corridor" | "origin";
   topPlayer: string;
@@ -107,6 +121,7 @@ export interface DefensiveSetup {
   id: string;
   label: string;
   rounds: number;
+  recentRounds?: number;
   totalDefRounds: number;
   frequency: number;
   freqCI: [number, number];
@@ -126,6 +141,57 @@ export interface DefensiveSetup {
   replayId?: string | null;
 }
 
+export interface SitePosterior {
+  prior: number;
+  posterior: number;
+  lift: number;
+  delta: number;
+  k: number;
+  n: number;
+  ci: [number, number];
+}
+
+export interface BayesianTell {
+  id: string;
+  ability: string;
+  displayName: string;
+  agent: string;
+  zone: string;
+  observedRounds: number;
+  totalDefRounds: number;
+  targetWeakSite: string;
+  prior: number;
+  posterior: number;
+  lift: number;
+  delta: number;
+  k: number;
+  n: number;
+  ci: [number, number];
+  sitePosteriors: Record<string, SitePosterior>;
+  setupShift?: {
+    setupId: string;
+    prior: number;
+    posterior: number;
+    k: number;
+    n: number;
+  } | null;
+  opPosterior?: {
+    zone: string;
+    rate: number;
+    k: number;
+    n: number;
+  } | null;
+  defWinRate: number;
+  iglCall: string;
+  replayId?: string | null;
+}
+
+export interface BayesianTellsSection {
+  totalDefRounds: number;
+  priors: Record<string, number>;
+  tells: BayesianTell[];
+}
+
 export interface WeaponSightline {
   sx: number;
   sy: number;
@@ -136,15 +202,23 @@ export interface WeaponSightline {
   player: string;
   zone: string;
   isKill: boolean;
+  kind?: "kill" | "tag" | "death" | "hold";
+  isRecent?: boolean;
   replayId?: string | null;
 }
 
 export interface WeaponProfile {
   weapon: string;
   buyRounds: number;
+  recentBuyRounds?: number;
+  recentTotalRounds?: number;
   totalRounds: number;
   buyRate: number;
+  recentBuyRate?: number;
   buyCI: [number, number];
+  fullPresenceCoverage?: number;
+  killOnlyCoverage?: number;
+  kindCounts?: Record<string, number>;
   winRateWith: number;
   winRateWithout: number;
   winRateDelta: number;
@@ -152,6 +226,8 @@ export interface WeaponProfile {
     player: string;
     buyRounds: number;
     kills: number;
+    deaths?: number;
+    holds?: number;
     earlyEvents: number;
     midEvents: number;
     lateEvents: number;
@@ -176,6 +252,21 @@ export interface WeaponProfile {
   sightlines: WeaponSightline[];
 }
 
+export interface AttackSiteProfile {
+  plants: number;
+  share: number;
+  winRate: number;
+  winCI: [number, number];
+  cx: number;
+  cy: number;
+}
+
+export interface AttackProfile {
+  totalPlants: number;
+  plantRate: number;
+  sites: Record<string, AttackSiteProfile>;
+}
+
 export interface CoachCallout {
   id: string;
   tag: string;
@@ -185,7 +276,7 @@ export interface CoachCallout {
   counter: string;
   replayId?: string | null;
   focus: {
-    layer: "placeable" | "setups" | "operator" | "utility";
+    layer: ActiveLayer;
     ability?: string;
     setupId?: string;
     weapon?: string;
@@ -237,23 +328,29 @@ export interface TeamMapSection {
   map: string;
   games: number;
   defRounds: number;
+  recentDefRounds?: number;
   defWinRate: number;
   defWinCI: [number, number];
   atkRounds: number;
+  recentAtkRounds?: number;
   atkWinRate: number;
   atkWinCI: [number, number];
   patches: string[];
+  recentPatches?: string[];
   events: string[];
   topAgents: string[];
+  placeableHitAudit?: Record<string, number>;
   utility: {
     defender: UtilityAbilityLayer[];
     attacker: UtilityAbilityLayer[];
   };
   defensiveSetups: DefensiveSetup[];
+  bayesianTells?: BayesianTellsSection;
   weapons: {
     defender: Record<string, WeaponProfile>;
     attacker: Record<string, WeaponProfile>;
   };
+  attackProfile?: AttackProfile;
   callouts: CoachCallout[];
   replays: Record<string, MiniReplay>;
 }
@@ -271,5 +368,6 @@ export interface TeamDossier {
   maps: Record<string, TeamMapSection>;
 }
 
-export type ActiveLayer = "placeable" | "utility" | "operator" | "setups";
+export type ActiveLayer = "placeable" | "utility" | "operator" | "setups" | "tells" | "matchup";
 export type TimeFilter = "all" | "pre" | "0-20s" | "20-40s" | "40s+";
+export type PatchEra = "all" | "recent";

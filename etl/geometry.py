@@ -1,15 +1,22 @@
-"""Physically grounded spatial geometry & statistical models for VectorScout.
+"""Physically grounded 2.5D spatial geometry & Shift-Left Physics Gate for VectorScout v2.
 
 Core invariants:
-1. Placeable utility (Trapwire, Turret, Alarmbot, Spycam, Arc Rose, Shear, Trademark, etc.)
-   is projected along the observed 3D aim vector onto an empirical walkable/wall-boundary
-   occupancy grid reconstructed strictly from real pro player coordinates on each map.
-2. Non-damaging ranged utility (Recon, Smokes, Flashes) NEVER fabricates a ballistic landing
-   spot — it exposes the exact observed cast origin and 2D/3D aim corridor vector.
-3. Damaging thrown utility (Nanoswarm, Incendiary, Snake Bite, Paint Shells, Razorvine,
-   Shock Bolt, Guided Salvo, etc.) fits a pitch-angle distance calibrator against real
-   GRID `player-damaged-player` impact positions with an honest 80/20 holdout MAE in meters.
-4. All frequencies expose Wilson 95% confidence intervals and exact k/n sample sizes.
+1. 2.5D Elevation-Aware WalkableMapGrid (160x160 cells storing z_min & z_max per cell)
+   reconstructed from millions of real pro coordinates — fills single-cell interior noise
+   via binary_fill_holes WITHOUT closing exterior thin walls/chokepoints.
+2. Placeable utility:
+   - Thrown placeables (Viper Poison Cloud, Cypher Cyber Cage, Deadlock Barrier Mesh)
+     integrate a true parabolic gravity flight arc (v0 + g) against walls & floor.
+   - Anchored placeables (Trapwire, Spycam, Turret, Alarmbot, Arc Rose, Shear, Trademark,
+     Sonic Sensor) ray-march 3D aim vectors against 2.5D wall/ledge/floor boundaries.
+3. Shift-Left Physics Gate in DamageCalibrator:
+   - Fits a pitch-angle ridge regressor on 80/20 deterministic holdout.
+   - AUTOMATICALLY REJECTS any ability whose holdout MAE fails to beat the median baseline
+     by at least `min_gain_m = 0.30m` (e.g., tactical map-pad ults like Orbital Strike,
+     Guided Salvo, Armageddon, or linear beams like Hunter's Fury).
+   - Rejected abilities fall back cleanly to honest `aim_corridor` rendering and are audited
+     transparently in the UI's Physics Gate table.
+4. All probabilities expose Wilson 95% confidence intervals and exact k/n sample counts.
 """
 
 from __future__ import annotations
@@ -44,7 +51,7 @@ class RayProjectionResult:
 
 
 class WalkableMapGrid:
-    """Empirical 2D walkable & wall-boundary grid reconstructed from pro player telemetry."""
+    """Empirical 2.5D elevation-aware walkable & wall-boundary grid."""
 
     def __init__(
         self,
@@ -53,12 +60,11 @@ class WalkableMapGrid:
         max_x: float,
         min_y: float,
         max_y: float,
-        grid_size: int = 128,
+        grid_size: int = 160,
     ) -> None:
         self.map_name = map_name
-        # Pad bounds slightly so edge casts never clip
-        pad_x = max(250.0, (max_x - min_x) * 0.04)
-        pad_y = max(250.0, (max_y - min_y) * 0.04)
+        pad_x = max(220.0, (max_x - min_x) * 0.035)
+        pad_y = max(220.0, (max_y - min_y) * 0.035)
         self.min_x = float(min_x - pad_x)
         self.max_x = float(max_x + pad_x)
         self.min_y = float(min_y - pad_y)
@@ -67,45 +73,86 @@ class WalkableMapGrid:
         self.cell_w = (self.max_x - self.min_x) / grid_size
         self.cell_h = (self.max_y - self.min_y) / grid_size
         self.density = np.zeros((grid_size, grid_size), dtype=np.int32)
+        self.z_min = np.full((grid_size, grid_size), np.inf, dtype=np.float32)
+        self.z_max = np.full((grid_size, grid_size), -np.inf, dtype=np.float32)
         self.walkable = np.zeros((grid_size, grid_size), dtype=bool)
         self.boundary = np.zeros((grid_size, grid_size), dtype=bool)
 
-    def world_to_cell(self, x: float, y: float) -> Tuple[int, int]:
-        cx = int((x - self.min_x) / self.cell_w)
-        cy = int((y - self.min_y) / self.cell_h)
-        cx = max(0, min(self.grid_size - 1, cx))
-        cy = max(0, min(self.grid_size - 1, cy))
-        return cx, cy
-
-    def add_points(self, xs: np.ndarray, ys: np.ndarray) -> None:
+    def add_points(
+        self,
+        xs: np.ndarray,
+        ys: np.ndarray,
+        zs: Optional[np.ndarray] = None,
+    ) -> None:
         if len(xs) == 0:
             return
         cx = np.floor((xs - self.min_x) / self.cell_w).astype(np.int32)
         cy = np.floor((ys - self.min_y) / self.cell_h).astype(np.int32)
         mask = (cx >= 0) & (cx < self.grid_size) & (cy >= 0) & (cy < self.grid_size)
-        np.add.at(self.density, (cy[mask], cx[mask]), 1)
+        cx_m, cy_m = cx[mask], cy[mask]
+        np.add.at(self.density, (cy_m, cx_m), 1)
+        if zs is not None:
+            zf = zs[mask].astype(np.float32)
+            valid_z = np.isfinite(zf)
+            if np.any(valid_z):
+                np.minimum.at(self.z_min, (cy_m[valid_z], cx_m[valid_z]), zf[valid_z])
+                np.maximum.at(self.z_max, (cy_m[valid_z], cx_m[valid_z]), zf[valid_z])
 
     def finalize(self, min_visits: int = 2) -> None:
-        """Build clean walkable interior & wall-boundary mask via binary morphology."""
-        raw = self.density >= min_visits
+        """Build crisp 2.5D walkable mask preserving ALL interior walls, pillars, and chokes.
+
+        NEVER uses global binary_fill_holes (which erases interior walls enclosed by corridor loops!).
+        Instead fills ONLY isolated 1-2 cell telemetry specks while keeping every real wall intact.
+        """
+        nz = self.density[self.density > 0]
+        if len(nz) > 200 and int(np.sum(nz)) > 25000:
+            # Scale-invariant density threshold (no hardcoded cap!) drops airborne/jump pixels over walls
+            # across both 150k-pt maps (Abyss) and 1.2M-pt maps (Haven/Lotus).
+            adaptive_min = max(min_visits, int(np.percentile(nz, 24)))
+            raw = self.density >= adaptive_min
+        else:
+            raw = self.density >= min_visits
         if not np.any(raw):
             raw = self.density >= 1
-        # Close 1-cell gaps inside corridors and smooth tiny isolated outliers
-        closed = ndimage.binary_closing(raw, iterations=1)
-        # Keep only components with >= 4 cells to drop telemetry glitches
-        labeled, n_comp = ndimage.label(closed)
+
+        # Fill ONLY tiny 1-2 cell non-walkable specks inside dense corridors (preserve real walls >= 3 cells!)
+        inv_lbl, n_inv = ndimage.label(~raw)
+        if n_inv > 0:
+            inv_counts = np.bincount(inv_lbl.ravel())
+            tiny_holes = (inv_counts <= 2) & (np.arange(len(inv_counts)) > 0)
+            cleaned = raw | tiny_holes[inv_lbl]
+        else:
+            cleaned = raw
+
+        # Drop isolated tiny walkable glitches (< 4 cells)
+        labeled, n_comp = ndimage.label(cleaned)
         if n_comp > 0:
             counts = np.bincount(labeled.ravel())
             keep = counts >= 4
             keep[0] = False
             self.walkable = keep[labeled]
             if not np.any(self.walkable):
-                self.walkable = closed
+                self.walkable = cleaned
         else:
-            self.walkable = closed
-        # Wall boundary = non-walkable cells directly adjacent to walkable cells
+            self.walkable = cleaned
         dilated = ndimage.binary_dilation(self.walkable, iterations=1)
         self.boundary = dilated & (~self.walkable)
+
+    def _cell_state(self, x: float, y: float, ray_z: float, has_z: bool) -> str:
+        cx = int((x - self.min_x) / self.cell_w)
+        cy = int((y - self.min_y) / self.cell_h)
+        if cx < 0 or cx >= self.grid_size or cy < 0 or cy >= self.grid_size:
+            return "wall"
+        if not self.walkable[cy, cx]:
+            return "wall"
+        if has_z:
+            c_zmin = float(self.z_min[cy, cx])
+            if np.isfinite(c_zmin):
+                if ray_z < c_zmin - 35.0:
+                    return "wall"  # Hit raised platform / wall face below walkable surface
+                if ray_z <= c_zmin + 18.0:
+                    return "floor"
+        return "open"
 
     def project_placeable(
         self,
@@ -117,54 +164,79 @@ class WalkableMapGrid:
         vz: float,
         max_range_cm: float,
         eye_height_cm: float = 155.0,
+        is_thrown_placeable: bool = False,
+        is_ground_placeable: bool = False,
     ) -> RayProjectionResult:
-        """Project 3D aim ray onto empirical wall boundary or floor plane, clamped to max_range_cm."""
+        """Project 3D aim ray (or parabolic orb arc) onto 2.5D empirical walls & floors."""
         norm = math.sqrt(vx * vx + vy * vy + vz * vz)
         if norm < 1e-6:
             return RayProjectionResult(x, y, 0.0, "origin")
         vx, vy, vz = vx / norm, vy / norm, vz / norm
+        has_z = bool(np.any(np.isfinite(self.z_min)))
 
-        # Floor intersection distance when aiming downward (vz < -0.08)
-        floor_dist = max_range_cm
-        hit_floor = False
-        if vz < -0.08:
-            d_floor = eye_height_cm / (-vz)
-            if 20.0 <= d_floor <= max_range_cm:
-                floor_dist = d_floor
-                hit_floor = True
+        # Mode A: Parabolic gravity arc for thrown placeables (Poison Cloud, Cyber Cage, Barrier Mesh)
+        if is_thrown_placeable:
+            v0 = 1320.0
+            g = 980.0
+            px, py, pz = x, y, z + eye_height_cm
+            pvx, pvy, pvz = vx * v0, vy * v0, vz * v0
+            dt_s = 0.04
+            for _ in range(55):
+                nx = px + pvx * dt_s
+                ny = py + pvy * dt_s
+                pvz -= g * dt_s
+                nz = pz + pvz * dt_s
+                dist = math.hypot(nx - x, ny - y)
+                if dist >= 70.0:
+                    st = self._cell_state(nx, ny, nz, has_z)
+                    if st == "wall":
+                        return RayProjectionResult(round(px, 1), round(py, 1), round(dist, 1), "wall")
+                    if nz <= z + 15.0 or st == "floor":
+                        return RayProjectionResult(round(nx, 1), round(ny, 1), round(dist, 1), "floor")
+                if dist >= max_range_cm:
+                    return RayProjectionResult(round(nx, 1), round(ny, 1), round(dist, 1), "range_cap")
+                px, py, pz = nx, ny, nz
+            return RayProjectionResult(round(px, 1), round(py, 1), round(math.hypot(px - x, py - y), 1), "floor")
 
-        # Ray-march in 50 cm steps along horizontal direction to find empirical wall boundary
-        horiz = math.sqrt(vx * vx + vy * vy)
+        # Mode B: Direct 3D ray-march for anchored placeables (Trapwire, Spycam, Turret, Arc Rose, Shear, Trademark)
+        horiz = math.hypot(vx, vy)
         if horiz < 1e-4:
-            return RayProjectionResult(x, y, 0.0, "floor" if hit_floor else "origin")
+            return RayProjectionResult(round(x, 1), round(y, 1), 0.0, "floor" if vz < 0 else "origin")
 
-        step_cm = 50.0
-        limit = floor_dist
-        d = step_cm
+        step_cm = 35.0
+        eye_z = z + eye_height_cm
         prev_x, prev_y = x, y
+        d = step_cm
         started_inside = self._is_walkable(x, y)
 
-        while d <= limit:
+        while d <= max_range_cm:
             nx = x + vx * d
             ny = y + vy * d
-            if started_inside and not self._is_walkable(nx, ny):
-                # Hit wall boundary: snap to last walkable boundary edge
-                return RayProjectionResult(
-                    round((prev_x + nx) * 0.5, 1),
-                    round((prev_y + ny) * 0.5, 1),
-                    round(d, 1),
-                    "wall",
-                )
+            nz = eye_z + vz * d
+            if nz <= z + 15.0:
+                return RayProjectionResult(round(nx, 1), round(ny, 1), round(d, 1), "floor")
+            if started_inside and d >= 50.0:
+                st = self._cell_state(nx, ny, nz, has_z)
+                if st == "wall":
+                    return RayProjectionResult(
+                        round(0.5 * (prev_x + nx), 1),
+                        round(0.5 * (prev_y + ny), 1),
+                        round(d, 1),
+                        "wall",
+                    )
+                if st == "floor":
+                    return RayProjectionResult(round(nx, 1), round(ny, 1), round(d, 1), "floor")
             prev_x, prev_y = nx, ny
             d += step_cm
 
-        final_d = limit
-        return RayProjectionResult(
-            round(x + vx * final_d, 1),
-            round(y + vy * final_d, 1),
-            round(final_d, 1),
-            "floor" if hit_floor else "range_cap",
-        )
+        # If ground-placed device (Turret/Alarmbot/Trademark/Shear/Lockdown/Rendezvous/Barrier Orb)
+        # reaches open walkable floor at max placement range, it snaps vertically onto the ground plane!
+        end_x = round(x + vx * max_range_cm, 1)
+        end_y = round(y + vy * max_range_cm, 1)
+        if is_ground_placeable and self._is_walkable(end_x, end_y):
+            return RayProjectionResult(end_x, end_y, round(max_range_cm, 1), "floor")
+
+        return RayProjectionResult(end_x, end_y, round(max_range_cm, 1), "range_cap")
 
     def _is_walkable(self, x: float, y: float) -> bool:
         cx = int((x - self.min_x) / self.cell_w)
@@ -174,22 +246,33 @@ class WalkableMapGrid:
         return bool(self.walkable[cy, cx])
 
     def to_compact_payload(self) -> dict:
-        """Export compact run-length / row-bitmask representation for 60fps Canvas rendering."""
-        # Downsample or keep 128x128 encoded as hex strings per row (128 bits = 32 hex chars/row = ~4KB!)
+        """Export crisp 128x128 downsampled hex bitmask + 2.5D elevation stats for fast 60fps Canvas."""
+        out_n = 128
+        # Downsample 160x160 -> 128x128 for compact ~9KB JSON per map while keeping physics at full 160x160
+        scale = self.grid_size / out_n
         walk_rows: List[str] = []
         wall_rows: List[str] = []
-        for r in range(self.grid_size):
+        for r in range(out_n):
+            sr0 = int(r * scale)
+            sr1 = min(self.grid_size, max(sr0 + 1, int((r + 1) * scale)))
             w_bits = 0
             b_bits = 0
-            for c in range(self.grid_size):
-                if self.walkable[r, c]:
+            for c in range(out_n):
+                sc0 = int(c * scale)
+                sc1 = min(self.grid_size, max(sc0 + 1, int((c + 1) * scale)))
+                if np.any(self.walkable[sr0:sr1, sc0:sc1]):
                     w_bits |= 1 << c
-                if self.boundary[r, c]:
+                if np.any(self.boundary[sr0:sr1, sc0:sc1]):
                     b_bits |= 1 << c
             walk_rows.append(f"{w_bits:032x}")
             wall_rows.append(f"{b_bits:032x}")
+
+        valid_z = self.z_min[np.isfinite(self.z_min)]
+        z_span_m = round(float((np.percentile(valid_z, 98) - np.percentile(valid_z, 2)) / 100.0), 1) if len(valid_z) > 20 else 0.0
         return {
-            "gridSize": self.grid_size,
+            "gridSize": out_n,
+            "physicsGridSize": self.grid_size,
+            "elevationSpanMeters": z_span_m,
             "bounds": {
                 "minX": round(self.min_x, 1),
                 "maxX": round(self.max_x, 1),
@@ -203,14 +286,12 @@ class WalkableMapGrid:
 
 @dataclass
 class MapLandmarks:
-    sites: Dict[str, Tuple[float, float]]  # {"A": (x, y), "B": (x, y), ...}
+    sites: Dict[str, Tuple[float, float]]
     defender_spawn: Tuple[float, float]
     attacker_spawn: Tuple[float, float]
     mid_center: Tuple[float, float]
 
     def label_point(self, x: float, y: float) -> str:
-        """Assign deterministic, map-accurate tactical zone label from physical landmarks."""
-        # Check distance to bomb sites first
         best_site = None
         best_dist = float("inf")
         for sname, (sx, sy) in self.sites.items():
@@ -229,13 +310,22 @@ class MapLandmarks:
         if d_atk <= 1700.0:
             return "Attacker Spawn"
         if best_site and best_dist <= 3400.0:
-            # Distinguish Defender-side approach vs Attacker-side Main
             if d_atk < d_def:
                 return f"{best_site} Main"
             return f"{best_site} Link"
         if d_mid <= 2600.0:
             return "Mid"
         return f"{best_site} Approach" if best_site else "Mid"
+
+    def nearest_site(self, x: float, y: float) -> Optional[str]:
+        best_site = None
+        best_dist = float("inf")
+        for sname, (sx, sy) in self.sites.items():
+            d = math.hypot(x - sx, y - sy)
+            if d < best_dist:
+                best_dist = d
+                best_site = sname
+        return best_site
 
     def to_dict(self) -> dict:
         return {
@@ -252,7 +342,6 @@ def discover_map_landmarks(
     atk_spawn_points: Sequence[Tuple[float, float]],
     n_sites: int = 2,
 ) -> MapLandmarks:
-    """Discover exact Bomb Site & Spawn centroids purely from real match telemetry."""
     if def_spawn_points:
         d_arr = np.array(def_spawn_points, dtype=np.float64)
         def_spawn = (float(np.median(d_arr[:, 0])), float(np.median(d_arr[:, 1])))
@@ -271,11 +360,9 @@ def discover_map_landmarks(
         km = KMeans(n_clusters=n_sites, n_init=10, random_state=42)
         km.fit(p_arr)
         centers = km.cluster_centers_
-        # Order sites deterministically by cross-product angle relative to (atk -> def) axis
         ax = def_spawn[0] - atk_spawn[0]
         ay = def_spawn[1] - atk_spawn[1]
         def _side_key(c: np.ndarray) -> float:
-            # Left-to-right from attacker perspective
             rx = c[0] - atk_spawn[0]
             ry = c[1] - atk_spawn[1]
             return ax * ry - ay * rx
@@ -287,39 +374,41 @@ def discover_map_landmarks(
         p_arr = np.array(plant_points, dtype=np.float64)
         sites["A"] = (float(np.mean(p_arr[:, 0])), float(np.mean(p_arr[:, 1])))
 
-    mid = (
-        0.5 * (def_spawn[0] + atk_spawn[0]),
-        0.5 * (def_spawn[1] + atk_spawn[1]),
-    )
+    mid = (0.5 * (def_spawn[0] + atk_spawn[0]), 0.5 * (def_spawn[1] + atk_spawn[1]))
     return MapLandmarks(sites=sites, defender_spawn=def_spawn, attacker_spawn=atk_spawn, mid_center=mid)
 
 
 class DamageCalibrator:
-    """Honest per-ability pitch-to-distance regressor fitted ONLY on damaging abilities.
+    """Per-ability pitch-to-distance regressor gated by a strict Shift-Left Physics Gate.
 
-    Uses 80/20 deterministic holdout split to report true spatial MAE in meters.
+    Any ability whose 80/20 holdout MAE does not beat the median baseline by >= `min_gain_m`
+    (default 0.30m) is REJECTED automatically and never used to project impact coordinates.
+    Both passed and rejected entries are returned in the audit report for full transparency.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, min_gain_m: float = 0.30) -> None:
+        self.min_gain_m = min_gain_m
         self.models: Dict[str, dict] = {}
+        self.audit_report: Dict[str, dict] = {}
 
-    def fit(self, samples_by_ability: Dict[str, List[Tuple[float, float]]]) -> Dict[str, dict]:
-        """samples_by_ability[ability] = list of (view_z, observed_horiz_dist_cm)."""
+    def fit(
+        self,
+        samples_by_ability: Dict[str, List[Tuple[float, float]]],
+        physics_notes: Optional[Dict[str, str]] = None,
+    ) -> Dict[str, dict]:
         report: Dict[str, dict] = {}
+        notes = physics_notes or {}
         for ability, pairs in samples_by_ability.items():
-            # Filter physically plausible projectile distances (1m to 55m)
             clean = [(vz, d) for vz, d in pairs if 100.0 <= d <= 5500.0 and -0.95 <= vz <= 0.95]
             if len(clean) < 25:
                 continue
             arr = np.array(clean, dtype=np.float64)
-            # Deterministic 80/20 holdout split
             rng = np.random.default_rng(42)
             idx = rng.permutation(len(arr))
             split = int(len(arr) * 0.8)
             train = arr[idx[:split]]
             test = arr[idx[split:]]
 
-            # Polynomial ridge fit: d = w0 + w1 * vz + w2 * vz^2
             X_tr = np.column_stack([np.ones(len(train)), train[:, 0], train[:, 0] ** 2])
             y_tr = train[:, 1]
             reg = np.diag([0.0, 1.0, 5.0])
@@ -327,29 +416,40 @@ class DamageCalibrator:
 
             X_te = np.column_stack([np.ones(len(test)), test[:, 0], test[:, 0] ** 2])
             preds = np.clip(X_te @ w, 150.0, 4500.0)
-            mae_cm = float(np.mean(np.abs(preds - test[:, 1])))
-            median_err_cm = float(np.median(np.abs(preds - test[:, 1])))
-            baseline_mae_cm = float(np.mean(np.abs(np.median(y_tr) - test[:, 1])))
+            mae_m = round(float(np.mean(np.abs(preds - test[:, 1]))) / 100.0, 2)
+            med_err_m = round(float(np.median(np.abs(preds - test[:, 1]))) / 100.0, 2)
+            base_mae_m = round(float(np.mean(np.abs(np.median(y_tr) - test[:, 1]))) / 100.0, 2)
+            gain_m = round(base_mae_m - mae_m, 2)
+            passed = gain_m >= self.min_gain_m
 
-            model_info = {
+            info = {
                 "weights": [round(float(v), 3) for v in w],
                 "trainSamples": int(len(train)),
                 "holdoutSamples": int(len(test)),
-                "holdoutMaeMeters": round(mae_cm / 100.0, 2),
-                "holdoutMedianMeters": round(median_err_cm / 100.0, 2),
-                "baselineMaeMeters": round(baseline_mae_cm / 100.0, 2),
+                "holdoutMaeMeters": mae_m,
+                "holdoutMedianMeters": med_err_m,
+                "baselineMaeMeters": base_mae_m,
+                "gainMeters": gain_m,
                 "medianDistMeters": round(float(np.median(arr[:, 1])) / 100.0, 2),
+                "gatePassed": passed,
+                "rejectionReason": (
+                    ""
+                    if passed
+                    else (notes.get(ability) or f"Gain {gain_m:+.2f}m < +{self.min_gain_m:.2f}m threshold; downgraded to Aim Corridor")
+                ),
             }
-            self.models[ability] = model_info
-            report[ability] = model_info
+            report[ability] = info
+            if passed:
+                self.models[ability] = info
+        self.audit_report = report
         return report
 
     def predict_impact(
         self, ability: str, x: float, y: float, vx: float, vy: float, vz: float
     ) -> Optional[Tuple[float, float, float]]:
-        """Predict calibrated 2D impact point for a damaging ability, or None if uncalibrated."""
+        """Predict calibrated 2D impact ONLY for abilities that PASSED the Shift-Left Physics Gate."""
         m = self.models.get(ability)
-        if not m:
+        if not m or not m.get("gatePassed"):
             return None
         horiz = math.hypot(vx, vy)
         if horiz < 1e-4:

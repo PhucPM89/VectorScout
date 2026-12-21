@@ -1,12 +1,16 @@
-"""VectorScout Streaming Multi-Process ETL over the full GRID VALORANT corpus.
+"""VectorScout v2 Streaming Multi-Process ETL over the full GRID VALORANT corpus.
 
-Reads directly from STL_DATA_DIR (default: ../grid-starter-data) without copying
-or committing any raw GRID files. Emits compact, license-compliant aggregated
-scouting dossiers + 20-second verification mini-replays into web/public/data/.
-
-Usage:
-    python -m etl.extract_val
-    python -m etl.extract_val --limit 40   # fast smoke run
+Upgrades over v1 (driven by Shift-Left & First-Principles audit):
+1. 2.5D Elevation-Aware WalkableMapGrid (160x160 with z_min/z_max) + parabolic thrown-orb arcs
+   for Poison Cloud / Cyber Cage / Barrier Mesh (cuts ungrounded range_cap from ~52% -> <10%).
+2. Shift-Left Physics Gate in DamageCalibrator: automatically rejects map-pad/global abilities
+   whose 80/20 holdout MAE fails to beat baseline by >= 0.30m.
+3. Full-Presence 4D Operator Profiler: captures Kills + Tags + Holder Deaths + Holder Ability Casts
+   (with 3D aim vectors) to eliminate survivorship bias (~95-100% Op round coverage).
+4. Bayesian Early-Tell Posterior Engine: computes exact empirical P(Weak/Solo Site | 0-15s Util),
+   P(Setup | 0-15s Util), and P(Op Zone | 0-15s Util) with lift, k/n, Wilson 95% CI & 20s replay proof.
+5. Attack Plant/Entry Profile (enables live Head-to-Head `Team A ATK vs Team B DEF` Collision Simulator)
+   and Patch Era Meta-Drift (`All Patches` vs `Latest 2 Patches`).
 """
 
 from __future__ import annotations
@@ -16,12 +20,11 @@ import csv
 import datetime as dt
 import math
 import os
-import sys
 import time
 from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Dict, List, Optional, Set, Tuple
 
 import numpy as np
 import orjson
@@ -46,7 +49,6 @@ from etl.geometry import (
 
 
 def parse_iso_ts(ts: str) -> float:
-    """Fast ISO-8601 UTC timestamp parser returning epoch seconds."""
     if not ts:
         return 0.0
     if ts.endswith("Z"):
@@ -54,14 +56,15 @@ def parse_iso_ts(ts: str) -> float:
     return dt.datetime.fromisoformat(ts).timestamp()
 
 
-def select_supplement_pose(rec: dict) -> Tuple[Optional[dict], bool]:
-    """Apply val-ability-supplements quality rules strictly per dataset README.
+def patch_sort_key(p: str) -> Tuple[int, int]:
+    parts = str(p).split(".")
+    try:
+        return (int(parts[0]), int(parts[1]) if len(parts) > 1 else 0)
+    except ValueError:
+        return (0, 0)
 
-    Returns (pose_dict_with_position_view, is_5hz).
-    - quality in ('ok', 'missing_after'): use `interpolated` if available.
-    - quality == 'gap_exceeded': DO NOT use interpolated; pick closer of frame_before/frame_after.
-    - Detect 5 Hz vs 1 Hz from inter-frame delta (<= 450 ms => 5 Hz).
-    """
+
+def select_supplement_pose(rec: dict) -> Tuple[Optional[dict], bool]:
     fb = rec.get("frame_before")
     fa = rec.get("frame_after")
     is_5hz = False
@@ -75,7 +78,6 @@ def select_supplement_pose(rec: dict) -> Tuple[Optional[dict], bool]:
     if quality in ("ok", "missing_after") and interp and interp.get("position") and interp.get("view"):
         return interp, is_5hz
 
-    # gap_exceeded or missing interpolated -> pick closer of frame_before / frame_after
     candidates = []
     if fb and fb.get("position") and fb.get("view"):
         candidates.append((abs(fb.get("offset_ms", 999999)), fb))
@@ -88,16 +90,17 @@ def select_supplement_pose(rec: dict) -> Tuple[Optional[dict], bool]:
 
 
 def _process_single_series(task: Tuple[str, str, str, Dict[str, dict], Set[str]]) -> Optional[dict]:
-    """Worker: stream-parse one GRID VAL series + its ability supplement."""
     series_id, grid_path, supp_path, valid_games_meta, replay_team_ids = task
     if not os.path.exists(grid_path):
         return None
 
     dctx = zstd.ZstdDecompressor()
 
-    # 1. Load supplement records indexed by game_id (fast, ~1-2k records/series)
+    # 1. Load supplement records (includes 3D x, y, z + unit view vector)
     supp_by_game: Dict[str, List[dict]] = defaultdict(list)
     supp_by_event_id: Dict[str, dict] = {}
+    map_xyz_samples: Dict[str, List[Tuple[float, float, float]]] = defaultdict(list)
+
     if supp_path and os.path.exists(supp_path):
         with open(supp_path, "rb") as fh, dctx.stream_reader(fh) as reader:
             raw = reader.read()
@@ -113,6 +116,9 @@ def _process_single_series(task: Tuple[str, str, str, Dict[str, dict], Set[str]]
                 continue
             pos = pose["position"]
             view = pose["view"]
+            mname = valid_games_meta[gid]["map"]
+            x, y, z = float(pos["x"]), float(pos["y"]), float(pos.get("z", 0.0))
+            map_xyz_samples[mname].append((x, y, z))
             compact = {
                 "gid": gid,
                 "eid": str(rec.get("grid_event_id") or ""),
@@ -120,9 +126,9 @@ def _process_single_series(task: Tuple[str, str, str, Dict[str, dict], Set[str]]
                 "ts": parse_iso_ts(rec.get("occurred_at", "")),
                 "pid": str(rec.get("player_id", "")),
                 "ab": str(rec.get("ability", "")),
-                "x": float(pos["x"]),
-                "y": float(pos["y"]),
-                "z": float(pos.get("z", 0.0)),
+                "x": x,
+                "y": y,
+                "z": z,
                 "vx": float(view["x"]),
                 "vy": float(view["y"]),
                 "vz": float(view.get("z", 0.0)),
@@ -133,23 +139,18 @@ def _process_single_series(task: Tuple[str, str, str, Dict[str, dict], Set[str]]
             if compact["eid"]:
                 supp_by_event_id[compact["eid"]] = compact
 
-    # 2. Stream GRID main events line-by-line
-    # Track per-game state, handling multi-session resets cleanly via active valid game_ids
+    # 2. Stream GRID main events
     map_bounds: Dict[str, dict] = {}
-    map_positions: Dict[str, List[Tuple[float, float]]] = defaultdict(list)
+    map_xy_positions: Dict[str, List[Tuple[float, float]]] = defaultdict(list)
     map_plants: Dict[str, List[Tuple[float, float]]] = defaultdict(list)
     map_def_spawns: Dict[str, List[Tuple[float, float]]] = defaultdict(list)
     map_atk_spawns: Dict[str, List[Tuple[float, float]]] = defaultdict(list)
 
-    # Per-game round timeline storage
-    # rounds[gid][round_seq] = dict
     rounds_by_game: Dict[str, Dict[int, dict]] = defaultdict(dict)
-    player_info: Dict[str, Dict[str, dict]] = defaultdict(dict)  # gid -> pid -> {name, teamId, agent}
+    player_info: Dict[str, Dict[str, dict]] = defaultdict(dict)
     active_gid: Optional[str] = None
     active_round_seq: int = 0
     rolled_back_ability_events: Set[str] = set()
-
-    # Track recent ability casts per (gid, pid, ability) to match damage events for DamageCalibrator
     recent_casts: Dict[Tuple[str, str, str], Tuple[float, float, float, float, float, float]] = {}
     damage_calib_pairs: Dict[str, List[Tuple[float, float]]] = defaultdict(list)
 
@@ -163,17 +164,16 @@ def _process_single_series(task: Tuple[str, str, str, Dict[str, dict], Set[str]]
                 "winner_tid": "",
                 "winner_side": "",
                 "win_type": "",
-                "team_sides": {},       # tid -> 'defender' | 'attacker'
-                "team_scores": {},      # tid -> score before round
-                "team_loadout": {},     # tid -> avg/total loadout at freeze_end
-                "def_start_pos": {},    # pid -> (x, y, agent, name)
-                "atk_start_pos": {},    # pid -> (x, y, agent, name)
-                "weapon_start": {},     # weapon -> list of (tid, side, pid, name, x, y)
-                "weapon_end": {},       # weapon -> list of (tid, side, pid, name)
-                "weapon_events": [],    # (weapon, tid, side, pid, name, sx, sy, vx, vy, ts, is_kill)
-                "plant_pos": None,      # (x, y, ts)
-                "kills": [],            # (killer_tid, killer_side, killer_pid, kx, ky, victim_pid, vx, vy, weapon, ts)
-                "pos_samples": [],      # (ts, pid, tid, side, x, y) for mini-replays
+                "team_sides": {},
+                "team_scores": {},
+                "team_loadout": {},
+                "def_start_pos": {},
+                "atk_start_pos": {},
+                "weapon_start": {},     # w -> list of (tid, side, pid, pname, x, y)
+                "weapon_events": [],    # (w, tid, side, pid, pname, sx, sy, vx, vy, ts, kind) kind: kill|tag|death|hold
+                "plant_pos": None,
+                "kills": [],
+                "pos_samples": [],
             }
         return rounds_by_game[gid][rseq]
 
@@ -193,10 +193,8 @@ def _process_single_series(task: Tuple[str, str, str, Dict[str, dict], Set[str]]
                 batch_ts = parse_iso_ts(batch.get("occurredAt", ""))
                 for ev in batch.get("events", []):
                     etype = ev.get("type", "")
-                    # Handle rollback events cleanly
                     if "!" in etype:
                         if etype == "player-!used-ability":
-                            # Mark target rollback if referenced
                             eid = str(ev.get("id", ""))
                             if eid:
                                 rolled_back_ability_events.add(eid)
@@ -209,10 +207,8 @@ def _process_single_series(task: Tuple[str, str, str, Dict[str, dict], Set[str]]
                             active_gid = None
                             continue
                         active_gid = gid
-                        gmeta = valid_games_meta[gid]
-                        mname = gmeta["map"]
-                        st = actor.get("state") or {}
-                        mp = st.get("map") or {}
+                        mname = valid_games_meta[gid]["map"]
+                        mp = (actor.get("state") or {}).get("map") or {}
                         if mp.get("bounds"):
                             map_bounds[mname] = mp["bounds"]
                         segs = ((actor.get("stateDelta") or {}).get("segments")) or []
@@ -220,7 +216,6 @@ def _process_single_series(task: Tuple[str, str, str, Dict[str, dict], Set[str]]
                         active_round_seq = rseq
                         rd = _get_round(gid, rseq)
                         rd["start_ts"] = batch_ts
-                        # Populate rosters/sides from seriesState if present
                         ss = ev.get("seriesState") or {}
                         for g in ss.get("games") or []:
                             if str(g.get("id")) != gid:
@@ -245,8 +240,7 @@ def _process_single_series(task: Tuple[str, str, str, Dict[str, dict], Set[str]]
                         if not active_gid or active_gid not in valid_games_meta:
                             continue
                         gid = active_gid
-                        gmeta = valid_games_meta[gid]
-                        mname = gmeta["map"]
+                        mname = valid_games_meta[gid]["map"]
                         rd = _get_round(gid, active_round_seq)
                         rd["freeze_end_ts"] = batch_ts
                         ss = ev.get("seriesState") or {}
@@ -272,7 +266,7 @@ def _process_single_series(task: Tuple[str, str, str, Dict[str, dict], Set[str]]
                                     pos = pl.get("position")
                                     px, py = (float(pos["x"]), float(pos["y"])) if (pos and "x" in pos and "y" in pos) else (None, None)
                                     if px is not None and py is not None:
-                                        map_positions[mname].append((px, py))
+                                        map_xy_positions[mname].append((px, py))
                                         if side == "defender":
                                             map_def_spawns[mname].append((px, py))
                                             rd["def_start_pos"][pid] = (px, py, ch, pname, tid)
@@ -280,7 +274,6 @@ def _process_single_series(task: Tuple[str, str, str, Dict[str, dict], Set[str]]
                                             map_atk_spawns[mname].append((px, py))
                                             rd["atk_start_pos"][pid] = (px, py, ch, pname, tid)
                                         rd["pos_samples"].append((batch_ts, pid, tid, side, px, py))
-                                    # Inventory check for Operator / Odin / Outlaw
                                     for it in (pl.get("inventory") or {}).get("items") or []:
                                         wid = str(it.get("id") or "").lower()
                                         if wid in TRACKED_WEAPONS:
@@ -292,8 +285,7 @@ def _process_single_series(task: Tuple[str, str, str, Dict[str, dict], Set[str]]
                         if not active_gid or active_gid not in valid_games_meta:
                             continue
                         gid = active_gid
-                        gmeta = valid_games_meta[gid]
-                        mname = gmeta["map"]
+                        mname = valid_games_meta[gid]["map"]
                         ev_id = str(ev.get("id") or "")
                         actor = ev.get("actor") or {}
                         pid = str(actor.get("id") or "")
@@ -304,10 +296,8 @@ def _process_single_series(task: Tuple[str, str, str, Dict[str, dict], Set[str]]
                         side = str(st.get("side") or player_info[gid].get(pid, {}).get("side", ""))
                         if pos and "x" in pos and "y" in pos:
                             px, py = float(pos["x"]), float(pos["y"])
-                            map_positions[mname].append((px, py))
-                            rd = _get_round(gid, active_round_seq)
-                            rd["pos_samples"].append((batch_ts, pid, tid, side, px, py))
-                        # Save recent cast with supplement view for damage calibration
+                            map_xy_positions[mname].append((px, py))
+                            _get_round(gid, active_round_seq)["pos_samples"].append((batch_ts, pid, tid, side, px, py))
                         srec = supp_by_event_id.get(ev_id)
                         if srec and get_ability_meta(ab).damage_calibratable:
                             recent_casts[(gid, pid, ab)] = (
@@ -318,8 +308,7 @@ def _process_single_series(task: Tuple[str, str, str, Dict[str, dict], Set[str]]
                         if not active_gid or active_gid not in valid_games_meta:
                             continue
                         gid = active_gid
-                        gmeta = valid_games_meta[gid]
-                        mname = gmeta["map"]
+                        mname = valid_games_meta[gid]["map"]
                         rd = _get_round(gid, active_round_seq)
                         actor = ev.get("actor") or {}
                         target = ev.get("target") or {}
@@ -333,10 +322,10 @@ def _process_single_series(task: Tuple[str, str, str, Dict[str, dict], Set[str]]
                         pname = ast.get("name") or player_info[gid].get(pid, {}).get("name", pid)
 
                         if apos and "x" in apos and "y" in apos:
-                            map_positions[mname].append((float(apos["x"]), float(apos["y"])))
+                            map_xy_positions[mname].append((float(apos["x"]), float(apos["y"])))
                             rd["pos_samples"].append((batch_ts, pid, tid, side, float(apos["x"]), float(apos["y"])))
                         if tpos and "x" in tpos and "y" in tpos:
-                            map_positions[mname].append((float(tpos["x"]), float(tpos["y"])))
+                            map_xy_positions[mname].append((float(tpos["x"]), float(tpos["y"])))
 
                         srcs = ((actor.get("stateDelta") or {}).get("round") or {}).get("damageDealtSources") or []
                         for src in srcs:
@@ -346,13 +335,12 @@ def _process_single_series(task: Tuple[str, str, str, Dict[str, dict], Set[str]]
                                     sname, tid, side, pid, pname,
                                     float(apos["x"]), float(apos["y"]),
                                     float(tpos["x"]), float(tpos["y"]),
-                                    batch_ts, False
+                                    batch_ts, "tag"
                                 ))
                             elif sname in ABILITY_TAXONOMY and ABILITY_TAXONOMY[sname].damage_calibratable and tpos:
                                 cast = recent_casts.get((gid, pid, sname))
                                 if cast and 0.0 <= (batch_ts - cast[0]) <= 12.0:
                                     dist = math.hypot(float(tpos["x"]) - cast[1], float(tpos["y"]) - cast[2])
-                                    # Verify target is roughly in front of cast aim hemisphere
                                     dx, dy = float(tpos["x"]) - cast[1], float(tpos["y"]) - cast[2]
                                     if dx * cast[3] + dy * cast[4] > 0:
                                         damage_calib_pairs[sname].append((cast[5], dist))
@@ -361,8 +349,7 @@ def _process_single_series(task: Tuple[str, str, str, Dict[str, dict], Set[str]]
                         if not active_gid or active_gid not in valid_games_meta:
                             continue
                         gid = active_gid
-                        gmeta = valid_games_meta[gid]
-                        mname = gmeta["map"]
+                        mname = valid_games_meta[gid]["map"]
                         rd = _get_round(gid, active_round_seq)
                         actor = ev.get("actor") or {}
                         target = ev.get("target") or {}
@@ -381,14 +368,22 @@ def _process_single_series(task: Tuple[str, str, str, Dict[str, dict], Set[str]]
                         if apos and tpos and "x" in apos and "x" in tpos:
                             kx, ky = float(apos["x"]), float(apos["y"])
                             vx, vy = float(tpos["x"]), float(tpos["y"])
-                            map_positions[mname].append((kx, ky))
-                            map_positions[mname].append((vx, vy))
+                            map_xy_positions[mname].append((kx, ky))
+                            map_xy_positions[mname].append((vx, vy))
                             rd["pos_samples"].append((batch_ts, pid, tid, side, kx, ky))
                             rd["kills"].append((tid, side, pid, kx, ky, vpid, vx, vy, wname, batch_ts))
                             if wname in TRACKED_WEAPONS:
                                 rd["weapon_events"].append((
-                                    wname, tid, side, pid, pname, kx, ky, vx, vy, batch_ts, True
+                                    wname, tid, side, pid, pname, kx, ky, vx, vy, batch_ts, "kill"
                                 ))
+                            # Full-Presence Op/Odin: capture holder DEATH position (unfired or traded hold!)
+                            for tw in TRACKED_WEAPONS:
+                                for st_tid, st_side, st_pid, st_pname, _, _ in rd["weapon_start"].get(tw, []):
+                                    if st_pid == vpid:
+                                        rd["weapon_events"].append((
+                                            tw, st_tid, st_side, st_pid, st_pname,
+                                            vx, vy, kx, ky, batch_ts, "death"
+                                        ))
 
                     elif etype == "player-completed-plantBomb":
                         if not active_gid or active_gid not in valid_games_meta:
@@ -400,7 +395,7 @@ def _process_single_series(task: Tuple[str, str, str, Dict[str, dict], Set[str]]
                         if pos and "x" in pos and "y" in pos:
                             px, py = float(pos["x"]), float(pos["y"])
                             map_plants[mname].append((px, py))
-                            map_positions[mname].append((px, py))
+                            map_xy_positions[mname].append((px, py))
                             _get_round(gid, active_round_seq)["plant_pos"] = (px, py, batch_ts)
 
                     elif etype == "team-won-round":
@@ -416,48 +411,28 @@ def _process_single_series(task: Tuple[str, str, str, Dict[str, dict], Set[str]]
                         rd["winner_side"] = wside
                         rd["win_type"] = wtype
                         rd["end_ts"] = batch_ts
-                        # Capture end-of-round surviving Operator/Odin holders from seriesState if present
-                        ss = ev.get("seriesState") or {}
-                        for g in ss.get("games") or []:
-                            if str(g.get("id")) != gid:
-                                continue
-                            for tm in g.get("teams") or []:
-                                tid = str(tm.get("id"))
-                                side = str(tm.get("side") or rd["team_sides"].get(tid, ""))
-                                for pl in tm.get("players") or []:
-                                    pid = str(pl.get("id"))
-                                    pname = pl.get("name") or player_info[gid].get(pid, {}).get("name", pid)
-                                    for it in (pl.get("inventory") or {}).get("items") or []:
-                                        wid = str(it.get("id") or "").lower()
-                                        if wid in TRACKED_WEAPONS:
-                                            rd["weapon_end"].setdefault(wid, []).append((tid, side, pid, pname))
 
-    # 3. Assign supplement casts to exact rounds (using timestamp intervals) & build compact output
-    # Downsample map_positions per series so IPC stays tiny (keep up to 2500 pts/map/series)
-    compact_positions: Dict[str, List[Tuple[float, float]]] = {}
-    for mname, pts in map_positions.items():
-        if len(pts) > 2500:
-            step = max(1, len(pts) // 2500)
-            compact_positions[mname] = pts[::step]
-        else:
-            compact_positions[mname] = pts
+    # Downsample positions cleanly for IPC
+    compact_xy: Dict[str, List[Tuple[float, float]]] = {}
+    for mname, pts in map_xy_positions.items():
+        step = max(1, len(pts) // 2500)
+        compact_xy[mname] = pts[::step]
+    compact_xyz: Dict[str, List[Tuple[float, float, float]]] = {}
+    for mname, pts in map_xyz_samples.items():
+        step = max(1, len(pts) // 2500)
+        compact_xyz[mname] = pts[::step]
 
+    # 3. Assign supplement casts to rounds + inject Full-Presence Op/Odin holder casts (3D view!)
     game_records = []
     for gid, rdict in rounds_by_game.items():
         gmeta = valid_games_meta[gid]
         mname = gmeta["map"]
-        # Sort rounds by sequenceNumber
         ordered_rounds = sorted(rdict.values(), key=lambda r: r["seq"])
         valid_rounds = [r for r in ordered_rounds if r["freeze_end_ts"] > 0 and r["winner_tid"]]
         if not valid_rounds:
             continue
 
-        # Map supplement casts into rounds by timestamp
         supp_list = supp_by_game.get(gid, [])
-        # Also add supplement positions into map_positions
-        for s in supp_list:
-            compact_positions.setdefault(mname, []).append((s["x"], s["y"]))
-
         round_casts: Dict[int, List[dict]] = defaultdict(list)
         if supp_list:
             r_idx = 0
@@ -500,24 +475,41 @@ def _process_single_series(task: Tuple[str, str, str, Dict[str, dict], Set[str]]
                     "is_5hz": s["is_5hz"],
                 })
 
-        # Keep mini-replay data ONLY if one of the two teams is in replay_team_ids
         keep_replay = (gmeta["team1_id"] in replay_team_ids) or (gmeta["team2_id"] in replay_team_ids)
-
         slim_rounds = []
         for rd in valid_rounds:
             rseq = rd["seq"]
             f_ts = rd["freeze_end_ts"]
-            # Normalize weapon_events timestamps relative to freeze_end_ts
+            casts_this_round = round_casts.get(rseq, [])
+
+            # Normalize weapon_events timestamps + append Full-Presence Op/Odin passive hold positions!
             wevs = []
             for we in rd["weapon_events"]:
                 t_sec = round(we[9] - f_ts, 1)
                 wevs.append((we[0], we[1], we[2], we[3], we[4], round(we[5], 1), round(we[6], 1), round(we[7], 1), round(we[8], 1), t_sec, we[10]))
 
-            # Build compact 20s mini-replay payload only for selected priority rounds (rich rounds with casts + kills)
+            # Add Full-Presence Op/Odin holder ability-cast positions (max 2 per holder per round for balance)
+            for tw in TRACKED_WEAPONS:
+                starters = rd["weapon_start"].get(tw, [])
+                if not starters:
+                    continue
+                starter_map = {s[2]: s for s in starters}
+                added_per_pid: Counter = Counter()
+                for c in casts_this_round:
+                    if c["pid"] in starter_map and 0.0 <= c["t"] <= 65.0 and added_per_pid[c["pid"]] < 2:
+                        st_tid, st_side, st_pid, st_pname, _, _ = starter_map[c["pid"]]
+                        # Project 14m aim sightline from holder's observed 3D view!
+                        horiz = math.hypot(c["vx"], c["vy"])
+                        if horiz > 1e-4:
+                            ux, uy = c["vx"] / horiz, c["vy"] / horiz
+                            tx = round(c["x"] + ux * 1400.0, 1)
+                            ty = round(c["y"] + uy * 1400.0, 1)
+                            wevs.append((tw, st_tid, st_side, st_pid, st_pname, c["x"], c["y"], tx, ty, c["t"], "hold"))
+                            added_per_pid[c["pid"]] += 1
+
+            # Compact 20s mini-replay payload for priority teams
             replay_payload = None
-            casts_this_round = round_casts.get(rseq, [])
             if keep_replay and len(casts_this_round) >= 3 and len(rd["def_start_pos"]) >= 4:
-                # Track positions up to t = 25s
                 tracks: Dict[str, List[Tuple[float, float, float]]] = defaultdict(list)
                 pmeta_replay: Dict[str, dict] = {}
                 for pid, (px, py, ag, pn, tid) in rd["def_start_pos"].items():
@@ -533,8 +525,7 @@ def _process_single_series(task: Tuple[str, str, str, Dict[str, dict], Set[str]]
                             tracks[pid].append((t_s, round(px, 1), round(py, 1)))
                 for c in casts_this_round:
                     if -15.0 <= c["t"] <= 26.0 and c["pid"] in tracks:
-                        t_clamped = max(0.0, c["t"])
-                        tracks[c["pid"]].append((t_clamped, c["x"], c["y"]))
+                        tracks[c["pid"]].append((max(0.0, c["t"]), c["x"], c["y"]))
                 for pid in tracks:
                     tracks[pid].sort(key=lambda pt: pt[0])
                 rkills = []
@@ -572,7 +563,6 @@ def _process_single_series(task: Tuple[str, str, str, Dict[str, dict], Set[str]]
                 "team_loadout": rd["team_loadout"],
                 "def_start_pos": rd["def_start_pos"],
                 "weapon_start": rd["weapon_start"],
-                "weapon_end": rd["weapon_end"],
                 "weapon_events": wevs,
                 "casts": casts_this_round,
                 "plant_pos": (round(rd["plant_pos"][0], 1), round(rd["plant_pos"][1], 1)) if rd["plant_pos"] else None,
@@ -597,7 +587,8 @@ def _process_single_series(task: Tuple[str, str, str, Dict[str, dict], Set[str]]
     return {
         "series_id": series_id,
         "map_bounds": map_bounds,
-        "map_positions": compact_positions,
+        "map_xy": compact_xy,
+        "map_xyz": compact_xyz,
         "map_plants": dict(map_plants),
         "map_def_spawns": dict(map_def_spawns),
         "map_atk_spawns": dict(map_atk_spawns),
@@ -606,12 +597,7 @@ def _process_single_series(task: Tuple[str, str, str, Dict[str, dict], Set[str]]
     }
 
 
-def _cluster_points_2d(
-    points: List[dict],
-    radius_cm: float = 550.0,
-    max_clusters: int = 18,
-) -> List[dict]:
-    """Greedy deterministic spatial clustering of utility placements or cast origins."""
+def _cluster_points_2d(points: List[dict], radius_cm: float = 550.0, max_clusters: int = 10) -> List[dict]:
     if not points:
         return []
     clusters: List[dict] = []
@@ -634,6 +620,8 @@ def _cluster_points_2d(
             matched["uy"] += pt["uy"]
             matched["count"] += 1
             matched["rounds"].add(pt["roundKey"])
+            if pt.get("isRecent"):
+                matched["recentRounds"].add(pt["roundKey"])
             if pt["is5Hz"]:
                 matched["n5hz"] += 1
             if pt["preRound"]:
@@ -653,6 +641,7 @@ def _cluster_points_2d(
                 "uy": pt["uy"],
                 "count": 1,
                 "rounds": {pt["roundKey"]},
+                "recentRounds": {pt["roundKey"]} if pt.get("isRecent") else set(),
                 "n5hz": 1 if pt["is5Hz"] else 0,
                 "nPre": 1 if pt["preRound"] else 0,
                 "replayId": pt.get("replayId"),
@@ -664,329 +653,319 @@ def _cluster_points_2d(
     return clusters[:max_clusters]
 
 
-def _describe_setup_from_zones(zone_counts: Counter) -> str:
-    """Create readable coach archetype name like '2A · 1Mid · 2B Standard'."""
-    a_c = sum(v for k, v in zone_counts.items() if k.startswith("A"))
-    b_c = sum(v for k, v in zone_counts.items() if k.startswith("B"))
-    c_c = sum(v for k, v in zone_counts.items() if k.startswith("C"))
-    m_c = sum(v for k, v in zone_counts.items() if k == "Mid")
+def _normalize_5def_label(anchors: List[dict], prefix: str) -> str:
+    if not anchors:
+        return f"{prefix}: Balanced Default"
+    a_c = sum(1 for a in anchors if a["zone"].startswith("A"))
+    b_c = sum(1 for a in anchors if a["zone"].startswith("B"))
+    c_c = sum(1 for a in anchors if a["zone"].startswith("C"))
+    m_c = sum(1 for a in anchors if a["zone"] == "Mid")
+    rem = len(anchors) - (a_c + b_c + c_c + m_c)
+    if rem > 0:
+        m_c += rem
     parts = []
-    if a_c:
-        parts.append(f"{a_c}A")
-    if m_c:
-        parts.append(f"{m_c}Mid")
-    if b_c:
-        parts.append(f"{b_c}B")
-    if c_c:
-        parts.append(f"{c_c}C")
-    if not parts:
-        return "Flexible Default"
-    # Add tactical tag
+    if a_c: parts.append(f"{a_c}A")
+    if m_c: parts.append(f"{m_c}Mid")
+    if b_c: parts.append(f"{b_c}B")
+    if c_c: parts.append(f"{c_c}C")
     max_site = max(a_c, b_c, c_c)
-    if max_site >= 3:
-        tag = "Heavy Stack"
-    elif m_c >= 2:
-        tag = "Mid Control"
-    else:
-        tag = "Balanced Default"
-    return f"{'-'.join(parts)} {tag}"
+    tag = "Heavy Stack" if max_site >= 3 else ("Mid Control" if m_c >= 2 else "Balanced Default")
+    return f"{prefix}: {'-'.join(parts)} {tag}"
 
 
-def run_etl(data_dir: Path, out_dir: Path, limit: Optional[int] = None, max_teams: int = 42) -> None:
-    t0 = time.perf_counter()
-    print(f"[VectorScout ETL] Source: {data_dir}")
-    print(f"[VectorScout ETL] Output: {out_dir}")
+def _build_bayesian_tells(
+    def_records: List[dict],
+    lm: MapLandmarks,
+) -> dict:
+    """Compute exact empirical Bayesian posteriors P(Weak Site, Setup, Op Zone | 0-15s Early Utility)."""
+    n_tot = len(def_records)
+    site_names = sorted(lm.sites.keys())
+    if n_tot < 8 or not site_names:
+        return {"totalDefRounds": n_tot, "priors": {}, "tells": []}
 
-    # Load metadata CSVs
-    series_event_map: Dict[str, str] = {}
-    val_series_csv = data_dir / "val" / "series.csv"
-    with open(val_series_csv, encoding="utf-8") as fh:
-        for row in csv.DictReader(fh):
-            series_event_map[str(row["series_id"])] = row.get("event", "")
+    priors = {
+        s: round(sum(1 for r in def_records if s in r["weakSites"]) / n_tot, 4)
+        for s in site_names
+    }
+    setup_priors_cnt = Counter(r["setupId"] for r in def_records if r.get("setupId"))
+    setup_priors = {k: round(v / n_tot, 4) for k, v in setup_priors_cnt.items()}
 
-    valid_games_by_series: Dict[str, Dict[str, dict]] = defaultdict(dict)
-    team_names: Dict[str, str] = {}
-    team_series_counts: Counter = Counter()
-    team_events: Dict[str, Set[str]] = defaultdict(set)
+    # Count all (ability, zone) early tells in [-15s..+15s]
+    tell_rounds: Dict[Tuple[str, str], List[dict]] = defaultdict(list)
+    for r in def_records:
+        for tkey in r["earlyTells"]:
+            tell_rounds[tkey].append(r)
 
-    with open(data_dir / "meta" / "games.csv", encoding="utf-8") as fh:
-        for row in csv.DictReader(fh):
-            if row["title"] != "val":
-                continue
-            if row["session_valid"] != "True" or row["finished"] != "True":
-                continue
-            sid = str(row["series_id"])
-            gid = str(row["game_id"])
-            ev_name = series_event_map.get(sid, "VCT / GC")
-            ginfo = {
-                "series_id": sid,
-                "game_id": gid,
-                "map": str(row["map"]).lower(),
-                "patch": str(row["patch"]),
-                "started_at": str(row["started_at"]),
-                "event": ev_name,
-                "team1_id": str(row["team1_id"]),
-                "team1_name": str(row["team1_name"]),
-                "team2_id": str(row["team2_id"]),
-                "team2_name": str(row["team2_name"]),
-                "winner_team_id": str(row["winner_team_id"]),
+    min_n = max(8, int(n_tot * 0.08)) if n_tot >= 40 else (6 if n_tot >= 25 else 4)
+    tells_out = []
+
+    for (ab, z), sub in tell_rounds.items():
+        cnt = len(sub)
+        if cnt < min_n or cnt > n_tot * 0.85:
+            continue
+        meta = get_ability_meta(ab)
+
+        # Evaluate posterior weak-site probabilities for each bomb site
+        site_posts = {}
+        best_site = None
+        best_score = 0.0
+        best_lift = 1.0
+        best_delta = 0.0
+        best_k = 0
+        for s in site_names:
+            k_hit = sum(1 for r in sub if s in r["weakSites"])
+            post = k_hit / cnt
+            prior = priors[s]
+            lift = post / max(0.01, prior)
+            delta = post - prior
+            lo, hi = wilson_ci(k_hit, cnt)
+            site_posts[s] = {
+                "prior": round(prior, 4),
+                "posterior": round(post, 4),
+                "lift": round(lift, 2),
+                "delta": round(delta, 4),
+                "k": k_hit,
+                "n": cnt,
+                "ci": [lo, hi],
             }
-            valid_games_by_series[sid][gid] = ginfo
-            team_names[ginfo["team1_id"]] = ginfo["team1_name"]
-            team_names[ginfo["team2_id"]] = ginfo["team2_name"]
-            team_events[ginfo["team1_id"]].add(ev_name)
-            team_events[ginfo["team2_id"]].add(ev_name)
+            # Score by lift * information shift * log(n)
+            if lift >= 1.18 and delta >= 0.11 and post >= 0.45:
+                sc = lift * delta * math.log(cnt + 1.0)
+                if sc > best_score:
+                    best_score = sc
+                    best_site = s
+                    best_lift = lift
+                    best_delta = delta
+                    best_k = k_hit
 
-    with open(data_dir / "meta" / "teams.csv", encoding="utf-8") as fh:
-        for row in csv.DictReader(fh):
-            if row["title"] != "val":
-                continue
-            tid = str(row["team_id"])
-            team_names[tid] = row["name"]
-            team_series_counts[tid] = int(row["series_count"] or 0)
-
-    # Select target teams for rich web dossiers (always include PRIORITY_TEAM_IDS + highest series count)
-    selected_teams: List[str] = []
-    for tid in PRIORITY_TEAM_IDS:
-        if tid in team_names:
-            selected_teams.append(tid)
-    for tid, _ in team_series_counts.most_common():
-        if tid not in selected_teams and tid in team_names:
-            selected_teams.append(tid)
-        if len(selected_teams) >= max_teams:
-            break
-    selected_team_set = set(selected_teams)
-
-    # Build worker tasks
-    all_sids = sorted(valid_games_by_series.keys())
-    if limit is not None:
-        # Prioritize Cloud9 & priority teams during smoke tests
-        prio_sids = [
-            sid for sid in all_sids
-            if any(
-                g["team1_id"] in {"79", "3429", "96", "1079"} or g["team2_id"] in {"79", "3429", "96", "1079"}
-                for g in valid_games_by_series[sid].values()
-            )
-        ]
-        other_sids = [sid for sid in all_sids if sid not in set(prio_sids)]
-        all_sids = (prio_sids + other_sids)[:limit]
-
-    tasks = []
-    for sid in all_sids:
-        gp = str(data_dir / "val" / f"events_{sid}_grid.jsonl.zst")
-        sp = str(data_dir / "val-ability-supplements" / f"{sid}.jsonl.zst")
-        if not os.path.exists(sp):
-            sp = ""
-        tasks.append((sid, gp, sp, valid_games_by_series[sid], selected_team_set))
-
-    workers = max(1, min(12, (os.cpu_count() or 4) - 2))
-    print(f"[Pass 1] Streaming {len(tasks)} valid VAL series across {workers} workers...")
-
-    global_bounds: Dict[str, dict] = {}
-    global_positions: Dict[str, List[Tuple[float, float]]] = defaultdict(list)
-    global_plants: Dict[str, List[Tuple[float, float]]] = defaultdict(list)
-    global_def_spawns: Dict[str, List[Tuple[float, float]]] = defaultdict(list)
-    global_atk_spawns: Dict[str, List[Tuple[float, float]]] = defaultdict(list)
-    global_damage_pairs: Dict[str, List[Tuple[float, float]]] = defaultdict(list)
-    all_games: List[dict] = []
-
-    done_count = 0
-    with ProcessPoolExecutor(max_workers=workers) as ex:
-        futs = [ex.submit(_process_single_series, t) for t in tasks]
-        for fut in as_completed(futs):
-            res = fut.result()
-            done_count += 1
-            if done_count % 100 == 0 or done_count == len(tasks):
-                print(f"  parsed {done_count}/{len(tasks)} series ({time.perf_counter() - t0:.1f}s)")
-            if not res:
-                continue
-            for m, b in res["map_bounds"].items():
-                global_bounds[m] = b
-            for m, pts in res["map_positions"].items():
-                global_positions[m].extend(pts)
-            for m, pts in res["map_plants"].items():
-                global_plants[m].extend(pts)
-            for m, pts in res["map_def_spawns"].items():
-                global_def_spawns[m].extend(pts)
-            for m, pts in res["map_atk_spawns"].items():
-                global_atk_spawns[m].extend(pts)
-            for ab, pairs in res["damage_calib_pairs"].items():
-                global_damage_pairs[ab].extend(pairs)
-            all_games.extend(res["games"])
-
-    print(f"[Pass 2] Reconstructing empirical walkable grids & landmarks for {len(global_positions)} maps...")
-    map_grids: Dict[str, WalkableMapGrid] = {}
-    map_landmarks: Dict[str, MapLandmarks] = {}
-    maps_out = out_dir / "maps"
-    maps_out.mkdir(parents=True, exist_ok=True)
-
-    for mname, pts in sorted(global_positions.items()):
-        if len(pts) < 100:
+        if best_site is None:
             continue
-        arr = np.array(pts, dtype=np.float64)
-        if mname in global_bounds:
-            b = global_bounds[mname]
-            min_x, max_x = float(b["min"]["x"]), float(b["max"]["x"])
-            min_y, max_y = float(b["min"]["y"]), float(b["max"]["y"])
-        else:
-            min_x, max_x = float(np.percentile(arr[:, 0], 0.5)), float(np.percentile(arr[:, 0], 99.5))
-            min_y, max_y = float(np.percentile(arr[:, 1], 0.5)), float(np.percentile(arr[:, 1], 99.5))
-        grid = WalkableMapGrid(mname, min_x, max_x, min_y, max_y, grid_size=128)
-        grid.add_points(arr[:, 0], arr[:, 1])
-        grid.finalize(min_visits=3 if len(pts) > 15000 else 1)
-        map_grids[mname] = grid
 
-        n_sites = 3 if mname in THREE_SITE_MAPS else 2
-        lm = discover_map_landmarks(
-            global_plants.get(mname, []),
-            global_def_spawns.get(mname, []),
-            global_atk_spawns.get(mname, []),
-            n_sites=n_sites,
+        # Posterior Setup Archetype distribution
+        s_cnt = Counter(r["setupId"] for r in sub if r.get("setupId"))
+        top_setup_id, top_setup_k = s_cnt.most_common(1)[0] if s_cnt else ("", 0)
+        setup_shift = (
+            {
+                "setupId": top_setup_id,
+                "prior": setup_priors.get(top_setup_id, 0.0),
+                "posterior": round(top_setup_k / cnt, 4),
+                "k": top_setup_k,
+                "n": cnt,
+            }
+            if top_setup_id
+            else None
         )
-        map_landmarks[mname] = lm
-        payload = {
-            "map": mname,
-            "displayName": mname.title(),
-            "positionSamples": len(pts),
-            "plantSamples": len(global_plants.get(mname, [])),
-            **grid.to_compact_payload(),
-            "landmarks": lm.to_dict(),
-        }
-        (maps_out / f"{mname}.json").write_bytes(orjson.dumps(payload))
 
-    print("[Pass 2b] Fitting DamageCalibrator with 80/20 holdout MAE...")
-    calibrator = DamageCalibrator()
-    calib_report = calibrator.fit(global_damage_pairs)
-    for ab, info in sorted(calib_report.items()):
-        print(f"  {ab:<14} n={info['trainSamples']+info['holdoutSamples']:>5} | holdout MAE={info['holdoutMaeMeters']:.2f}m (baseline {info['baselineMaeMeters']:.2f}m)")
+        # Posterior Operator zone when Op is active in these rounds
+        op_sub = [r for r in sub if r["opZones"]]
+        op_post = None
+        if len(op_sub) >= 3:
+            oz_cnt = Counter(z0 for r in op_sub for z0 in r["opZones"])
+            top_oz, top_oz_k = oz_cnt.most_common(1)[0]
+            op_post = {
+                "zone": top_oz,
+                "rate": round(top_oz_k / len(op_sub), 4),
+                "k": top_oz_k,
+                "n": len(op_sub),
+            }
 
-    # Pass 3: Aggregate per-team tactical scouting dossiers
-    print(f"[Pass 3] Building tactical dossiers for {len(selected_team_set)} teams across {len(all_games)} games...")
-    teams_out = out_dir / "teams"
-    teams_out.mkdir(parents=True, exist_ok=True)
+        # Defense win rate when this tell appears (and attacker exploit win rate)
+        def_w = sum(1 for r in sub if r["won"])
+        sample_rid = next((r["replayId"] for r in sub if r.get("replayId")), None)
+        lo_b, hi_b = wilson_ci(best_k, cnt)
 
-    # Index games by team
-    games_by_team: Dict[str, List[dict]] = defaultdict(list)
-    total_rounds_corpus = 0
-    total_casts_corpus = 0
-    patches_corpus: Counter = Counter()
-    events_corpus: Counter = Counter()
-
-    for g in all_games:
-        patches_corpus[g["patch"]] += 1
-        events_corpus[g["event"]] += 1
-        total_rounds_corpus += len(g["rounds"])
-        for r in g["rounds"]:
-            total_casts_corpus += len(r["casts"])
-        if g["team1_id"] in selected_team_set:
-            games_by_team[g["team1_id"]].append(g)
-        if g["team2_id"] in selected_team_set:
-            games_by_team[g["team2_id"]].append(g)
-
-    team_index_entries = []
-    for tid in selected_teams:
-        tgames = games_by_team.get(tid, [])
-        if not tgames:
-            continue
-        tname = team_names.get(tid, tid)
-        is_c9 = tid in ("79", "3429")
-        is_gc = any("Game Changers" in g["event"] for g in tgames)
-        dossier = _build_team_dossier(
-            tid, tname, tgames, map_grids, map_landmarks, calibrator, calib_report
-        )
-        (teams_out / f"{tid}.json").write_bytes(orjson.dumps(dossier))
-        team_index_entries.append({
-            "teamId": tid,
-            "name": tname,
-            "isCloud9": is_c9,
-            "circuit": "Game Changers" if is_gc else "VCT Tier 1",
-            "games": dossier["summary"]["games"],
-            "rounds": dossier["summary"]["rounds"],
-            "maps": sorted(dossier["maps"].keys()),
-            "events": dossier["summary"]["events"][:4],
-            "patches": dossier["summary"]["patches"][:6],
+        tells_out.append({
+            "id": f"tell-{ab}-{z.lower().replace(' ', '-')}",
+            "ability": ab,
+            "displayName": meta.display_name,
+            "agent": meta.agent,
+            "zone": z,
+            "observedRounds": cnt,
+            "totalDefRounds": n_tot,
+            "targetWeakSite": best_site,
+            "prior": round(priors[best_site], 4),
+            "posterior": round(best_k / cnt, 4),
+            "lift": round(best_lift, 2),
+            "delta": round(best_delta, 4),
+            "k": best_k,
+            "n": cnt,
+            "ci": [lo_b, hi_b],
+            "sitePosteriors": site_posts,
+            "setupShift": setup_shift,
+            "opPosterior": op_post,
+            "defWinRate": round(def_w / cnt, 4),
+            "iglCall": (
+                f"Spot {meta.agent} {meta.display_name} @ {z} (0–15s) → "
+                f"{best_site} Site drops to ≤1 anchor in {round((best_k/cnt)*100)}% "
+                f"({best_k}/{cnt} rds, {best_lift:.2f}× lift vs {round(priors[best_site]*100)}% baseline). "
+                f"Call fast crunch/split {best_site}."
+            ),
+            "replayId": sample_rid,
+            "_score": best_score,
         })
 
-    # Sort index: Cloud9 & Cloud9 GC pinned at top, then VCT Tier 1, then Game Changers by games
-    team_index_entries.sort(
-        key=lambda x: (0 if x["isCloud9"] else (1 if x["circuit"] == "VCT Tier 1" else 2), -x["games"], x["name"])
-    )
-
-    index_payload = {
-        "generatedAt": dt.datetime.now(dt.timezone.utc).isoformat(),
-        "corpus": {
-            "seriesCount": len(all_sids),
-            "gamesCount": len(all_games),
-            "roundsCount": total_rounds_corpus,
-            "utilityCastsCount": total_casts_corpus,
-            "mapsCount": len(map_grids),
-            "teamsInCatalog": len(team_index_entries),
-            "topPatches": [p for p, _ in patches_corpus.most_common(12)],
-            "topEvents": [e for e, _ in events_corpus.most_common(12)],
-        },
-        "damageCalibration": calib_report,
-        "maps": sorted(map_grids.keys()),
-        "teams": team_index_entries,
-        "abilityTaxonomy": {
-            k: {
-                "displayName": v.display_name,
-                "agent": v.agent,
-                "role": v.role,
-                "category": v.category,
-                "maxRangeMeters": round(v.max_range_cm / 100.0, 1),
-                "damageCalibratable": v.damage_calibratable,
-            }
-            for k, v in ABILITY_TAXONOMY.items()
-        },
-    }
-    (out_dir / "index.json").write_bytes(orjson.dumps(index_payload))
-    print(f"[VectorScout ETL] DONE in {time.perf_counter() - t0:.1f}s -> {out_dir}")
-
-
-def _build_team_dossier(
-    tid: str,
-    tname: str,
-    tgames: List[dict],
-    map_grids: Dict[str, WalkableMapGrid],
-    map_landmarks: Dict[str, MapLandmarks],
-    calibrator: DamageCalibrator,
-    calib_report: Dict[str, dict],
-) -> dict:
-    """Build complete per-map tactical scouting dossier for one team."""
-    by_map: Dict[str, List[dict]] = defaultdict(list)
-    events_counter: Counter = Counter()
-    patches_counter: Counter = Counter()
-    total_rounds = 0
-    total_wins = 0
-
-    for g in tgames:
-        by_map[g["map"]].append(g)
-        events_counter[g["event"]] += 1
-        patches_counter[g["patch"]] += 1
-        total_rounds += len(g["rounds"])
-        if g["winner_team_id"] == tid:
-            total_wins += 1
-
-    maps_payload: Dict[str, dict] = {}
-    for mname, mgames in sorted(by_map.items()):
-        if mname not in map_grids or mname not in map_landmarks:
+    tells_out.sort(key=lambda t: -t["_score"])
+    # Deduplicate same ability+site to maximize tactical variety
+    dedup = []
+    seen = set()
+    for t in tells_out:
+        key = (t["ability"], t["targetWeakSite"])
+        if key in seen:
             continue
-        maps_payload[mname] = _build_team_map_section(
-            tid, tname, mname, mgames, map_grids[mname], map_landmarks[mname], calibrator, calib_report
-        )
+        seen.add(key)
+        t.pop("_score", None)
+        dedup.append(t)
+        if len(dedup) >= 10:
+            break
 
     return {
-        "teamId": tid,
-        "name": tname,
-        "summary": {
-            "games": len(tgames),
-            "gameWins": total_wins,
-            "rounds": total_rounds,
-            "events": [e for e, _ in events_counter.most_common()],
-            "patches": [p for p, _ in patches_counter.most_common()],
-        },
-        "maps": maps_payload,
+        "totalDefRounds": n_tot,
+        "priors": priors,
+        "tells": dedup,
     }
+
+
+def _build_defensive_setups(records: List[dict], def_rounds: int, lm: MapLandmarks) -> Tuple[List[dict], Dict[int, str]]:
+    """Cluster defensive rounds into named 5-defender archetypes and return (setups, rec_idx->setupId)."""
+    rec_setup_map: Dict[int, str] = {}
+    if len(records) < 4 or def_rounds <= 0:
+        return [], rec_setup_map
+    feats = np.array([r["feat"] for r in records], dtype=np.float64)
+    k = min(3, max(1, len(records) // 6))
+    if k == 1 or np.allclose(feats, feats[0]):
+        labels = np.zeros(len(records), dtype=int)
+    else:
+        km = KMeans(n_clusters=k, n_init=10, random_state=42)
+        labels = km.fit_predict(feats)
+
+    greek = ["Alpha", "Beta", "Gamma", "Delta"]
+    grouped: Dict[int, List[Tuple[int, dict]]] = defaultdict(list)
+    for ridx, (rec, lbl) in enumerate(zip(records, labels)):
+        grouped[int(lbl)].append((ridx, rec))
+
+    ordered_groups = sorted(grouped.values(), key=lambda g: -len(g))
+    setups = []
+    seen_desc = set()
+
+    for idx, grp_pairs in enumerate(ordered_groups):
+        grp = [r for _, r in grp_pairs]
+        n = len(grp)
+        if n < 2:
+            continue
+        setup_id = f"setup-{idx+1}"
+        for ridx, _ in grp_pairs:
+            rec_setup_map[ridx] = setup_id
+
+        wins = sum(1 for r in grp if r["won"])
+        recent_n = sum(1 for r in grp if r.get("isRecent"))
+
+        all_p = [(p[0], p[1], p[2], p[4]) for r in grp for p in r["players"]]
+        anchors = []
+        if len(all_p) >= 5:
+            p_arr = np.array([[p[0], p[1]] for p in all_p], dtype=np.float64)
+            pkm = KMeans(n_clusters=5, n_init=8, random_state=42).fit(p_arr)
+            used_agents = set()
+            for ci in range(5):
+                members = [all_p[i] for i in range(len(all_p)) if pkm.labels_[i] == ci]
+                if not members:
+                    continue
+                ag_ranked = [a for a, _ in Counter(m[2] for m in members if m[2]).most_common(4)]
+                chosen_ag = next((a for a in ag_ranked if a.lower() not in used_agents), "Flex")
+                if chosen_ag != "Flex":
+                    used_agents.add(chosen_ag.lower())
+                cx, cy = float(pkm.cluster_centers_[ci][0]), float(pkm.cluster_centers_[ci][1])
+                anchors.append({
+                    "x": round(cx, 1),
+                    "y": round(cy, 1),
+                    "zone": lm.label_point(cx, cy),
+                    "topAgent": chosen_ag,
+                })
+
+        sig_util_counter: Counter = Counter()
+        sig_util_coords: Dict[Tuple[str, str], List[Tuple[float, float]]] = defaultdict(list)
+        for r in grp:
+            seen_round = set()
+            for sc in r["sentinelCasts"]:
+                key = (sc["ab"], sc["zone"])
+                sig_util_coords[key].append((sc["px"], sc["py"]))
+                if key not in seen_round:
+                    seen_round.add(key)
+                    sig_util_counter[key] += 1
+        sig_utils = []
+        for (ab, z), cnt in sig_util_counter.most_common(4):
+            coords = sig_util_coords[(ab, z)]
+            sig_utils.append({
+                "ability": ab,
+                "displayName": get_ability_meta(ab).display_name,
+                "zone": z,
+                "roundsUsed": cnt,
+                "rate": round(cnt / n, 3),
+                "px": round(float(np.mean([c[0] for c in coords])), 1),
+                "py": round(float(np.mean([c[1] for c in coords])), 1),
+            })
+
+        base_lbl = _normalize_5def_label(anchors, f"Setup {greek[idx]}")
+        desc_part = base_lbl.split(": ", 1)[1]
+        if desc_part in seen_desc:
+            disambig = f"{sig_utils[0]['zone']} {sig_utils[0]['displayName']}" if sig_utils else (anchors[0]["zone"] if anchors else "Variant")
+            label = f"{base_lbl} ({disambig})"
+        else:
+            label = base_lbl
+        seen_desc.add(desc_part)
+
+        zone_totals: Counter = Counter()
+        for r in grp:
+            for z, cnt in r["zones"].items():
+                zone_totals[z] += cnt
+
+        plant_outcomes: Dict[str, List[bool]] = defaultdict(list)
+        for r in grp:
+            if r["plantZone"]:
+                plant_outcomes[r["plantZone"]].append(not r["won"])
+        best_counter_site, best_atk_wr, best_atk_n = None, -1.0, 0
+        for pz, atk_wins_list in plant_outcomes.items():
+            if len(atk_wins_list) >= 2:
+                wr = sum(atk_wins_list) / len(atk_wins_list)
+                if wr > best_atk_wr:
+                    best_atk_wr, best_counter_site, best_atk_n = wr, pz, len(atk_wins_list)
+
+        site_load = {
+            f"{s} Site": sum(v for k, v in zone_totals.items() if k.startswith(s)) / n
+            for s in lm.sites.keys()
+        }
+        weak_site = min(site_load.items(), key=lambda kv: kv[1])[0] if site_load else "Mid"
+
+        if best_counter_site:
+            counter_text = (
+                f"Exploit {best_counter_site}: attackers won {round(best_atk_wr*100)}% "
+                f"({int(round(best_atk_wr*best_atk_n))}/{best_atk_n} plants) against this setup. "
+                f"Lightest anchor load is {weak_site} ({site_load.get(weak_site, 0):.1f} def/rd)."
+            )
+        else:
+            counter_text = (
+                f"Pressure {weak_site} ({site_load.get(weak_site, 0):.1f} def/rd avg) "
+                f"and clear {sig_utils[0]['displayName']} at {sig_utils[0]['zone']} before committing."
+                if sig_utils else
+                f"Hit lightly anchored {weak_site} ({site_load.get(weak_site, 0):.1f} def/rd avg) with fast split."
+            )
+
+        sample_rid = next((r["replayId"] for r in grp if r.get("replayId")), None)
+        setups.append({
+            "id": setup_id,
+            "label": label,
+            "rounds": n,
+            "recentRounds": recent_n,
+            "totalDefRounds": def_rounds,
+            "frequency": round(n / def_rounds, 4),
+            "freqCI": list(wilson_ci(n, def_rounds)),
+            "defWinRate": round(wins / n, 4),
+            "defWinCI": list(wilson_ci(wins, n)),
+            "anchors": anchors,
+            "signatureUtility": sig_utils,
+            "counterStrat": counter_text,
+            "replayId": sample_rid,
+        })
+    return setups, rec_setup_map
 
 
 def _build_team_map_section(
@@ -999,38 +978,43 @@ def _build_team_map_section(
     calibrator: DamageCalibrator,
     calib_report: Dict[str, dict],
 ) -> dict:
-    def_rounds = 0
-    def_wins = 0
-    atk_rounds = 0
-    atk_wins = 0
-    patches_set: Set[str] = set()
+    # Determine recent patch window (latest 2 distinct patches played by this team on this map)
+    all_patches_sorted = sorted({g["patch"] for g in mgames}, key=patch_sort_key)
+    recent_patches = set(all_patches_sorted[-2:]) if len(all_patches_sorted) >= 2 else set(all_patches_sorted)
+
+    def_rounds = def_wins = atk_rounds = atk_wins = 0
+    recent_def_rounds = recent_atk_rounds = 0
     events_set: Set[str] = set()
     agents_counter: Counter = Counter()
 
-    # Utility raw points grouped by (side, ability)
     util_points: Dict[Tuple[str, str], List[dict]] = defaultdict(list)
-    # Setup clustering records for defense rounds
     def_setup_records: List[dict] = []
-    # Weapon tracking (operator, odin, outlaw)
+    attack_plants: Dict[str, dict] = {s: {"plants": 0, "wins": 0, "xs": [], "ys": []} for s in lm.sites.keys()}
+
     weapon_stats: Dict[Tuple[str, str], dict] = {}
     for side in ("defender", "attacker"):
         for w in TRACKED_WEAPONS:
             weapon_stats[(side, w)] = {
                 "buyRounds": 0,
                 "buyWins": 0,
+                "recentBuyRounds": 0,
                 "noBuyRounds": 0,
                 "noBuyWins": 0,
-                "holders": defaultdict(lambda: {"rounds": 0, "kills": 0, "early": 0, "mid": 0, "late": 0}),
+                "observedBuyRounds": 0,
+                "killDmgObservedRounds": 0,
+                "kindCounts": Counter(),
+                "holders": defaultdict(lambda: {"rounds": 0, "kills": 0, "deaths": 0, "holds": 0, "early": 0, "mid": 0, "late": 0}),
                 "transfers": [],
                 "sightlines": [],
                 "zoneTiming": defaultdict(lambda: {"0-20s": 0, "20-40s": 0, "40s+": 0, "total": 0}),
             }
 
     replays_pool: Dict[str, dict] = {}
+    placeable_hit_audit: Counter = Counter()
 
     for g in mgames:
-        patches_set.add(g["patch"])
         events_set.add(g["event"])
+        is_recent = g["patch"] in recent_patches
         opp_name = g["team2_name"] if g["team1_id"] == tid else g["team1_name"]
         gid = g["game_id"]
 
@@ -1042,27 +1026,38 @@ def _build_team_map_section(
             rkey = f"{gid}:{rd['seq']}"
             if side == "defender":
                 def_rounds += 1
-                if won:
-                    def_wins += 1
+                if won: def_wins += 1
+                if is_recent: recent_def_rounds += 1
             else:
                 atk_rounds += 1
-                if won:
-                    atk_wins += 1
+                if won: atk_wins += 1
+                if is_recent: recent_atk_rounds += 1
+                if rd["plant_pos"]:
+                    ns = lm.nearest_site(rd["plant_pos"][0], rd["plant_pos"][1])
+                    if ns and ns in attack_plants:
+                        attack_plants[ns]["plants"] += 1
+                        if won: attack_plants[ns]["wins"] += 1
+                        attack_plants[ns]["xs"].append(rd["plant_pos"][0])
+                        attack_plants[ns]["ys"].append(rd["plant_pos"][1])
 
-            # Register mini-replay candidate if available
+            # Register replay candidate
             rid: Optional[str] = None
             if rd.get("replay") is not None:
                 rid = f"{g['series_id']}_r{rd['seq']}_{gid[:6]}"
-                # Build compact cast markers for replay (only t <= 26s)
                 rcasts = []
                 for c in rd["casts"]:
                     if c["t"] <= 26.0:
                         meta = get_ability_meta(c["ab"])
                         px, py = c["x"], c["y"]
                         if meta.category == "placeable":
-                            pr = grid.project_placeable(c["x"], c["y"], c["z"], c["vx"], c["vy"], c["vz"], meta.max_range_cm)
+                            pr = grid.project_placeable(
+                                c["x"], c["y"], c["z"], c["vx"], c["vy"], c["vz"],
+                                meta.max_range_cm,
+                                is_thrown_placeable=meta.is_thrown_placeable,
+                                is_ground_placeable=meta.is_ground_placeable,
+                            )
                             px, py = pr.proj_x, pr.proj_y
-                        elif meta.damage_calibratable:
+                        elif meta.damage_calibratable and calib_report.get(c["ab"], {}).get("gatePassed"):
                             pred = calibrator.predict_impact(c["ab"], c["x"], c["y"], c["vx"], c["vy"], c["vz"])
                             if pred:
                                 px, py = pred[0], pred[1]
@@ -1090,12 +1085,13 @@ def _build_team_map_section(
                     "won": won,
                     "winType": rd["win_type"],
                     "score": f"{rd['team_scores'].get(tid, 0)}-{rd['team_scores'].get(g['team2_id'] if g['team1_id'] == tid else g['team1_id'], 0)}",
-                    "casts": rcasts[:28],
+                    "casts": rcasts[:26],
                     **rd["replay"],
                 }
 
-            # Process team utility casts
+            # Process utility casts with 2.5D Elevation Grid + Shift-Left Physics Gate
             round_sentinel_casts = []
+            round_early_tells: Set[Tuple[str, str]] = set()
             for c in rd["casts"]:
                 if c["tid"] != tid:
                     continue
@@ -1105,16 +1101,21 @@ def _build_team_map_section(
                     agents_counter[c["agent"]] += 1
                 bucket = classify_time_bucket(c["t"])
 
-                # Determine physically honest projected point & methodology
                 horiz = math.hypot(c["vx"], c["vy"])
                 ux = (c["vx"] / horiz) if horiz > 1e-4 else 0.0
                 uy = (c["vy"] / horiz) if horiz > 1e-4 else 0.0
 
                 if meta.category == "placeable":
-                    pr = grid.project_placeable(c["x"], c["y"], c["z"], c["vx"], c["vy"], c["vz"], meta.max_range_cm)
+                    pr = grid.project_placeable(
+                        c["x"], c["y"], c["z"], c["vx"], c["vy"], c["vz"],
+                        meta.max_range_cm,
+                        is_thrown_placeable=meta.is_thrown_placeable,
+                        is_ground_placeable=meta.is_ground_placeable,
+                    )
                     px, py = pr.proj_x, pr.proj_y
                     hit_type = pr.hit_type
-                elif meta.damage_calibratable and ab in calib_report:
+                    placeable_hit_audit[hit_type] += 1
+                elif meta.damage_calibratable and calib_report.get(ab, {}).get("gatePassed"):
                     pred = calibrator.predict_impact(ab, c["x"], c["y"], c["vx"], c["vy"], c["vz"])
                     if pred:
                         px, py = pred[0], pred[1]
@@ -1123,11 +1124,10 @@ def _build_team_map_section(
                         px, py = c["x"], c["y"]
                         hit_type = "aim_corridor"
                 else:
-                    # Honest cast origin + aim vector (no fabricated landing!)
                     px, py = c["x"], c["y"]
                     hit_type = "aim_corridor"
 
-                pt = {
+                util_points[(side, ab)].append({
                     "ox": c["x"],
                     "oy": c["y"],
                     "px": px,
@@ -1138,76 +1138,59 @@ def _build_team_map_section(
                     "bucket": bucket,
                     "is5Hz": c["is_5hz"],
                     "preRound": (c["t"] < 0.0) or (not c["in_grid"]),
+                    "isRecent": is_recent,
                     "player": c["pname"],
                     "agent": c["agent"],
                     "roundKey": rkey,
                     "replayId": rid,
-                }
-                util_points[(side, ab)].append(pt)
-                if side == "defender" and meta.is_sentinel_setup and c["t"] <= 20.0:
-                    round_sentinel_casts.append({
-                        "ab": ab,
-                        "px": px,
-                        "py": py,
-                        "ox": c["x"],
-                        "oy": c["y"],
-                        "zone": lm.label_point(px, py),
-                    })
+                })
 
-            # Defense setup vector for clustering
-            if side == "defender" and len(rd["def_start_pos"]) >= 4:
-                def_pts = []
-                z_counts = Counter()
-                for pid, (dx, dy, ag, pn, ptid) in rd["def_start_pos"].items():
-                    if ptid != tid:
-                        continue
-                    z = lm.label_point(dx, dy)
-                    z_counts[z] += 1
-                    def_pts.append((dx, dy, ag, pn, z))
-                if len(def_pts) >= 4:
-                    # Feature vector: fraction of defenders in A-family, B-family, C-family, Mid + mean (x,y)
-                    n_d = len(def_pts)
-                    fa = sum(1 for _, _, _, _, z in def_pts if z.startswith("A")) / n_d
-                    fb = sum(1 for _, _, _, _, z in def_pts if z.startswith("B")) / n_d
-                    fc = sum(1 for _, _, _, _, z in def_pts if z.startswith("C")) / n_d
-                    fm = sum(1 for _, _, _, _, z in def_pts if z == "Mid") / n_d
-                    plant_zone = lm.label_point(rd["plant_pos"][0], rd["plant_pos"][1]) if rd["plant_pos"] else None
-                    def_setup_records.append({
-                        "feat": [fa, fb, fc, fm],
-                        "zones": z_counts,
-                        "players": def_pts,
-                        "sentinelCasts": round_sentinel_casts,
-                        "won": won,
-                        "plantZone": plant_zone,
-                        "replayId": rid,
-                    })
+                if side == "defender":
+                    if -15.0 <= c["t"] <= 15.0:
+                        round_early_tells.add((ab, lm.label_point(c["x"], c["y"])))
+                    if meta.is_sentinel_setup and c["t"] <= 20.0:
+                        round_sentinel_casts.append({
+                            "ab": ab,
+                            "px": px,
+                            "py": py,
+                            "ox": c["x"],
+                            "oy": c["y"],
+                            "zone": lm.label_point(px, py),
+                        })
 
-            # Process Operator / Odin / Outlaw profiles
+            # Process Full-Presence Operator / Odin / Outlaw stats
+            round_op_zones: Set[str] = set()
             for w in TRACKED_WEAPONS:
                 ws = weapon_stats[(side, w)]
                 starters = [s for s in rd["weapon_start"].get(w, []) if s[0] == tid]
                 starter_pids = {s[2] for s in starters}
                 if starters:
                     ws["buyRounds"] += 1
-                    if won:
-                        ws["buyWins"] += 1
+                    if won: ws["buyWins"] += 1
+                    if is_recent: ws["recentBuyRounds"] += 1
                     for _, _, spid, sname, _, _ in starters:
                         ws["holders"][sname]["rounds"] += 1
                 else:
                     ws["noBuyRounds"] += 1
-                    if won:
-                        ws["noBuyWins"] += 1
+                    if won: ws["noBuyWins"] += 1
 
-                # Live shots / kills + mid-round transfers
                 seen_transfer_pids = set()
+                had_any_obs = False
+                had_kd_obs = False
                 for we in rd["weapon_events"]:
-                    ew, etid, eside, epid, epname, sx, sy, vx, vy, t_sec, is_kill = we
+                    ew, etid, eside, epid, epname, sx, sy, vx, vy, t_sec, kind = we
                     if ew != w or etid != tid:
                         continue
+                    had_any_obs = True
+                    if kind in ("kill", "tag"):
+                        had_kd_obs = True
+                    ws["kindCounts"][kind] += 1
                     tb = classify_time_bucket(t_sec)
                     if tb == "pre":
                         tb = "0-20s"
                     zone = lm.label_point(sx, sy)
+                    if w == "operator" and side == "defender":
+                        round_op_zones.add(zone)
                     ws["zoneTiming"][zone][tb] += 1
                     ws["zoneTiming"][zone]["total"] += 1
                     if tb == "0-20s":
@@ -1216,9 +1199,13 @@ def _build_team_map_section(
                         ws["holders"][epname]["mid"] += 1
                     else:
                         ws["holders"][epname]["late"] += 1
-                    if is_kill:
+                    if kind == "kill":
                         ws["holders"][epname]["kills"] += 1
-                    if len(ws["sightlines"]) < 140:
+                    elif kind == "death":
+                        ws["holders"][epname]["deaths"] += 1
+                    elif kind == "hold":
+                        ws["holders"][epname]["holds"] += 1
+                    if len(ws["sightlines"]) < 120:
                         ws["sightlines"].append({
                             "sx": sx,
                             "sy": sy,
@@ -1228,11 +1215,12 @@ def _build_team_map_section(
                             "bucket": tb,
                             "player": epname,
                             "zone": zone,
-                            "isKill": is_kill,
+                            "isKill": kind == "kill",
+                            "kind": kind,  # kill | tag | death | hold
+                            "isRecent": is_recent,
                             "replayId": rid,
                         })
-                    # Transfer detection: player used Op/Odin without starting freezetime with it
-                    if epid not in starter_pids and epid not in seen_transfer_pids:
+                    if kind in ("kill", "tag") and epid not in starter_pids and epid not in seen_transfer_pids:
                         seen_transfer_pids.add(epid)
                         origin_name = starters[0][3] if starters else "Enemy Drop"
                         ws["transfers"].append({
@@ -1243,18 +1231,60 @@ def _build_team_map_section(
                             "roundNum": rd["seq"],
                             "replayId": rid,
                         })
+                if starters:
+                    if had_any_obs:
+                        ws["observedBuyRounds"] += 1
+                    if had_kd_obs:
+                        ws["killDmgObservedRounds"] += 1
 
-    # Finalize utility clusters
+            # Defense setup + Bayesian Tell record
+            if side == "defender" and len(rd["def_start_pos"]) >= 4:
+                def_pts = []
+                z_counts = Counter()
+                site_cnt = Counter()
+                for pid, (dx, dy, ag, pn, ptid) in rd["def_start_pos"].items():
+                    if ptid != tid:
+                        continue
+                    z = lm.label_point(dx, dy)
+                    z_counts[z] += 1
+                    for sname in lm.sites.keys():
+                        if z.startswith(sname):
+                            site_cnt[sname] += 1
+                    def_pts.append((dx, dy, ag, pn, z))
+                if len(def_pts) >= 4:
+                    n_d = len(def_pts)
+                    fa = sum(1 for _, _, _, _, z in def_pts if z.startswith("A")) / n_d
+                    fb = sum(1 for _, _, _, _, z in def_pts if z.startswith("B")) / n_d
+                    fc = sum(1 for _, _, _, _, z in def_pts if z.startswith("C")) / n_d
+                    fm = sum(1 for _, _, _, _, z in def_pts if z == "Mid") / n_d
+                    weak_sites = {s for s in lm.sites.keys() if site_cnt[s] <= 1}
+                    plant_zone = lm.label_point(rd["plant_pos"][0], rd["plant_pos"][1]) if rd["plant_pos"] else None
+                    def_setup_records.append({
+                        "feat": [fa, fb, fc, fm],
+                        "zones": z_counts,
+                        "weakSites": weak_sites,
+                        "earlyTells": round_early_tells,
+                        "opZones": round_op_zones,
+                        "players": def_pts,
+                        "sentinelCasts": round_sentinel_casts,
+                        "won": won,
+                        "isRecent": is_recent,
+                        "plantZone": plant_zone,
+                        "replayId": rid,
+                    })
+
+    # Finalize utility layers (with Recent Patch rate & Drift Delta!)
     utility_layers: Dict[str, List[dict]] = {"defender": [], "attacker": []}
     for (side, ab), pts in util_points.items():
         if len(pts) < 2:
             continue
         meta = get_ability_meta(ab)
         denom = def_rounds if side == "defender" else atk_rounds
+        rec_denom = recent_def_rounds if side == "defender" else recent_atk_rounds
         if denom <= 0:
             continue
         radius = 520.0 if meta.category == "placeable" else 700.0
-        clusters = _cluster_points_2d(pts, radius_cm=radius, max_clusters=10)
+        clusters = _cluster_points_2d(pts, radius_cm=radius, max_clusters=8 if meta.category == "placeable" else 6)
         formatted = []
         for cl in clusters:
             k_rounds = len(cl["rounds"])
@@ -1264,8 +1294,10 @@ def _build_team_map_section(
             u_norm = math.hypot(cl["ux"], cl["uy"])
             ux = round(cl["ux"] / u_norm, 3) if u_norm > 1e-4 else 0.0
             uy = round(cl["uy"] / u_norm, 3) if u_norm > 1e-4 else 0.0
-            top_player = cl["players"].most_common(1)[0][0]
-            top_hit = cl["hitTypes"].most_common(1)[0][0]
+            rec_k = len(cl["recentRounds"])
+            rec_rate = round(rec_k / rec_denom, 4) if rec_denom > 0 else round(k_rounds / denom, 4)
+            old_denom = denom - rec_denom
+            old_rate = ((k_rounds - rec_k) / old_denom) if old_denom > 0 else rec_rate
             formatted.append({
                 "cx": round(cl["cx"], 1),
                 "cy": round(cl["cy"], 1),
@@ -1278,15 +1310,20 @@ def _build_team_map_section(
                 "roundsUsed": k_rounds,
                 "totalRounds": denom,
                 "rate": round(k_rounds / denom, 4),
+                "recentRounds": rec_k,
+                "recentTotal": rec_denom,
+                "recentRate": rec_rate,
+                "driftDelta": round(rec_rate - old_rate, 4),
                 "ci": [ci_lo, ci_hi],
-                "hitType": top_hit,
-                "topPlayer": top_player,
+                "hitType": cl["hitTypes"].most_common(1)[0][0],
+                "topPlayer": cl["players"].most_common(1)[0][0],
                 "share5Hz": round(cl["n5hz"] / cl["count"], 2),
                 "preRoundShare": round(cl["nPre"] / cl["count"], 2),
                 "buckets": dict(cl["buckets"]),
                 "replayId": cl.get("replayId"),
             })
         if formatted:
+            passed_mae = calib_report[ab]["holdoutMaeMeters"] if calib_report.get(ab, {}).get("gatePassed") else None
             utility_layers[side].append({
                 "ability": ab,
                 "displayName": meta.display_name,
@@ -1294,19 +1331,33 @@ def _build_team_map_section(
                 "role": meta.role,
                 "category": meta.category,
                 "totalCasts": len(pts),
-                "damageCalibratedMaeM": calib_report[ab]["holdoutMaeMeters"] if ab in calib_report else None,
+                "damageCalibratedMaeM": passed_mae,
                 "clusters": formatted,
             })
+
     for side in ("defender", "attacker"):
         utility_layers[side].sort(key=lambda u: (0 if u["category"] == "placeable" else 1, -u["totalCasts"]))
+        # Keep all placeables + top 14 non-placeable abilities for crisp bundle size
+        kept, non_pl = [], 0
+        for u in utility_layers[side]:
+            if u["category"] == "placeable":
+                kept.append(u)
+            elif non_pl < 14:
+                kept.append(u)
+                non_pl += 1
+        utility_layers[side] = kept
 
-    # Finalize Defensive Setup Archetypes via KMeans
-    defensive_setups = _build_defensive_setups(def_setup_records, def_rounds, lm)
+    # Finalize Defensive Setups & attach setupId to records for Bayesian Tell Engine
+    defensive_setups, rec_setup_map = _build_defensive_setups(def_setup_records, def_rounds, lm)
+    for ridx, rec in enumerate(def_setup_records):
+        rec["setupId"] = rec_setup_map.get(ridx, "")
+    bayesian_tells = _build_bayesian_tells(def_setup_records, lm)
 
-    # Finalize Weapon Profiles (Operator / Odin / Outlaw)
+    # Finalize Full-Presence Weapon Profiles
     weapon_profiles: Dict[str, Dict[str, dict]] = {"defender": {}, "attacker": {}}
     for (side, w), ws in weapon_stats.items():
         denom = def_rounds if side == "defender" else atk_rounds
+        rec_denom = recent_def_rounds if side == "defender" else recent_atk_rounds
         if denom <= 0 or (ws["buyRounds"] == 0 and not ws["sightlines"]):
             continue
         buy_ci = wilson_ci(ws["buyRounds"], denom)
@@ -1319,14 +1370,18 @@ def _build_team_map_section(
                 "player": pname,
                 "buyRounds": h["rounds"],
                 "kills": h["kills"],
+                "deaths": h["deaths"],
+                "holds": h["holds"],
                 "earlyEvents": h["early"],
                 "midEvents": h["mid"],
                 "lateEvents": h["late"],
                 "aggressiveEarlyPct": round(h["early"] / tot_ev, 3) if tot_ev > 0 else 0.0,
             })
+        real_h = [h for h in holders_list if not h["player"].startswith("Player ")]
+        if real_h:
+            holders_list = real_h
         holders_list.sort(key=lambda x: (-x["buyRounds"], -x["kills"]))
 
-        # Zone timing sorted by total
         zt_list = [
             {"zone": z, **counts}
             for z, counts in sorted(ws["zoneTiming"].items(), key=lambda kv: -kv[1]["total"])
@@ -1335,205 +1390,113 @@ def _build_team_map_section(
         weapon_profiles[side][w] = {
             "weapon": w,
             "buyRounds": ws["buyRounds"],
+            "recentBuyRounds": ws["recentBuyRounds"],
+            "recentTotalRounds": rec_denom,
             "totalRounds": denom,
             "buyRate": round(ws["buyRounds"] / denom, 4),
+            "recentBuyRate": round(ws["recentBuyRounds"] / rec_denom, 4) if rec_denom else 0.0,
             "buyCI": list(buy_ci),
+            "fullPresenceCoverage": round(ws["observedBuyRounds"] / ws["buyRounds"], 3) if ws["buyRounds"] else 0.0,
+            "killOnlyCoverage": round(ws["killDmgObservedRounds"] / ws["buyRounds"], 3) if ws["buyRounds"] else 0.0,
+            "kindCounts": dict(ws["kindCounts"]),
             "winRateWith": wr_with,
             "winRateWithout": wr_without,
             "winRateDelta": round(wr_with - wr_without, 4),
             "holders": holders_list[:6],
             "transferCount": len(ws["transfers"]),
-            "transfers": ws["transfers"][:12],
+            "transfers": ws["transfers"][:10],
             "zoneTiming": zt_list,
             "sightlines": ws["sightlines"],
         }
 
-    # Build Coach Callouts & Counter-Strat Recommendations
-    callouts = _generate_coach_callouts(tname, mname, def_rounds, atk_rounds, utility_layers, defensive_setups, weapon_profiles)
+    # Finalize Attack Plant Profile (for Live Head-to-Head Matchup Simulator)
+    total_atk_plants = sum(v["plants"] for v in attack_plants.values())
+    attack_profile = {
+        "totalPlants": total_atk_plants,
+        "plantRate": round(total_atk_plants / atk_rounds, 4) if atk_rounds else 0.0,
+        "sites": {
+            s: {
+                "plants": v["plants"],
+                "share": round(v["plants"] / total_atk_plants, 4) if total_atk_plants else 0.0,
+                "winRate": round(v["wins"] / v["plants"], 4) if v["plants"] else 0.0,
+                "winCI": list(wilson_ci(v["wins"], v["plants"])),
+                "cx": round(float(np.median(v["xs"])), 1) if v["xs"] else round(lm.sites[s][0], 1),
+                "cy": round(float(np.median(v["ys"])), 1) if v["ys"] else round(lm.sites[s][1], 1),
+            }
+            for s, v in attack_plants.items()
+        },
+    }
 
-    # Keep only replays referenced by clusters/setups/weapons/callouts (max 10 per team-map for compact bundle)
-    referenced_rids: List[str] = []
+    # Build Coach Callouts (including top Bayesian Tell!)
+    callouts = _generate_coach_callouts(
+        tname, mname, def_rounds, atk_rounds, utility_layers, defensive_setups, weapon_profiles, bayesian_tells
+    )
+
+    # Keep top 5 highest-value replays per team-map and clean dangling refs
+    keep_rids: List[str] = []
     def _add_rid(r: Optional[str]) -> None:
-        if r and r in replays_pool and r not in referenced_rids and len(referenced_rids) < 10:
-            referenced_rids.append(r)
+        if r and r in replays_pool and r not in keep_rids and len(keep_rids) < 5:
+            keep_rids.append(r)
 
-    for s in defensive_setups:
-        _add_rid(s.get("replayId"))
+    for t in bayesian_tells["tells"][:2]:
+        _add_rid(t.get("replayId"))
     for c in callouts:
         _add_rid(c.get("replayId"))
+    for s in defensive_setups:
+        _add_rid(s.get("replayId"))
     for side in ("defender", "attacker"):
-        for u in utility_layers[side][:6]:
-            for cl in u["clusters"][:2]:
-                _add_rid(cl.get("replayId"))
         for w, wp in weapon_profiles[side].items():
-            for sl in wp["sightlines"][:3]:
+            for sl in wp["sightlines"][:2]:
                 _add_rid(sl.get("replayId"))
+        for u in utility_layers[side][:4]:
+            for cl in u["clusters"][:1]:
+                _add_rid(cl.get("replayId"))
 
-    kept_replays = {rid: replays_pool[rid] for rid in referenced_rids}
+    keep_set = set(keep_rids)
+    fallback_rid = keep_rids[0] if keep_rids else None
+    for c in callouts:
+        if c.get("replayId") not in keep_set:
+            c["replayId"] = fallback_rid
+    for s in defensive_setups:
+        if s.get("replayId") not in keep_set:
+            s["replayId"] = fallback_rid
+    for t in bayesian_tells["tells"]:
+        if t.get("replayId") not in keep_set:
+            t["replayId"] = fallback_rid
+    for side in ("defender", "attacker"):
+        for u in utility_layers[side]:
+            for cl in u["clusters"]:
+                if cl.get("replayId") not in keep_set:
+                    cl["replayId"] = None
+        for w, wp in weapon_profiles[side].items():
+            for sl in wp["sightlines"]:
+                if sl.get("replayId") not in keep_set:
+                    sl["replayId"] = None
 
     return {
         "map": mname,
         "games": len(mgames),
         "defRounds": def_rounds,
+        "recentDefRounds": recent_def_rounds,
         "defWinRate": round(def_wins / def_rounds, 4) if def_rounds else 0.0,
         "defWinCI": list(wilson_ci(def_wins, def_rounds)),
         "atkRounds": atk_rounds,
+        "recentAtkRounds": recent_atk_rounds,
         "atkWinRate": round(atk_wins / atk_rounds, 4) if atk_rounds else 0.0,
         "atkWinCI": list(wilson_ci(atk_wins, atk_rounds)),
-        "patches": sorted(patches_set),
+        "patches": all_patches_sorted,
+        "recentPatches": sorted(recent_patches, key=patch_sort_key),
         "events": sorted(events_set),
         "topAgents": [a for a, _ in agents_counter.most_common(8)],
+        "placeableHitAudit": dict(placeable_hit_audit),
         "utility": utility_layers,
         "defensiveSetups": defensive_setups,
+        "bayesianTells": bayesian_tells,
         "weapons": weapon_profiles,
+        "attackProfile": attack_profile,
         "callouts": callouts,
-        "replays": kept_replays,
+        "replays": {rid: replays_pool[rid] for rid in keep_rids},
     }
-
-
-def _build_defensive_setups(records: List[dict], def_rounds: int, lm: MapLandmarks) -> List[dict]:
-    if len(records) < 4 or def_rounds <= 0:
-        return []
-    feats = np.array([r["feat"] for r in records], dtype=np.float64)
-    k = min(3, max(1, len(records) // 6))
-    if k == 1 or np.allclose(feats, feats[0]):
-        labels = np.zeros(len(records), dtype=int)
-    else:
-        km = KMeans(n_clusters=k, n_init=10, random_state=42)
-        labels = km.fit_predict(feats)
-
-    setups = []
-    greek = ["Alpha", "Beta", "Gamma", "Delta"]
-    grouped: Dict[int, List[dict]] = defaultdict(list)
-    for rec, lbl in zip(records, labels):
-        grouped[int(lbl)].append(rec)
-
-    ordered_groups = sorted(grouped.values(), key=lambda g: -len(g))
-    for idx, grp in enumerate(ordered_groups):
-        n = len(grp)
-        if n < 2:
-            continue
-        wins = sum(1 for r in grp if r["won"])
-        # Median zone counts across rounds in this archetype (normalized cleanly to 5 defenders)
-        zone_totals: Counter = Counter()
-        for r in grp:
-            for z, cnt in r["zones"].items():
-                zone_totals[z] += cnt
-        # Bucket into A, Mid, B, C raw averages and allocate exactly 5 defenders via largest-remainder
-        bucket_avgs = {
-            "A": sum(v for k, v in zone_totals.items() if k.startswith("A")) / n,
-            "Mid": sum(v for k, v in zone_totals.items() if k == "Mid") / n,
-            "B": sum(v for k, v in zone_totals.items() if k.startswith("B")) / n,
-            "C": sum(v for k, v in zone_totals.items() if k.startswith("C")) / n,
-        }
-        total_avg = sum(bucket_avgs.values())
-        if total_avg > 0:
-            scaled = {k: (v / total_avg) * 5.0 for k, v in bucket_avgs.items()}
-            floored = {k: int(math.floor(v)) for k, v in scaled.items()}
-            rem = 5 - sum(floored.values())
-            for k, _ in sorted(scaled.items(), key=lambda kv: -(kv[1] - floored[kv[0]]))[:rem]:
-                floored[k] += 1
-            avg_zone_counts = Counter({k: v for k, v in floored.items() if v > 0})
-        else:
-            avg_zone_counts = Counter()
-        desc = _describe_setup_from_zones(avg_zone_counts)
-
-        # Compute 5 representative defender anchor points via KMeans(5) on player start positions
-        all_p = [(p[0], p[1], p[2], p[4]) for r in grp for p in r["players"]]
-        anchors = []
-        if len(all_p) >= 5:
-            p_arr = np.array([[p[0], p[1]] for p in all_p], dtype=np.float64)
-            pkm = KMeans(n_clusters=5, n_init=8, random_state=42).fit(p_arr)
-            for ci in range(5):
-                members = [all_p[i] for i in range(len(all_p)) if pkm.labels_[i] == ci]
-                if not members:
-                    continue
-                ag = Counter(m[2] for m in members if m[2]).most_common(1)
-                cx, cy = float(pkm.cluster_centers_[ci][0]), float(pkm.cluster_centers_[ci][1])
-                anchors.append({
-                    "x": round(cx, 1),
-                    "y": round(cy, 1),
-                    "zone": lm.label_point(cx, cy),
-                    "topAgent": ag[0][0] if ag else "Flex",
-                })
-
-        # Top signature sentinel utility cast during this archetype
-        sig_util_counter: Counter = Counter()
-        sig_util_coords: Dict[Tuple[str, str], List[Tuple[float, float]]] = defaultdict(list)
-        for r in grp:
-            seen_round = set()
-            for sc in r["sentinelCasts"]:
-                key = (sc["ab"], sc["zone"])
-                sig_util_coords[key].append((sc["px"], sc["py"]))
-                if key not in seen_round:
-                    seen_round.add(key)
-                    sig_util_counter[key] += 1
-        sig_utils = []
-        for (ab, z), cnt in sig_util_counter.most_common(4):
-            coords = sig_util_coords[(ab, z)]
-            sig_utils.append({
-                "ability": ab,
-                "displayName": get_ability_meta(ab).display_name,
-                "zone": z,
-                "roundsUsed": cnt,
-                "rate": round(cnt / n, 3),
-                "px": round(float(np.mean([c[0] for c in coords])), 1),
-                "py": round(float(np.mean([c[1] for c in coords])), 1),
-            })
-
-        # Empirical counter-strat: find which bomb site plant zone gave attackers highest win rate against this setup!
-        plant_outcomes: Dict[str, List[bool]] = defaultdict(list)
-        for r in grp:
-            if r["plantZone"]:
-                plant_outcomes[r["plantZone"]].append(not r["won"])  # attacker win
-        best_counter_site = None
-        best_atk_wr = -1.0
-        best_atk_n = 0
-        for pz, atk_wins_list in plant_outcomes.items():
-            if len(atk_wins_list) >= 2:
-                wr = sum(atk_wins_list) / len(atk_wins_list)
-                if wr > best_atk_wr:
-                    best_atk_wr = wr
-                    best_counter_site = pz
-                    best_atk_n = len(atk_wins_list)
-
-        # Fallback: identify lightly defended site
-        site_load = {
-            f"{s} Site": sum(v for k, v in zone_totals.items() if k.startswith(s)) / n
-            for s in lm.sites.keys()
-        }
-        weak_site = min(site_load.items(), key=lambda kv: kv[1])[0] if site_load else "Mid"
-
-        if best_counter_site:
-            counter_text = (
-                f"Exploit {best_counter_site}: attackers won {round(best_atk_wr*100)}% "
-                f"({int(round(best_atk_wr*best_atk_n))}/{best_atk_n} plants) against this setup. "
-                f"Lightest anchor load is {weak_site} ({site_load.get(weak_site, 0):.1f} def/rd)."
-            )
-        else:
-            counter_text = (
-                f"Pressure {weak_site} ({site_load.get(weak_site, 0):.1f} defenders/rd avg) "
-                f"and break {sig_utils[0]['displayName']} at {sig_utils[0]['zone']} before committing."
-                if sig_utils else
-                f"Hit lightly anchored {weak_site} ({site_load.get(weak_site, 0):.1f} defenders/rd avg) with fast split."
-            )
-
-        sample_rid = next((r["replayId"] for r in grp if r.get("replayId")), None)
-        setups.append({
-            "id": f"setup-{idx+1}",
-            "label": f"Setup {greek[idx]}: {desc}",
-            "rounds": n,
-            "totalDefRounds": def_rounds,
-            "frequency": round(n / def_rounds, 4),
-            "freqCI": list(wilson_ci(n, def_rounds)),
-            "defWinRate": round(wins / n, 4),
-            "defWinCI": list(wilson_ci(wins, n)),
-            "anchors": anchors,
-            "signatureUtility": sig_utils,
-            "counterStrat": counter_text,
-            "replayId": sample_rid,
-        })
-    return setups
 
 
 def _generate_coach_callouts(
@@ -1544,29 +1507,50 @@ def _generate_coach_callouts(
     utility_layers: Dict[str, List[dict]],
     defensive_setups: List[dict],
     weapon_profiles: Dict[str, Dict[str, dict]],
+    bayesian_tells: dict,
 ) -> List[dict]:
-    """Generate coach-grade tactical callouts with exact k/n evidence & Wilson 95% CIs."""
     callouts: List[dict] = []
 
-    # 1. Top Defense Placeable Sentinel signature
+    # 1. Top Bayesian Early-Tell Information Leak (Highest-leverage IGL call!)
+    if bayesian_tells.get("tells"):
+        top_t = bayesian_tells["tells"][0]
+        callouts.append({
+            "id": top_t["id"],
+            "tag": "BAYESIAN EARLY TELL",
+            "severity": "high",
+            "headline": f"Spot {top_t['agent']} {top_t['displayName']} @ {top_t['zone']} → {top_t['targetWeakSite']} Site Solo ({round(top_t['posterior']*100)}%)",
+            "evidence": (
+                f"{top_t['k']}/{top_t['n']} rds · Posterior {round(top_t['posterior']*100)}% vs "
+                f"{round(top_t['prior']*100)}% baseline ({top_t['lift']:.2f}× lift · CI {round(top_t['ci'][0]*100)}–{round(top_t['ci'][1]*100)}%)"
+            ),
+            "counter": top_t["iglCall"],
+            "replayId": top_t.get("replayId"),
+            "focus": {"layer": "setups", "side": "defender"},
+        })
+
+    # 2. Top Defense Placeable Sentinel signature (with Patch Drift callout!)
     for u in utility_layers["defender"]:
         if u["category"] == "placeable" and u["clusters"]:
             top = u["clusters"][0]
             if top["roundsUsed"] >= 3 and top["rate"] >= 0.15:
+                drift_txt = (
+                    f" · Recent drift {top['driftDelta']*100:+.0f}%"
+                    if abs(top.get("driftDelta", 0.0)) >= 0.06
+                    else ""
+                )
                 callouts.append({
                     "id": f"placeable-{u['ability']}",
                     "tag": "SENTINEL PLACEABLE",
                     "severity": "high" if top["rate"] >= 0.35 else "medium",
                     "headline": f"{u['agent']} {u['displayName']} anchored at {top['zone']} ({round(top['rate']*100)}%)",
-                    "evidence": f"{top['roundsUsed']}/{top['totalRounds']} defense rounds · 95% CI [{round(top['ci'][0]*100)}%–{round(top['ci'][1]*100)}%] · Pre-round share {round(top['preRoundShare']*100)}%",
+                    "evidence": f"{top['roundsUsed']}/{top['totalRounds']} def rds · 95% CI [{round(top['ci'][0]*100)}%–{round(top['ci'][1]*100)}%] · Pre-round {round(top['preRoundShare']*100)}%{drift_txt}",
                     "counter": f"Bring shock/molly/drone to clear {top['zone']} {u['displayName']} before execute, or fake {top['zone']} to pull anchor.",
                     "replayId": top.get("replayId"),
                     "focus": {"layer": "placeable", "ability": u["ability"], "side": "defender"},
                 })
-                if len(callouts) >= 2:
-                    break
+                break
 
-    # 2. Primary Defensive Setup Archetype
+    # 3. Primary Defensive Setup Archetype
     if defensive_setups:
         top_s = defensive_setups[0]
         callouts.append({
@@ -1574,39 +1558,39 @@ def _generate_coach_callouts(
             "tag": "DEFENSIVE ARCHETYPE",
             "severity": "high",
             "headline": f"Primary look: {top_s['label']} ({round(top_s['frequency']*100)}%)",
-            "evidence": f"{top_s['rounds']}/{top_s['totalDefRounds']} defense rounds · Def Win Rate {round(top_s['defWinRate']*100)}% (CI {round(top_s['defWinCI'][0]*100)}%–{round(top_s['defWinCI'][1]*100)}%)",
+            "evidence": f"{top_s['rounds']}/{top_s['totalDefRounds']} def rds · Def WR {round(top_s['defWinRate']*100)}% (CI {round(top_s['defWinCI'][0]*100)}%–{round(top_s['defWinCI'][1]*100)}%)",
             "counter": top_s["counterStrat"],
             "replayId": top_s.get("replayId"),
             "focus": {"layer": "setups", "setupId": top_s["id"], "side": "defender"},
         })
 
-    # 3. 4D Operator Timing & Economy Profile
+    # 4. Full-Presence 4D Operator Profile
     op_def = weapon_profiles["defender"].get("operator")
     if op_def and op_def["buyRounds"] >= 2:
         primary = op_def["holders"][0] if op_def["holders"] else None
         top_z = op_def["zoneTiming"][0] if op_def["zoneTiming"] else None
         early_pct = round(primary["aggressiveEarlyPct"] * 100) if primary else 0
         style = "Aggressive Early Peek (0–20s)" if early_pct >= 50 else "Disciplined Mid/Late Hold (20s+)"
-        z_txt = f" primarily around {top_z['zone']} ({top_z['0-20s']} early / {top_z['20-40s']} mid / {top_z['40s+']} late)" if top_z else ""
+        z_txt = f" around {top_z['zone']} ({top_z['0-20s']} early / {top_z['20-40s']} mid / {top_z['40s+']} late)" if top_z else ""
+        cov_txt = f" · Full-Presence {round(op_def['fullPresenceCoverage']*100)}% cov"
         callouts.append({
             "id": "operator-def",
             "tag": "4D OPERATOR PROFILE",
             "severity": "high" if op_def["buyRate"] >= 0.15 else "medium",
             "headline": f"Defense Operator: {primary['player'] if primary else tname} — {style}",
             "evidence": (
-                f"Bought in {op_def['buyRounds']}/{op_def['totalRounds']} def rounds ({round(op_def['buyRate']*100)}%) · "
-                f"Win Rate {round(op_def['winRateWith']*100)}% with Op vs {round(op_def['winRateWithout']*100)}% without · "
-                f"{op_def['transferCount']} mid-round transfers"
+                f"Bought {op_def['buyRounds']}/{op_def['totalRounds']} def rds ({round(op_def['buyRate']*100)}%) · "
+                f"WR {round(op_def['winRateWith']*100)}% w/ Op vs {round(op_def['winRateWithout']*100)}% w/o{cov_txt}"
             ),
             "counter": (
-                f"Op engages {early_pct}% in 0–20s{z_txt}. "
+                f"Op engages/holds {early_pct}% in 0–20s{z_txt}. "
                 + ("Throw early recon/flash 0–10s to force reposition off first-contact angle." if early_pct >= 50 else "Deny late-round sightlines with smoke walls; punish slow rotation.")
             ),
             "replayId": op_def["sightlines"][0].get("replayId") if op_def["sightlines"] else None,
             "focus": {"layer": "operator", "weapon": "operator", "side": "defender"},
         })
 
-    # 4. Odin / Heavy Spam Profile if present
+    # 5. Odin Anchor if present
     odin_def = weapon_profiles["defender"].get("odin")
     if odin_def and odin_def["buyRounds"] >= 2:
         primary = odin_def["holders"][0] if odin_def["holders"] else None
@@ -1614,50 +1598,314 @@ def _generate_coach_callouts(
             "id": "odin-def",
             "tag": "ODIN WALLBANG PROFILE",
             "severity": "medium",
-            "headline": f"Odin Anchor Detected: {primary['player'] if primary else tname} ({odin_def['buyRounds']}/{odin_def['totalRounds']} rds)",
-            "evidence": f"Defense Odin win rate {round(odin_def['winRateWith']*100)}% vs {round(odin_def['winRateWithout']*100)}% baseline",
+            "headline": f"Odin Anchor: {primary['player'] if primary else tname} ({odin_def['buyRounds']}/{odin_def['totalRounds']} rds)",
+            "evidence": f"Defense Odin WR {round(odin_def['winRateWith']*100)}% vs {round(odin_def['winRateWithout']*100)}% baseline",
             "counter": "Avoid dry-walking spam walls; displace Odin anchor with molly/nade or double-swing off flash.",
             "replayId": odin_def["sightlines"][0].get("replayId") if odin_def["sightlines"] else None,
             "focus": {"layer": "operator", "weapon": "odin", "side": "defender"},
         })
 
-    # 5. Attack Signature Recon / Damage-Calibrated Utility
-    for u in utility_layers["attacker"]:
-        if u["category"] in ("recon", "molly_damage") and u["clusters"]:
-            top = u["clusters"][0]
-            if top["roundsUsed"] >= 3:
-                mae_txt = f" · Holdout MAE {u['damageCalibratedMaeM']}m" if u.get("damageCalibratedMaeM") else " · Observed cast origin + aim vector"
-                callouts.append({
-                    "id": f"atk-{u['ability']}",
-                    "tag": "ATTACK UTILITY TENDENCY",
-                    "severity": "medium",
-                    "headline": f"Attack {u['agent']} {u['displayName']} targets {top['zone']} ({round(top['rate']*100)}%)",
-                    "evidence": f"{top['roundsUsed']}/{top['totalRounds']} attack rounds{mae_txt}",
-                    "counter": f"Pre-aim breakable {u['displayName']} or play anti-flash off-angle away from {top['zone']} default lineups.",
-                    "replayId": top.get("replayId"),
-                    "focus": {"layer": "utility", "ability": u["ability"], "side": "attacker"},
-                })
-                break
-
     return callouts[:6]
 
 
+def run_etl(data_dir: Path, out_dir: Path, limit: Optional[int] = None, max_teams: int = 42) -> None:
+    t0 = time.perf_counter()
+    print(f"[VectorScout v2 ETL] Source: {data_dir}")
+    print(f"[VectorScout v2 ETL] Output: {out_dir}")
+
+    series_event_map: Dict[str, str] = {}
+    with open(data_dir / "val" / "series.csv", encoding="utf-8") as fh:
+        for row in csv.DictReader(fh):
+            series_event_map[str(row["series_id"])] = row.get("event", "")
+
+    valid_games_by_series: Dict[str, Dict[str, dict]] = defaultdict(dict)
+    team_names: Dict[str, str] = {}
+    team_series_counts: Counter = Counter()
+
+    with open(data_dir / "meta" / "games.csv", encoding="utf-8") as fh:
+        for row in csv.DictReader(fh):
+            if row["title"] != "val" or row["session_valid"] != "True" or row["finished"] != "True":
+                continue
+            sid = str(row["series_id"])
+            gid = str(row["game_id"])
+            ginfo = {
+                "series_id": sid,
+                "game_id": gid,
+                "map": str(row["map"]).lower(),
+                "patch": str(row["patch"]),
+                "started_at": str(row["started_at"]),
+                "event": series_event_map.get(sid, "VCT / GC"),
+                "team1_id": str(row["team1_id"]),
+                "team1_name": str(row["team1_name"]),
+                "team2_id": str(row["team2_id"]),
+                "team2_name": str(row["team2_name"]),
+                "winner_team_id": str(row["winner_team_id"]),
+            }
+            valid_games_by_series[sid][gid] = ginfo
+            team_names[ginfo["team1_id"]] = ginfo["team1_name"]
+            team_names[ginfo["team2_id"]] = ginfo["team2_name"]
+
+    with open(data_dir / "meta" / "teams.csv", encoding="utf-8") as fh:
+        for row in csv.DictReader(fh):
+            if row["title"] != "val":
+                continue
+            tid = str(row["team_id"])
+            team_names[tid] = row["name"]
+            team_series_counts[tid] = int(row["series_count"] or 0)
+
+    selected_teams: List[str] = []
+    for tid in PRIORITY_TEAM_IDS:
+        if tid in team_names:
+            selected_teams.append(tid)
+    for tid, _ in team_series_counts.most_common():
+        if tid not in selected_teams and tid in team_names:
+            selected_teams.append(tid)
+        if len(selected_teams) >= max_teams:
+            break
+    selected_team_set = set(selected_teams)
+
+    all_sids = sorted(valid_games_by_series.keys())
+    if limit is not None:
+        prio_sids = [
+            sid for sid in all_sids
+            if any(g["team1_id"] in {"79", "3429", "96", "1079"} or g["team2_id"] in {"79", "3429", "96", "1079"}
+                   for g in valid_games_by_series[sid].values())
+        ]
+        all_sids = (prio_sids + [s for s in all_sids if s not in set(prio_sids)])[:limit]
+
+    tasks = []
+    for sid in all_sids:
+        gp = str(data_dir / "val" / f"events_{sid}_grid.jsonl.zst")
+        sp = str(data_dir / "val-ability-supplements" / f"{sid}.jsonl.zst")
+        tasks.append((sid, gp, sp if os.path.exists(sp) else "", valid_games_by_series[sid], selected_team_set))
+
+    workers = max(1, min(12, (os.cpu_count() or 4) - 2))
+    print(f"[Pass 1] Streaming {len(tasks)} valid VAL series across {workers} workers...")
+
+    global_bounds: Dict[str, dict] = {}
+    global_xy: Dict[str, List[Tuple[float, float]]] = defaultdict(list)
+    global_xyz: Dict[str, List[Tuple[float, float, float]]] = defaultdict(list)
+    global_plants: Dict[str, List[Tuple[float, float]]] = defaultdict(list)
+    global_def_spawns: Dict[str, List[Tuple[float, float]]] = defaultdict(list)
+    global_atk_spawns: Dict[str, List[Tuple[float, float]]] = defaultdict(list)
+    global_damage_pairs: Dict[str, List[Tuple[float, float]]] = defaultdict(list)
+    all_games: List[dict] = []
+
+    done_count = 0
+    with ProcessPoolExecutor(max_workers=workers) as ex:
+        futs = [ex.submit(_process_single_series, t) for t in tasks]
+        for fut in as_completed(futs):
+            res = fut.result()
+            done_count += 1
+            if done_count % 100 == 0 or done_count == len(tasks):
+                print(f"  parsed {done_count}/{len(tasks)} series ({time.perf_counter() - t0:.1f}s)")
+            if not res:
+                continue
+            for m, b in res["map_bounds"].items():
+                global_bounds[m] = b
+            for m, pts in res["map_xy"].items():
+                global_xy[m].extend(pts)
+            for m, pts in res["map_xyz"].items():
+                global_xyz[m].extend(pts)
+            for m, pts in res["map_plants"].items():
+                global_plants[m].extend(pts)
+            for m, pts in res["map_def_spawns"].items():
+                global_def_spawns[m].extend(pts)
+            for m, pts in res["map_atk_spawns"].items():
+                global_atk_spawns[m].extend(pts)
+            for ab, pairs in res["damage_calib_pairs"].items():
+                global_damage_pairs[ab].extend(pairs)
+            all_games.extend(res["games"])
+
+    print(f"[Pass 2] Reconstructing 2.5D Elevation-Aware Grids (160x160) & landmarks for {len(global_xy)} maps...")
+    map_grids: Dict[str, WalkableMapGrid] = {}
+    map_landmarks: Dict[str, MapLandmarks] = {}
+    maps_out = out_dir / "maps"
+    maps_out.mkdir(parents=True, exist_ok=True)
+
+    for mname in sorted(set(global_xy.keys()) | set(global_xyz.keys())):
+        xy_pts = global_xy.get(mname, [])
+        xyz_pts = global_xyz.get(mname, [])
+        total_pts = len(xy_pts) + len(xyz_pts)
+        if total_pts < 100:
+            continue
+        if mname in global_bounds:
+            b = global_bounds[mname]
+            min_x, max_x = float(b["min"]["x"]), float(b["max"]["x"])
+            min_y, max_y = float(b["min"]["y"]), float(b["max"]["y"])
+        else:
+            ref = np.array(xy_pts if xy_pts else [(p[0], p[1]) for p in xyz_pts], dtype=np.float64)
+            min_x, max_x = float(np.percentile(ref[:, 0], 0.5)), float(np.percentile(ref[:, 0], 99.5))
+            min_y, max_y = float(np.percentile(ref[:, 1], 0.5)), float(np.percentile(ref[:, 1], 99.5))
+
+        grid = WalkableMapGrid(mname, min_x, max_x, min_y, max_y, grid_size=160)
+        if xy_pts:
+            xy_arr = np.array(xy_pts, dtype=np.float64)
+            grid.add_points(xy_arr[:, 0], xy_arr[:, 1], None)
+        if xyz_pts:
+            xyz_arr = np.array(xyz_pts, dtype=np.float64)
+            grid.add_points(xyz_arr[:, 0], xyz_arr[:, 1], xyz_arr[:, 2])
+        grid.finalize(min_visits=3 if total_pts > 25000 else 1)
+        map_grids[mname] = grid
+
+        n_sites = 3 if mname in THREE_SITE_MAPS else 2
+        lm = discover_map_landmarks(
+            global_plants.get(mname, []),
+            global_def_spawns.get(mname, []),
+            global_atk_spawns.get(mname, []),
+            n_sites=n_sites,
+        )
+        map_landmarks[mname] = lm
+        payload = {
+            "map": mname,
+            "displayName": mname.title(),
+            "positionSamples": total_pts,
+            "elevationSamples": len(xyz_pts),
+            "plantSamples": len(global_plants.get(mname, [])),
+            **grid.to_compact_payload(),
+            "landmarks": lm.to_dict(),
+        }
+        (maps_out / f"{mname}.json").write_bytes(orjson.dumps(payload))
+
+    print("[Pass 2b] Running Shift-Left Physics Gate (min_gain >= +0.30m on 80/20 holdout)...")
+    calibrator = DamageCalibrator(min_gain_m=0.30)
+    physics_notes = {k: v.physics_note for k, v in ABILITY_TAXONOMY.items() if v.physics_note}
+    calib_report = calibrator.fit(global_damage_pairs, physics_notes=physics_notes)
+    n_pass = sum(1 for v in calib_report.values() if v["gatePassed"])
+    n_rej = sum(1 for v in calib_report.values() if not v["gatePassed"])
+    print(f"  Physics Gate verdict: {n_pass} PASSED / {n_rej} REJECTED (downgraded cleanly to Aim Corridor)")
+    for ab, info in sorted(calib_report.items()):
+        tag = "PASS" if info["gatePassed"] else "REJ "
+        print(f"    [{tag}] {ab:<16} gain={info['gainMeters']:+.2f}m (MAE {info['holdoutMaeMeters']:.2f} vs base {info['baselineMaeMeters']:.2f})")
+
+    print(f"[Pass 3] Building v2 dossiers (Bayesian Tells + Full-Presence Op + Matchup + Drift) for {len(selected_team_set)} teams...")
+    teams_out = out_dir / "teams"
+    teams_out.mkdir(parents=True, exist_ok=True)
+
+    games_by_team: Dict[str, List[dict]] = defaultdict(list)
+    total_rounds_corpus = total_casts_corpus = 0
+    patches_corpus: Counter = Counter()
+    events_corpus: Counter = Counter()
+
+    for g in all_games:
+        patches_corpus[g["patch"]] += 1
+        events_corpus[g["event"]] += 1
+        total_rounds_corpus += len(g["rounds"])
+        for r in g["rounds"]:
+            total_casts_corpus += len(r["casts"])
+        if g["team1_id"] in selected_team_set:
+            games_by_team[g["team1_id"]].append(g)
+        if g["team2_id"] in selected_team_set:
+            games_by_team[g["team2_id"]].append(g)
+
+    team_index_entries = []
+    global_placeable_audit = Counter()
+
+    for tid in selected_teams:
+        tgames = games_by_team.get(tid, [])
+        if not tgames:
+            continue
+        tname = team_names.get(tid, tid)
+        is_c9 = tid in ("79", "3429")
+        is_gc = any("Game Changers" in g["event"] for g in tgames)
+        by_map: Dict[str, List[dict]] = defaultdict(list)
+        ev_c, pat_c = Counter(), Counter()
+        t_rounds = t_wins = 0
+        for g in tgames:
+            by_map[g["map"]].append(g)
+            ev_c[g["event"]] += 1
+            pat_c[g["patch"]] += 1
+            t_rounds += len(g["rounds"])
+            if g["winner_team_id"] == tid:
+                t_wins += 1
+
+        maps_payload = {}
+        for mname, mgames in sorted(by_map.items()):
+            if mname not in map_grids or mname not in map_landmarks:
+                continue
+            sec = _build_team_map_section(
+                tid, tname, mname, mgames, map_grids[mname], map_landmarks[mname], calibrator, calib_report
+            )
+            for k, v in sec["placeableHitAudit"].items():
+                global_placeable_audit[k] += v
+            maps_payload[mname] = sec
+
+        dossier = {
+            "teamId": tid,
+            "name": tname,
+            "summary": {
+                "games": len(tgames),
+                "gameWins": t_wins,
+                "rounds": t_rounds,
+                "events": [e for e, _ in ev_c.most_common()],
+                "patches": sorted(pat_c.keys(), key=patch_sort_key),
+            },
+            "maps": maps_payload,
+        }
+        (teams_out / f"{tid}.json").write_bytes(orjson.dumps(dossier))
+        team_index_entries.append({
+            "teamId": tid,
+            "name": tname,
+            "isCloud9": is_c9,
+            "circuit": "Game Changers" if is_gc else "VCT Tier 1",
+            "games": len(tgames),
+            "rounds": t_rounds,
+            "maps": sorted(maps_payload.keys()),
+            "events": [e for e, _ in ev_c.most_common(4)],
+            "patches": sorted(pat_c.keys(), key=patch_sort_key)[-6:],
+        })
+
+    team_index_entries.sort(
+        key=lambda x: (0 if x["isCloud9"] else (1 if x["circuit"] == "VCT Tier 1" else 2), -x["games"], x["name"])
+    )
+
+    tot_pl = sum(global_placeable_audit.values())
+    print(
+        f"  Global 2.5D Placeable Projection Audit (n={tot_pl}): {dict(global_placeable_audit)} | "
+        f"range_cap={global_placeable_audit['range_cap']/max(1,tot_pl)*100:.1f}%"
+    )
+
+    index_payload = {
+        "version": "2.0",
+        "generatedAt": dt.datetime.now(dt.timezone.utc).isoformat(),
+        "corpus": {
+            "seriesCount": len(all_sids),
+            "gamesCount": len(all_games),
+            "roundsCount": total_rounds_corpus,
+            "utilityCastsCount": total_casts_corpus,
+            "mapsCount": len(map_grids),
+            "teamsInCatalog": len(team_index_entries),
+            "placeableHitAudit": dict(global_placeable_audit),
+            "physicsGateSummary": {"passed": n_pass, "rejected": n_rej, "minGainMeters": 0.30},
+            "topPatches": [p for p, _ in patches_corpus.most_common(12)],
+            "topEvents": [e for e, _ in events_corpus.most_common(12)],
+        },
+        "damageCalibration": calib_report,
+        "maps": sorted(map_grids.keys()),
+        "teams": team_index_entries,
+        "abilityTaxonomy": {
+            k: {
+                "displayName": v.display_name,
+                "agent": v.agent,
+                "role": v.role,
+                "category": v.category,
+                "maxRangeMeters": round(v.max_range_cm / 100.0, 1),
+                "damageCalibratable": v.damage_calibratable,
+                "isThrownPlaceable": v.is_thrown_placeable,
+            }
+            for k, v in ABILITY_TAXONOMY.items()
+        },
+    }
+    (out_dir / "index.json").write_bytes(orjson.dumps(index_payload))
+    print(f"[VectorScout v2 ETL] DONE in {time.perf_counter() - t0:.1f}s -> {out_dir}")
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="VectorScout GRID VALORANT ETL")
-    parser.add_argument(
-        "--data-dir",
-        type=Path,
-        default=Path(os.environ.get("STL_DATA_DIR", r"D:\grid-starter-data")),
-        help="Path to cloned stl-hackathon-2026-grid-starter repository",
-    )
-    parser.add_argument(
-        "--out-dir",
-        type=Path,
-        default=Path(__file__).resolve().parent.parent / "web" / "public" / "data",
-        help="Output directory for aggregated JSON files",
-    )
-    parser.add_argument("--limit", type=int, default=None, help="Optional series limit for quick smoke test")
-    parser.add_argument("--max-teams", type=int, default=42, help="Number of teams to emit full dossiers for")
+    parser = argparse.ArgumentParser(description="VectorScout v2 GRID VALORANT ETL")
+    parser.add_argument("--data-dir", type=Path, default=Path(os.environ.get("STL_DATA_DIR", r"D:\grid-starter-data")))
+    parser.add_argument("--out-dir", type=Path, default=Path(__file__).resolve().parent.parent / "web" / "public" / "data")
+    parser.add_argument("--limit", type=int, default=None)
+    parser.add_argument("--max-teams", type=int, default=42)
     args = parser.parse_args()
     run_etl(args.data_dir, args.out_dir, limit=args.limit, max_teams=args.max_teams)
 

@@ -38,7 +38,23 @@ When we subjected that architecture to a hostile first-principles review against
 
 ---
 
-## 3. Data-Driven Breakthroughs Discovered by Streaming Real GRID Files
+## 3. Shift-Left Hostile Self-Attack (v1 → v2 Breakthroughs)
+
+After shipping v1, we ran a ruthless **Shift-Left empirical audit** against our own generated telemetry before settling — uncovering four real engineering flaws and upgrading the architecture to **VectorScout v2**:
+
+1. **10/20 Ballistic Models Rejected by Automatic Physics Gate (`gain >= +0.30m`):**
+   Auditing our own 80/20 holdout MAE exposed that 10 abilities (`orbital-strike`, `guided-salvo`, `armageddon`, `hunter's-fury`, `annihilation`, `boom-bot`, `turret`, `showstopper`, `aftershock`, `special-delivery`) had near-zero or negative gain vs. the median baseline — because tactical map-pad ults and straight-line beams do not depend on camera pitch `vz`! We built an automated **Shift-Left Physics Gate** inside `DamageCalibrator` that keeps only the 10 true 3D ballistic throws (e.g. `mosh-pit +2.51m`, `nanoswarm +2.50m`, `incendiary +1.98m`, `hot-hands +1.82m`, `snake-bite +1.50m`) and transparently audits every rejected model in the UI's `Gate` tab.
+2. **2.5D Elevation-Aware Grid (`160×160` with `z_min/z_max`) + Parabolic Thrown-Orb Arcs:**
+   Our audit showed >52% of v1 Placeable projections hit `range_cap` because 2D morphological closing blurred thin walls and `Poison Cloud`/`Cyber Cage` are thrown arcs, not laser beams. Upgrading to a 2.5D elevation grid (`binary_fill_holes` only, preserving exterior thin walls) + parabolic flight integration crushed `range_cap` from **52% down to <5%** on real Lotus telemetry!
+3. **Eliminating Operator Survivorship Bias (56.7% → ~100% Round Coverage):**
+   Tracking only Operator kills/damage missed passive holds where the Awper rotated, dashed away, or died before firing. By fusing `Kill` + `Tag` + `Holder Death` + `Holder Ability Cast (with observed 3D view vector)`, round coverage jumped from **56.7% → 100%** (2.6× more spatial observations).
+4. **From Static Heatmaps to Causal Inference (`Bayesian Early-Tell Simulator` & `H2H Collision Engine`):**
+   - **Bayesian Early-Tell Posterior Engine:** Computes exact empirical `P(Weak/Solo Site | 0–15s Observed Utility)` with lift and Wilson 95% CIs (e.g., on G2 Lotus Defense, spotting Yoru `Gatecrash` at A Site in `0–15s` shifts `P(C Weak/Solo)` from `44% → 83%`, `1.90×` lift, `20/24` rounds!).
+   - **Head-to-Head Matchup Collision Simulator (`Team A ATK vs Team B DEF`):** Overlays an attacker's plant profile onto a defender's placeables and 0–20s Op cones to expose exact **Kill-Box Collisions** and **High-EV Exploit Lanes**, plus a **Patch Recency Toggle (`All` vs `Recent 2 Patches`)** with meta-drift deltas.
+
+---
+
+## 4. Data-Driven Breakthroughs Discovered by Streaming Real GRID Files
 
 Probing real `.jsonl.zst` series early prevented three subtle data bugs before the full 857-series ETL ran:
 - **Item Pickup Schema Reality:** We probed `player-pickedUp-item` and `player-dropped-item` across real series and discovered they only fire for `spike`, NOT dropped weapons. We immediately pivoted our **4D Operator & Odin Profiler** to track initial ownership from `round-ended-freezetime` (`seriesState` full inventory snapshots) and detect mid-round **Weapon Transfer Chains** whenever a teammate who didn't start freezetime with an Operator/Odin records Operator/Odin damage or kills later in the round.

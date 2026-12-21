@@ -9,32 +9,38 @@ import {
   PlayCircle,
   Clock,
   Activity,
+  History,
 } from "lucide-react";
 import type {
   ActiveLayer,
   CoachCallout,
   MapData,
+  PatchEra,
   TeamDossier,
   TimeFilter,
   VectorScoutIndex,
 } from "./types";
 import { TacticalMapCanvas } from "./components/TacticalMapCanvas";
 import { ReplayDrawer } from "./components/ReplayDrawer";
-import { EvidencePanel } from "./components/EvidencePanel";
+import { EvidencePanel, type PanelTab } from "./components/EvidencePanel";
 
 export default function App() {
   const [index, setIndex] = useState<VectorScoutIndex | null>(null);
-  const [mode, setMode] = useState<"opponent" | "self">("opponent");
+  const [mode, setMode] = useState<"opponent" | "self" | "matchup">("opponent");
   const [teamId, setTeamId] = useState<string>("");
+  const [attackerTeamId, setAttackerTeamId] = useState<string>("79"); // Cloud9 default attacker in Matchup
   const [mapName, setMapName] = useState<string>("");
   const [side, setSide] = useState<"defender" | "attacker">("defender");
   const [activeLayer, setActiveLayer] = useState<ActiveLayer>("placeable");
+  const [panelTab, setPanelTab] = useState<PanelTab>("callouts");
   const [timeFilter, setTimeFilter] = useState<TimeFilter>("all");
+  const [patchEra, setPatchEra] = useState<PatchEra>("all");
   const [selectedAbility, setSelectedAbility] = useState<string | null>(null);
   const [selectedSetupId, setSelectedSetupId] = useState<string | null>(null);
+  const [selectedTellId, setSelectedTellId] = useState<string | null>(null);
   const [selectedWeapon, setSelectedWeapon] = useState<string>("operator");
 
-  const [dossier, setDossier] = useState<TeamDossier | null>(null);
+  const [dossierCache, setDossierCache] = useState<Record<string, TeamDossier>>({});
   const [mapCache, setMapCache] = useState<Record<string, MapData>>({});
   const [loadingTeam, setLoadingTeam] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -54,62 +60,62 @@ export default function App() {
       })
       .then((data: VectorScoutIndex) => {
         setIndex(data);
-        // Default to G2 Esports or Sentinels in Opponent mode (rich VCT data)
         const defaultOpp =
           data.teams.find((t) => t.teamId === "96") ||
           data.teams.find((t) => !t.isCloud9) ||
           data.teams[0];
-        if (defaultOpp) {
-          setTeamId(defaultOpp.teamId);
-        }
+        if (defaultOpp) setTeamId(defaultOpp.teamId);
+        const c9 = data.teams.find((t) => t.teamId === "79") || data.teams.find((t) => t.isCloud9);
+        if (c9) setAttackerTeamId(c9.teamId);
       })
       .catch((err) => setError(`Failed to load VectorScout index: ${err.message}`));
   }, []);
 
-  // Switch team automatically when toggling Opponent Scout vs Cloud9 Self-Scout
-  const handleModeSwitch = (nextMode: "opponent" | "self") => {
-    setMode(nextMode);
-    if (!index) return;
-    if (nextMode === "self") {
-      const c9 = index.teams.find((t) => t.teamId === "79") || index.teams.find((t) => t.isCloud9);
-      if (c9) setTeamId(c9.teamId);
-    } else {
-      const opp = index.teams.find((t) => t.teamId === "96") || index.teams.find((t) => !t.isCloud9);
-      if (opp) setTeamId(opp.teamId);
-    }
+  const loadTeamDossier = (tid: string) => {
+    if (!tid || dossierCache[tid]) return Promise.resolve(dossierCache[tid]);
+    return fetch(`./data/teams/${tid}.json`)
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      })
+      .then((d: TeamDossier) => {
+        setDossierCache((prev) => ({ ...prev, [tid]: d }));
+        return d;
+      });
   };
 
-  // 2. Load selected team dossier
+  // 2. Load primary selected team dossier
   useEffect(() => {
     if (!teamId) return;
     setLoadingTeam(true);
     setActiveReplayId(null);
     setSelectedAbility(null);
     setSelectedSetupId(null);
-    fetch(`./data/teams/${teamId}.json`)
-      .then((r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        return r.json();
-      })
-      .then((d: TeamDossier) => {
-        setDossier(d);
+    setSelectedTellId(null);
+    loadTeamDossier(teamId)
+      .then((d) => {
+        if (!d) return;
         const availMaps = Object.keys(d.maps);
-        if (availMaps.length > 0) {
-          // Pick map with highest total rounds if current map isn't played by this team
-          if (!mapName || !d.maps[mapName]) {
-            availMaps.sort(
-              (a, b) =>
-                d.maps[b].defRounds + d.maps[b].atkRounds - (d.maps[a].defRounds + d.maps[a].atkRounds)
-            );
-            setMapName(availMaps[0]);
-          }
+        if (availMaps.length > 0 && (!mapName || !d.maps[mapName])) {
+          availMaps.sort(
+            (a, b) =>
+              d.maps[b].defRounds + d.maps[b].atkRounds - (d.maps[a].defRounds + d.maps[a].atkRounds)
+          );
+          setMapName(availMaps[0]);
         }
       })
       .catch((err) => setError(`Failed to load team dossier: ${err.message}`))
       .finally(() => setLoadingTeam(false));
   }, [teamId]);
 
-  // 3. Load map empirical geometry lazily + cache
+  // 2b. Load secondary attacker team dossier when in Matchup mode
+  useEffect(() => {
+    if (mode === "matchup" && attackerTeamId) {
+      loadTeamDossier(attackerTeamId).catch((err) => console.error("Attacker load error:", err));
+    }
+  }, [mode, attackerTeamId]);
+
+  // 3. Load 2.5D map empirical geometry lazily + cache
   useEffect(() => {
     if (!mapName || mapCache[mapName]) return;
     fetch(`./data/maps/${mapName}.json`)
@@ -117,9 +123,7 @@ export default function App() {
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         return r.json();
       })
-      .then((m: MapData) => {
-        setMapCache((prev) => ({ ...prev, [mapName]: m }));
-      })
+      .then((m: MapData) => setMapCache((prev) => ({ ...prev, [mapName]: m })))
       .catch((err) => console.error("Map load error:", err));
   }, [mapName, mapCache]);
 
@@ -145,7 +149,32 @@ export default function App() {
     return () => cancelAnimationFrame(rafId);
   }, [isPlaying, activeReplayId, replaySpeed]);
 
+  const handleModeSwitch = (nextMode: "opponent" | "self" | "matchup") => {
+    setMode(nextMode);
+    setActiveReplayId(null);
+    if (!index) return;
+    if (nextMode === "self") {
+      const c9 = index.teams.find((t) => t.teamId === "79") || index.teams.find((t) => t.isCloud9);
+      if (c9) setTeamId(c9.teamId);
+      if (activeLayer === "matchup") setActiveLayer("placeable");
+      if (panelTab === "matchup") setPanelTab("callouts");
+    } else if (nextMode === "matchup") {
+      setActiveLayer("matchup");
+      setPanelTab("matchup");
+      const opp = index.teams.find((t) => t.teamId === "96") || index.teams.find((t) => !t.isCloud9);
+      if (opp && teamId === attackerTeamId) setTeamId(opp.teamId);
+    } else {
+      const opp = index.teams.find((t) => t.teamId === "96") || index.teams.find((t) => !t.isCloud9);
+      if (opp && index.teams.find((t) => t.teamId === teamId)?.isCloud9) setTeamId(opp.teamId);
+      if (activeLayer === "matchup") setActiveLayer("placeable");
+      if (panelTab === "matchup") setPanelTab("callouts");
+    }
+  };
+
+  const dossier = teamId ? dossierCache[teamId] || null : null;
+  const attackerDossier = attackerTeamId ? dossierCache[attackerTeamId] || null : null;
   const mapSection = dossier && mapName ? dossier.maps[mapName] || null : null;
+  const attackerMapSection = attackerDossier && mapName ? attackerDossier.maps[mapName] || null : null;
   const mapData = mapName ? mapCache[mapName] || null : null;
   const activeReplay = mapSection && activeReplayId ? mapSection.replays[activeReplayId] || null : null;
 
@@ -155,17 +184,18 @@ export default function App() {
     return index.teams.filter((t) => !t.isCloud9);
   }, [index, mode]);
 
-  const utilityLayers = useMemo(() => {
-    if (!mapSection) return [];
-    return mapSection.utility[side] || [];
-  }, [mapSection, side]);
+  const utilityLayers = useMemo(() => (mapSection ? mapSection.utility[side] || [] : []), [mapSection, side]);
 
   const displayedAbilityButtons = useMemo(() => {
-    if (activeLayer === "placeable") {
-      return utilityLayers.filter((u) => u.category === "placeable");
-    }
+    if (activeLayer === "placeable") return utilityLayers.filter((u) => u.category === "placeable");
     return utilityLayers.slice(0, 14);
   }, [utilityLayers, activeLayer]);
+
+  const activeTell = useMemo(() => {
+    const list = mapSection?.bayesianTells?.tells || [];
+    if (list.length === 0) return null;
+    return list.find((t) => t.id === selectedTellId) || list[0];
+  }, [mapSection, selectedTellId]);
 
   const handleOpenReplay = (replayId: string) => {
     if (!mapSection?.replays[replayId]) return;
@@ -174,10 +204,30 @@ export default function App() {
     setIsPlaying(true);
   };
 
+  const handleTabChange = (t: PanelTab) => {
+    setPanelTab(t);
+    setActiveReplayId(null);
+    if (t === "tells") {
+      setActiveLayer("tells");
+      setSide("defender");
+    } else if (t === "setups") {
+      setActiveLayer("setups");
+      setSide("defender");
+    } else if (t === "operator") {
+      setActiveLayer("operator");
+    } else if (t === "matchup") {
+      setMode("matchup");
+      setActiveLayer("matchup");
+    }
+  };
+
   const handleJumpFocus = (focus: CoachCallout["focus"]) => {
     setActiveReplayId(null);
     if (focus.side) setSide(focus.side);
     setActiveLayer(focus.layer);
+    if (focus.layer === "tells") setPanelTab("tells");
+    else if (focus.layer === "setups") setPanelTab("setups");
+    else if (focus.layer === "operator") setPanelTab("operator");
     if (focus.ability) setSelectedAbility(focus.ability);
     else setSelectedAbility(null);
     if (focus.setupId) setSelectedSetupId(focus.setupId);
@@ -189,14 +239,11 @@ export default function App() {
     setActiveReplayId(null);
     setSelectedAbility(null);
     setSelectedSetupId(null);
+    setSelectedTellId(null);
   };
 
   if (error) {
-    return (
-      <div className="min-h-screen flex items-center justify-center p-6 text-rose-300 font-mono text-sm">
-        {error}
-      </div>
-    );
+    return <div className="min-h-screen flex items-center justify-center p-6 text-rose-300 font-mono text-sm">{error}</div>;
   }
 
   if (!index) {
@@ -204,7 +251,7 @@ export default function App() {
       <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-[#070B14] text-slate-300">
         <Radar className="w-8 h-8 text-sky-400 animate-spin" />
         <div className="font-mono text-xs tracking-wider uppercase text-sky-300">
-          Loading VectorScout Tactical Telemetry...
+          Loading VectorScout v2 Tactical Telemetry...
         </div>
       </div>
     );
@@ -218,9 +265,9 @@ export default function App() {
           TOP WAR-ROOM HEADER & FILTER BAR
       ===================================================================== */}
       <header className="sticky top-0 z-30 border-b border-slate-800/90 bg-[#070B14]/95 backdrop-blur-md">
-        <div className="max-w-[1600px] mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
-          {/* Brand + Live Corpus Proof */}
-          <div className="flex items-center gap-3">
+        <div className="max-w-[1640px] mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+          {/* Brand + Corpus Telemetry */}
+          <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-sky-400 to-cyan-600 flex items-center justify-center shadow-lg shadow-sky-500/20">
               <Radar className="w-5 h-5 text-slate-950 stroke-[2.4]" />
             </div>
@@ -229,51 +276,82 @@ export default function App() {
                 <h1 className="text-base font-extrabold tracking-tight text-white">
                   Vector<span className="text-sky-400">Scout</span>
                 </h1>
-                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">
-                  VAL / GC TELEMETRY
+                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">
+                  v2 CAUSAL ENGINE
                 </span>
               </div>
-              <div className="text-[11px] font-mono text-slate-400">
+              <div className="text-[10.5px] font-mono text-slate-400">
                 {index.corpus.seriesCount} GRID series · {index.corpus.gamesCount} maps ·{" "}
-                {(index.corpus.roundsCount / 1000).toFixed(1)}k rounds ·{" "}
+                {(index.corpus.roundsCount / 1000).toFixed(1)}k rds ·{" "}
                 {(index.corpus.utilityCastsCount / 1000).toFixed(0)}k 3D casts
               </div>
             </div>
           </div>
 
-          {/* Mode Toggle: Scout Opponent vs Cloud9 / C9 GC Self-Scout */}
+          {/* 3-Way Mode Toggle: Opponent / C9 Self-Scout / H2H Matchup */}
           <div className="flex items-center bg-slate-900/90 border border-slate-800 rounded-lg p-0.5">
             <button
               onClick={() => handleModeSwitch("opponent")}
-              className={`px-3 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1.5 ${
+              className={`px-2.5 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1.5 ${
                 mode === "opponent"
                   ? "bg-rose-500/20 text-rose-200 border border-rose-500/40"
                   : "text-slate-400 hover:text-slate-200"
               }`}
             >
-              <Eye className="w-3.5 h-3.5" /> Scout Opponent
+              <Eye className="w-3.5 h-3.5" /> Scout Opp
             </button>
             <button
               onClick={() => handleModeSwitch("self")}
-              className={`px-3 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1.5 ${
+              className={`px-2.5 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1.5 ${
                 mode === "self"
                   ? "bg-sky-500/25 text-sky-200 border border-sky-400/50"
                   : "text-slate-400 hover:text-slate-200"
               }`}
             >
-              <Shield className="w-3.5 h-3.5" /> C9 / C9 GC Self-Scout
+              <Shield className="w-3.5 h-3.5" /> C9 Self-Scout
+            </button>
+            <button
+              onClick={() => handleModeSwitch("matchup")}
+              className={`px-2.5 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1.5 ${
+                mode === "matchup"
+                  ? "bg-emerald-500/25 text-emerald-200 border border-emerald-400/50"
+                  : "text-slate-400 hover:text-slate-200"
+              }`}
+            >
+              <Swords className="w-3.5 h-3.5" /> H2H Matchup
             </button>
           </div>
 
-          {/* Team + Map + Side Selectors */}
+          {/* Selectors */}
           <div className="flex flex-wrap items-center gap-2">
+            {mode === "matchup" && (
+              <div className="flex items-center gap-1.5">
+                <span className="text-[10px] font-mono text-rose-300 font-bold">ATK</span>
+                <select
+                  id="attacker-selector"
+                  name="attackerTeamId"
+                  value={attackerTeamId}
+                  onChange={(e) => setAttackerTeamId(e.target.value)}
+                  aria-label="Select Attacking Team"
+                  className="bg-slate-900 border border-rose-500/50 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-100 focus:outline-none"
+                >
+                  {index.teams.map((t) => (
+                    <option key={t.teamId} value={t.teamId}>
+                      {t.name} ({t.games}g)
+                    </option>
+                  ))}
+                </select>
+                <span className="text-[10px] font-mono text-cyan-300 font-bold">vs DEF</span>
+              </div>
+            )}
+
             <select
               id="team-selector"
               name="teamId"
               value={teamId}
               onChange={(e) => setTeamId(e.target.value)}
               aria-label="Select Team"
-              className="bg-slate-900 border border-slate-700/90 hover:border-sky-500/60 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-100 focus:outline-none focus:border-sky-400"
+              className="bg-slate-900 border border-slate-700/90 hover:border-sky-500/60 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-100 focus:outline-none focus:border-sky-400"
             >
               {filteredTeams.map((t) => (
                 <option key={t.teamId} value={t.teamId}>
@@ -288,7 +366,7 @@ export default function App() {
               value={mapName}
               onChange={(e) => handleMapChange(e.target.value)}
               aria-label="Select Map"
-              className="bg-slate-900 border border-slate-700/90 hover:border-sky-500/60 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-100 uppercase focus:outline-none focus:border-sky-400"
+              className="bg-slate-900 border border-slate-700/90 hover:border-sky-500/60 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-100 uppercase focus:outline-none focus:border-sky-400"
             >
               {dossier &&
                 Object.entries(dossier.maps)
@@ -300,34 +378,36 @@ export default function App() {
                   ))}
             </select>
 
-            <div className="flex items-center bg-slate-900 border border-slate-800 rounded-lg p-0.5">
-              <button
-                onClick={() => {
-                  setSide("defender");
-                  setSelectedAbility(null);
-                }}
-                className={`px-2.5 py-1 rounded text-xs font-semibold flex items-center gap-1 transition ${
-                  side === "defender"
-                    ? "bg-sky-500/25 text-sky-200 border border-sky-500/40"
-                    : "text-slate-400 hover:text-slate-200"
-                }`}
-              >
-                <Shield className="w-3 h-3" /> DEF
-              </button>
-              <button
-                onClick={() => {
-                  setSide("attacker");
-                  setSelectedAbility(null);
-                }}
-                className={`px-2.5 py-1 rounded text-xs font-semibold flex items-center gap-1 transition ${
-                  side === "attacker"
-                    ? "bg-rose-500/25 text-rose-200 border border-rose-500/40"
-                    : "text-slate-400 hover:text-slate-200"
-                }`}
-              >
-                <Swords className="w-3 h-3" /> ATK
-              </button>
-            </div>
+            {mode !== "matchup" && (
+              <div className="flex items-center bg-slate-900 border border-slate-800 rounded-lg p-0.5">
+                <button
+                  onClick={() => {
+                    setSide("defender");
+                    setSelectedAbility(null);
+                  }}
+                  className={`px-2 py-1 rounded text-xs font-semibold flex items-center gap-1 transition ${
+                    side === "defender"
+                      ? "bg-sky-500/25 text-sky-200 border border-sky-500/40"
+                      : "text-slate-400 hover:text-slate-200"
+                  }`}
+                >
+                  <Shield className="w-3 h-3" /> DEF
+                </button>
+                <button
+                  onClick={() => {
+                    setSide("attacker");
+                    setSelectedAbility(null);
+                  }}
+                  className={`px-2 py-1 rounded text-xs font-semibold flex items-center gap-1 transition ${
+                    side === "attacker"
+                      ? "bg-rose-500/25 text-rose-200 border border-rose-500/40"
+                      : "text-slate-400 hover:text-slate-200"
+                  }`}
+                >
+                  <Swords className="w-3 h-3" /> ATK
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </header>
@@ -335,18 +415,16 @@ export default function App() {
       {/* =====================================================================
           MAIN 3-COLUMN TACTICAL WAR ROOM
       ===================================================================== */}
-      <main className="flex-1 max-w-[1600px] w-full mx-auto px-4 py-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
-        {/* LEFT COLUMN (3 cols): Layer & Filter Controls + Verified Replay Bank */}
+      <main className="flex-1 max-w-[1640px] w-full mx-auto px-4 py-3.5 grid grid-cols-1 lg:grid-cols-12 gap-4">
+        {/* LEFT COLUMN (3 cols): Team Card, Spatial Layers, Patch Era & Clock Filters, Replays */}
         <section className="lg:col-span-3 flex flex-col gap-3">
-          {/* Team / Map Summary Card */}
           {dossier && mapSection && (
-            <div className="rounded-xl border border-slate-800/90 bg-slate-950/75 p-3.5">
+            <div className="rounded-xl border border-slate-800/90 bg-slate-950/75 p-3">
               <div className="flex items-center justify-between mb-2">
                 <div>
                   <div className="text-sm font-bold text-white">{dossier.name}</div>
                   <div className="text-[11px] font-mono text-slate-400">
-                    {mapSection.map.toUpperCase()} · {mapSection.games} maps · Patch{" "}
-                    {mapSection.patches.slice(-2).join(", ")}
+                    {mapSection.map.toUpperCase()} · {mapSection.games} maps · P{mapSection.patches.slice(-2).join(", P")}
                   </div>
                 </div>
                 <span className="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 font-mono text-[10.5px] text-sky-300">
@@ -369,33 +447,23 @@ export default function App() {
                   </div>
                 </div>
               </div>
-              {mapSection.topAgents.length > 0 && (
-                <div className="mt-2.5 flex flex-wrap gap-1">
-                  {mapSection.topAgents.slice(0, 6).map((ag) => (
-                    <span
-                      key={ag}
-                      className="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800 text-[10px] font-mono text-slate-300"
-                    >
-                      {ag}
-                    </span>
-                  ))}
-                </div>
-              )}
             </div>
           )}
 
           {/* Spatial Layer Selector */}
-          <div className="rounded-xl border border-slate-800/90 bg-slate-950/75 p-3.5 space-y-3">
+          <div className="rounded-xl border border-slate-800/90 bg-slate-950/75 p-3 space-y-2.5">
             <div className="flex items-center gap-1.5 text-[11px] font-mono font-semibold text-sky-300">
               <Layers className="w-3.5 h-3.5" /> SPATIAL INTELLIGENCE LAYER
             </div>
             <div className="grid grid-cols-2 gap-1.5">
               {(
                 [
-                  ["placeable", "Placeables", "Sentinel Wall-Ray"],
-                  ["utility", "All Utility", "Cones + Calibrated"],
-                  ["operator", "4D Operator", "Sightlines × Clock"],
-                  ["setups", "Def Setups", "Archetypes + CI"],
+                  ["placeable", "Placeables", "2.5D Wall/Arc"],
+                  ["tells", "Bayesian Tells", "0–15s Posterior"],
+                  ["operator", "4D Operator", "Full-Presence"],
+                  ["setups", "Def Setups", "5-Man Anchors"],
+                  ["utility", "All Utility", "Cones + Gate"],
+                  ["matchup", "H2H Collision", "ATK vs DEF"],
                 ] as const
               ).map(([id, title, sub]) => (
                 <button
@@ -403,9 +471,20 @@ export default function App() {
                   onClick={() => {
                     setActiveLayer(id);
                     setActiveReplayId(null);
-                    if (id === "setups") setSide("defender");
+                    if (id === "setups") {
+                      setSide("defender");
+                      setPanelTab("setups");
+                    } else if (id === "tells") {
+                      setSide("defender");
+                      setPanelTab("tells");
+                    } else if (id === "operator") {
+                      setPanelTab("operator");
+                    } else if (id === "matchup") {
+                      setMode("matchup");
+                      setPanelTab("matchup");
+                    }
                   }}
-                  className={`text-left rounded-lg border px-2.5 py-2 transition ${
+                  className={`text-left rounded-lg border px-2.5 py-1.5 transition ${
                     activeLayer === id
                       ? "bg-sky-500/15 border-sky-400/70 text-white"
                       : "bg-slate-900/60 border-slate-800 text-slate-300 hover:border-slate-700"
@@ -417,9 +496,38 @@ export default function App() {
               ))}
             </div>
 
-            {/* Round Clock Filter (4D Timing) */}
+            {/* Patch Era Recency Filter */}
             <div>
-              <div className="flex items-center gap-1.5 text-[10.5px] font-mono text-slate-400 mb-1.5">
+              <div className="flex items-center gap-1.5 text-[10.5px] font-mono text-slate-400 mb-1">
+                <History className="w-3 h-3" /> PATCH META WINDOW
+              </div>
+              <div className="grid grid-cols-2 gap-1">
+                <button
+                  onClick={() => setPatchEra("all")}
+                  className={`py-1 rounded text-[10.5px] font-mono border transition ${
+                    patchEra === "all"
+                      ? "bg-sky-500/20 border-sky-400/60 text-sky-200 font-bold"
+                      : "bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200"
+                  }`}
+                >
+                  All Patches ({mapSection?.patches.length || 0})
+                </button>
+                <button
+                  onClick={() => setPatchEra("recent")}
+                  className={`py-1 rounded text-[10.5px] font-mono border transition ${
+                    patchEra === "recent"
+                      ? "bg-emerald-500/20 border-emerald-400/60 text-emerald-200 font-bold"
+                      : "bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200"
+                  }`}
+                >
+                  Recent ({mapSection?.recentPatches?.join("/") || "Latest"})
+                </button>
+              </div>
+            </div>
+
+            {/* Round Clock Filter */}
+            <div>
+              <div className="flex items-center gap-1.5 text-[10.5px] font-mono text-slate-400 mb-1">
                 <Clock className="w-3 h-3" /> ROUND CLOCK WINDOW
               </div>
               <div className="grid grid-cols-5 gap-1">
@@ -427,7 +535,7 @@ export default function App() {
                   <button
                     key={tf}
                     onClick={() => setTimeFilter(tf)}
-                    className={`py-1 rounded text-[10.5px] font-mono border transition ${
+                    className={`py-1 rounded text-[10px] font-mono border transition ${
                       timeFilter === tf
                         ? "bg-sky-500/20 border-sky-400/60 text-sky-200 font-bold"
                         : "bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200"
@@ -439,57 +547,45 @@ export default function App() {
               </div>
             </div>
 
-            {/* Ability Filter Pills (for Placeables / All Utility) */}
+            {/* Ability Filter Pills */}
             {(activeLayer === "placeable" || activeLayer === "utility") && (
               <div>
-                <div className="flex items-center justify-between text-[10.5px] font-mono text-slate-400 mb-1.5">
+                <div className="flex items-center justify-between text-[10.5px] font-mono text-slate-400 mb-1">
                   <span>ABILITY FILTER ({displayedAbilityButtons.length})</span>
                   {selectedAbility && (
-                    <button
-                      onClick={() => setSelectedAbility(null)}
-                      className="text-sky-400 hover:underline"
-                    >
+                    <button onClick={() => setSelectedAbility(null)} className="text-sky-400 hover:underline">
                       Clear
                     </button>
                   )}
                 </div>
-                <div className="flex flex-wrap gap-1.5 max-h-[168px] overflow-y-auto pr-1">
-                  {displayedAbilityButtons.length === 0 ? (
-                    <span className="text-[11px] text-slate-500">
-                      No {activeLayer} casts on {side} side for this map.
-                    </span>
-                  ) : (
-                    displayedAbilityButtons.map((u) => (
-                      <button
-                        key={u.ability}
-                        onClick={() =>
-                          setSelectedAbility((prev) => (prev === u.ability ? null : u.ability))
-                        }
-                        className={`px-2 py-1 rounded-md text-[11px] font-mono border transition ${
-                          selectedAbility === u.ability
-                            ? "bg-cyan-500/25 border-cyan-400 text-cyan-200 font-semibold"
-                            : "bg-slate-900/80 border-slate-800 text-slate-300 hover:border-slate-600"
-                        }`}
-                      >
-                        {u.displayName}{" "}
-                        <span className="text-slate-500">({u.totalCasts})</span>
-                      </button>
-                    ))
-                  )}
+                <div className="flex flex-wrap gap-1 max-h-[120px] overflow-y-auto pr-1">
+                  {displayedAbilityButtons.map((u) => (
+                    <button
+                      key={u.ability}
+                      onClick={() => setSelectedAbility((prev) => (prev === u.ability ? null : u.ability))}
+                      className={`px-2 py-0.5 rounded-md text-[10.5px] font-mono border transition ${
+                        selectedAbility === u.ability
+                          ? "bg-cyan-500/25 border-cyan-400 text-cyan-200 font-semibold"
+                          : "bg-slate-900/80 border-slate-800 text-slate-300 hover:border-slate-600"
+                      }`}
+                    >
+                      {u.displayName} <span className="text-slate-500">({u.totalCasts})</span>
+                    </button>
+                  ))}
                 </div>
               </div>
             )}
           </div>
 
           {/* 1-Click 2D Mini-Replay Proof Bank */}
-          <div className="rounded-xl border border-slate-800/90 bg-slate-950/75 p-3.5 flex-1">
+          <div className="rounded-xl border border-slate-800/90 bg-slate-950/75 p-3 flex-1">
             <div className="flex items-center justify-between text-[11px] font-mono font-semibold text-emerald-400 mb-2">
               <span className="flex items-center gap-1.5">
                 <Activity className="w-3.5 h-3.5" /> 20s 2D PROOF REPLAYS
               </span>
               <span className="text-slate-500">{availableReplays.length} clips</span>
             </div>
-            <div className="space-y-1.5 max-h-[210px] overflow-y-auto pr-1">
+            <div className="space-y-1.5 max-h-[175px] overflow-y-auto pr-1">
               {availableReplays.length === 0 ? (
                 <div className="text-[11px] text-slate-500">No replay clips cached for this map.</div>
               ) : (
@@ -507,9 +603,7 @@ export default function App() {
                       R{rp.roundNum} vs {rp.opponent} ({rp.score})
                     </span>
                     <span className="flex items-center gap-1 shrink-0">
-                      <span className={rp.won ? "text-emerald-400" : "text-rose-400"}>
-                        {rp.won ? "W" : "L"}
-                      </span>
+                      <span className={rp.won ? "text-emerald-400" : "text-rose-400"}>{rp.won ? "W" : "L"}</span>
                       <PlayCircle className="w-3.5 h-3.5 text-sky-400" />
                     </span>
                   </button>
@@ -519,12 +613,12 @@ export default function App() {
           </div>
         </section>
 
-        {/* CENTER COLUMN (5 cols): 60fps Empirical Tactical Map Canvas + Replay Drawer */}
+        {/* CENTER COLUMN (5 cols): 60fps 2.5D Tactical Map Canvas + Replay Drawer */}
         <section className="lg:col-span-5 flex flex-col">
           {loadingTeam || !mapData || !mapSection ? (
-            <div className="w-full aspect-square max-w-[680px] mx-auto rounded-xl border border-slate-800 bg-slate-950/70 flex flex-col items-center justify-center gap-2 text-slate-400 font-mono text-xs">
+            <div className="w-full aspect-square max-w-[630px] mx-auto rounded-xl border border-slate-800 bg-slate-950/70 flex flex-col items-center justify-center gap-2 text-slate-400 font-mono text-xs">
               <Crosshair className="w-6 h-6 text-sky-400 animate-spin" />
-              Reconstructing empirical terrain & rays...
+              Reconstructing 2.5D terrain & Bayesian posteriors...
             </div>
           ) : (
             <>
@@ -533,12 +627,18 @@ export default function App() {
                 activeLayer={activeLayer}
                 side={side}
                 timeFilter={timeFilter}
+                patchEra={patchEra}
                 utilityLayers={utilityLayers}
                 selectedAbility={selectedAbility}
                 setups={mapSection.defensiveSetups}
                 selectedSetupId={selectedSetupId}
+                activeTell={activeTell}
                 weaponProfile={mapSection.weapons[side]?.[selectedWeapon] || null}
                 selectedWeapon={selectedWeapon}
+                matchupAttackerSection={attackerMapSection}
+                matchupDefenderSection={mapSection}
+                matchupAttackerName={attackerDossier?.name}
+                matchupDefenderName={dossier?.name}
                 activeReplay={activeReplay}
                 replayTime={replayTime}
                 onSelectReplay={handleOpenReplay}
@@ -565,10 +665,12 @@ export default function App() {
           )}
         </section>
 
-        {/* RIGHT COLUMN (4 cols): Coach Evidence, 4D Operator, Setups, Holdout MAE */}
-        <section className="lg:col-span-4 h-[740px]">
+        {/* RIGHT COLUMN (4 cols): Brief, Bayesian Tells, Setups, 4D Op, H2H Matchup, Physics Gate */}
+        <section className="lg:col-span-4 h-[720px]">
           {dossier && mapSection ? (
             <EvidencePanel
+              tab={panelTab}
+              onTabChange={handleTabChange}
               teamName={dossier.name}
               isSelfScout={mode === "self"}
               mapSection={mapSection}
@@ -577,13 +679,23 @@ export default function App() {
               onSelectWeapon={setSelectedWeapon}
               selectedSetupId={selectedSetupId}
               onSelectSetup={setSelectedSetupId}
+              selectedTellId={selectedTellId}
+              onSelectTell={(id) => {
+                setSelectedTellId(id);
+                setActiveLayer("tells");
+              }}
+              matchupAttackerSection={attackerMapSection}
+              matchupDefenderSection={mapSection}
+              matchupAttackerName={attackerDossier?.name}
+              matchupDefenderName={dossier.name}
               onJumpFocus={handleJumpFocus}
               onOpenReplay={handleOpenReplay}
               damageCalibration={index.damageCalibration}
+              corpus={index.corpus}
             />
           ) : (
             <div className="h-full rounded-xl border border-slate-800 bg-slate-950/70 flex items-center justify-center text-xs font-mono text-slate-500">
-              Select team & map to inspect scouting intelligence.
+              Select team & map to inspect causal scouting intelligence.
             </div>
           )}
         </section>
