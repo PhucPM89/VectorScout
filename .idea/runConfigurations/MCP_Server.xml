@@ -1,0 +1,5 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="VectorScout MCP Server (JetBrains AI / Junie)" type="NodeJSConfigurationType" path-to-js-file="mcp-server/server.mjs" working-dir="$PROJECT_DIR$">
+    <method v="2" />
+  </configuration>
+</component>

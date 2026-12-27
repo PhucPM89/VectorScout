@@ -25,8 +25,11 @@ import type {
 import type { JointBeliefResult } from "../utils/jointBayes";
 import type { AntiStratComparison } from "../utils/dijkstra";
 import { evaluateSiteMatchup } from "../utils/matchup";
+import type { CounterUtilKind, CounterUtilityItem, WargameEvaluation } from "../utils/wargame";
+import type { OptimizedUtilityRecommendation, StackelbergPlaybookResult } from "../utils/stackelberg";
+import { WargamePanel } from "./WargamePanel";
 
-export type PanelTab = "callouts" | "tells" | "route" | "setups" | "operator" | "backtest" | "matchup";
+export type PanelTab = "callouts" | "tells" | "route" | "wargame" | "setups" | "operator" | "backtest" | "matchup";
 
 interface Props {
   tab: PanelTab;
@@ -50,6 +53,18 @@ interface Props {
   routeComparison: AntiStratComparison | null;
   onResetRouteStart: () => void;
   availableSites: string[];
+  // v5 Counterfactual Wargame & Spatial Stackelberg-Nash
+  wargameTool: CounterUtilKind;
+  onSelectWargameTool: (t: CounterUtilKind) => void;
+  counterUtil: CounterUtilityItem[];
+  onRemoveCounterUtil: (id: string) => void;
+  onClearCounterUtil: () => void;
+  onAutoOptimizeUtil: () => void;
+  autoUtilRecs: OptimizedUtilityRecommendation[];
+  timingDeltaSec: number;
+  onTimingDeltaChange: (dt: number) => void;
+  wargameEval: WargameEvaluation | null;
+  stackelberg: StackelbergPlaybookResult | null;
   // Matchup
   matchupAttackerSection?: TeamMapSection | null;
   matchupDefenderSection?: TeamMapSection | null;
@@ -82,6 +97,17 @@ export const EvidencePanel: React.FC<Props> = ({
   routeComparison,
   onResetRouteStart,
   availableSites,
+  wargameTool,
+  onSelectWargameTool,
+  counterUtil,
+  onRemoveCounterUtil,
+  onClearCounterUtil,
+  onAutoOptimizeUtil,
+  autoUtilRecs,
+  timingDeltaSec,
+  onTimingDeltaChange,
+  wargameEval,
+  stackelberg,
   matchupAttackerSection,
   matchupDefenderSection,
   matchupAttackerName,
@@ -109,16 +135,17 @@ export const EvidencePanel: React.FC<Props> = ({
 
   return (
     <div className="flex flex-col h-full rounded-xl border border-slate-800/90 bg-slate-950/75 backdrop-blur-md overflow-hidden">
-      {/* 6-Tab Championship Navigation */}
-      <div className="grid grid-cols-6 border-b border-slate-800/90 bg-slate-900/60 text-[10px] font-semibold">
+      {/* 7-Tab Championship Navigation */}
+      <div className="grid grid-cols-7 border-b border-slate-800/90 bg-slate-900/60 text-[10px] font-semibold">
         {(
           [
             ["callouts", "Brief"],
-            ["tells", "Joint Bayes"],
-            ["route", "Anti-Strat"],
+            ["wargame", "Wargame"],
+            ["tells", "Bayes"],
+            ["route", "Dijkstra"],
             ["setups", "Setups"],
             ["operator", "4D Op"],
-            ["backtest", "Backtest"],
+            ["backtest", "Proof"],
           ] as const
         ).map(([id, label]) => (
           <button
@@ -126,7 +153,9 @@ export const EvidencePanel: React.FC<Props> = ({
             onClick={() => onTabChange(id)}
             className={`py-2.5 px-1 text-center transition border-b-2 truncate ${
               tab === id
-                ? "border-sky-400 text-sky-300 bg-sky-500/10"
+                ? id === "wargame"
+                  ? "border-violet-400 text-violet-300 bg-violet-500/10"
+                  : "border-sky-400 text-sky-300 bg-sky-500/10"
                 : "border-transparent text-slate-400 hover:text-slate-200"
             }`}
           >
@@ -137,6 +166,25 @@ export const EvidencePanel: React.FC<Props> = ({
 
       {/* Tab Content */}
       <div className="flex-1 overflow-y-auto p-3.5 space-y-3">
+        {tab === "wargame" && (
+          <WargamePanel
+            activeTool={wargameTool}
+            onSelectTool={onSelectWargameTool}
+            counterUtil={counterUtil}
+            onRemoveUtil={onRemoveCounterUtil}
+            onClearUtil={onClearCounterUtil}
+            onAutoOptimize={onAutoOptimizeUtil}
+            autoRecs={autoUtilRecs}
+            timingDeltaSec={timingDeltaSec}
+            onTimingDeltaChange={onTimingDeltaChange}
+            targetSite={routeTargetSite}
+            availableSites={availableSites}
+            onTargetSiteChange={onRouteTargetSiteChange}
+            wargameEval={wargameEval}
+            stackelberg={stackelberg}
+            onOpenReplay={onOpenReplay}
+          />
+        )}
         {/* ==================== 1. COACH BRIEF ==================== */}
         {tab === "callouts" && (
           <>

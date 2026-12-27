@@ -14,6 +14,7 @@ import type {
 import type { JointBeliefResult } from "../utils/jointBayes";
 import type { AntiStratComparison, ThreatField } from "../utils/dijkstra";
 import { evaluateSiteMatchup } from "../utils/matchup";
+import type { CounterUtilityItem, WargameEvaluation } from "../utils/wargame";
 
 interface Props {
   mapData: MapData;
@@ -35,6 +36,9 @@ interface Props {
   routeComparison?: AntiStratComparison | null;
   routeStartWorld?: [number, number] | null;
   onSetRouteStart?: (pt: [number, number]) => void;
+  wargameEval?: WargameEvaluation | null;
+  counterUtil?: CounterUtilityItem[];
+  onDropCounterUtil?: (pt: [number, number]) => void;
   matchupAttackerSection?: TeamMapSection | null;
   matchupDefenderSection?: TeamMapSection | null;
   matchupAttackerName?: string;
@@ -113,6 +117,9 @@ export const TacticalMapCanvas: React.FC<Props> = ({
   routeComparison,
   routeStartWorld,
   onSetRouteStart,
+  wargameEval,
+  counterUtil,
+  onDropCounterUtil,
   matchupAttackerSection,
   matchupDefenderSection,
   matchupAttackerName,
@@ -442,6 +449,179 @@ export const TacticalMapCanvas: React.FC<Props> = ({
         }
         ctx.restore();
       });
+
+      hitTargetsRef.current = targets;
+      return;
+    }
+
+    // =========================================================================
+    // MODE B2: v5 COUNTERFACTUAL 2.5D WARGAME & COUNTER-UTILITY RAYCASTER
+    // =========================================================================
+    if (activeLayer === "wargame" && wargameEval) {
+      const cfField = wargameEval.counterfactualField;
+      const g = cfField.gridSize;
+      const { minX, maxX, minY, maxY } = mapData.bounds;
+      const cw = (maxX - minX) / g;
+      const ch = (maxY - minY) / g;
+      const [p0x, p0y] = worldToCanvas(minX, minY);
+      const [p1x, p1y] = worldToCanvas(minX + cw, minY + ch);
+      const cellPx = Math.max(2, Math.abs(p1x - p0x) + 1.2);
+      const cellPy = Math.max(2, Math.abs(p1y - p0y) + 1.2);
+
+      // 1. Render Counterfactual 2.5D Threat Heatmap
+      for (let r = 0; r < g; r++) {
+        const wy = minY + (r + 0.5) * ch;
+        for (let c = 0; c < g; c++) {
+          const val = cfField.totalRisk[r * g + c];
+          if (val < 0.08) continue;
+          const wx = minX + (c + 0.5) * cw;
+          const [cx, cy] = worldToCanvas(wx, wy);
+          const alpha = Math.min(0.5, val * 0.62);
+          ctx.fillStyle =
+            val >= 0.55
+              ? `rgba(244, 63, 94, ${alpha})`
+              : val >= 0.3
+              ? `rgba(245, 158, 11, ${alpha * 0.85})`
+              : `rgba(56, 189, 248, ${alpha * 0.55})`;
+          ctx.fillRect(cx - cellPx / 2, cy - cellPy / 2, cellPx, cellPy);
+        }
+      }
+
+      // 2. Draw Occluded (CUT) 4D Operator Sightlines in dashed slate + X marker
+      for (const sl of wargameEval.occludedSightlines.slice(0, 20)) {
+        const [sx, sy] = worldToCanvas(sl.sx, sl.sy);
+        const [vx, vy] = worldToCanvas(sl.vx, sl.vy);
+        ctx.save();
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.45)";
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(vx, vy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        const mx = (sx + vx) / 2;
+        const my = (sy + vy) / 2;
+        ctx.font = "700 8.5px 'JetBrains Mono', monospace";
+        ctx.fillStyle = "#c4b5fd";
+        ctx.textAlign = "center";
+        ctx.fillText("✕ CUT", mx, my);
+        ctx.restore();
+      }
+
+      // 3. Draw Cleared Traps as dashed amber rings
+      for (const tr of wargameEval.clearedTraps) {
+        const [tx, ty] = worldToCanvas(tr.cx, tr.cy);
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(tx, ty, 12, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(251, 191, 36, 0.85)";
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([3, 3]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.font = "700 8.5px 'JetBrains Mono', monospace";
+        ctx.fillStyle = "#fde68a";
+        ctx.textAlign = "center";
+        ctx.fillText("CLEARED", tx, ty - 15);
+        ctx.restore();
+      }
+
+      // 4. Draw Placed Counter-Utility Spheres (Smoke / Clear / Recon)
+      const scaleWorldToPx = Math.abs(worldToCanvas(1000, 0)[0] - worldToCanvas(0, 0)[0]) / 1000;
+      (counterUtil || []).forEach((item, uIdx) => {
+        const [ux, uy] = worldToCanvas(item.x, item.y);
+        const radPx = Math.max(12, Math.min(72, item.radiusWorld * scaleWorldToPx));
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(ux, uy, radPx, 0, Math.PI * 2);
+        if (item.kind === "smoke") {
+          ctx.fillStyle = "rgba(139, 92, 246, 0.28)";
+          ctx.strokeStyle = "#a78bfa";
+        } else if (item.kind === "clear") {
+          ctx.fillStyle = "rgba(245, 158, 11, 0.24)";
+          ctx.strokeStyle = "#fbbf24";
+        } else {
+          ctx.fillStyle = "rgba(16, 185, 129, 0.14)";
+          ctx.strokeStyle = "#34d399";
+          ctx.setLineDash([5, 4]);
+        }
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.font = "700 9px 'JetBrains Mono', monospace";
+        const tag = `${item.kind.toUpperCase()} @ ${item.callout}`;
+        const tw = ctx.measureText(tag).width + 8;
+        const bx = Math.max(6, Math.min(634 - tw, ux - tw / 2));
+        const by = Math.max(20, Math.min(624, uy + ((uIdx % 3) - 1) * 16));
+        ctx.fillStyle = "rgba(7, 11, 20, 0.9)";
+        ctx.fillRect(bx, by - 7, tw, 14);
+        ctx.fillStyle = item.kind === "smoke" ? "#ddd6fe" : item.kind === "clear" ? "#fde68a" : "#6ee7b7";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(tag, bx + tw / 2, by);
+        ctx.restore();
+      });
+
+      // 5. Draw Baseline Optimal Route (dashed amber) vs Counterfactual Optimal Route (glowing emerald)
+      const drawPath = (pts: Array<[number, number]>, color: string, width: number, dashed: boolean) => {
+        if (pts.length < 2) return;
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        if (dashed) ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        pts.forEach(([wx, wy], i) => {
+          const [cx, cy] = worldToCanvas(wx, wy);
+          if (i === 0) ctx.moveTo(cx, cy);
+          else ctx.lineTo(cx, cy);
+        });
+        ctx.stroke();
+        ctx.restore();
+      };
+      drawPath(wargameEval.baselineRoute.directRoute.pathWorld, "rgba(251, 113, 133, 0.55)", 2.2, true);
+      drawPath(wargameEval.counterfactualRoute.optimalRoute.pathWorld, "rgba(16, 185, 129, 0.95)", 4.0, false);
+
+      // 6. Replay Stress-Test Intercept Pins (CAUGHT = rose, SAVED = emerald shield)
+      for (const o of wargameEval.replayOutcomes) {
+        if (!o.contactPoint) continue;
+        const [ix, iy] = worldToCanvas(o.contactPoint[0], o.contactPoint[1]);
+        const isSaved = o.status === "SAVED_BY_UTIL";
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(ix, iy, 7.5, 0, Math.PI * 2);
+        ctx.fillStyle = isSaved ? "#10b981" : "#f43f5e";
+        ctx.fill();
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.font = "800 9px 'JetBrains Mono', monospace";
+        ctx.fillStyle = "#ffffff";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(isSaved ? "✓" : "!", ix, iy);
+        ctx.restore();
+
+        targets.push({
+          x: ix,
+          y: iy,
+          r: 13,
+          tip: {
+            x: ix,
+            y: iy,
+            title: `${isSaved ? "SAVED BY SMOKE" : "CAUGHT"} · R${o.roundNum} vs ${o.opponent}`,
+            lines: [
+              `${o.defenderName || "Defender"} @ ${o.contactCallout || "Choke"} (t=${o.contactTimeSec}s)`,
+              "Click to inspect 20s 2D Proof Replay →",
+            ],
+            replayId: o.replayId,
+          },
+        });
+      }
 
       hitTargetsRef.current = targets;
       return;
@@ -1136,6 +1316,8 @@ export const TacticalMapCanvas: React.FC<Props> = ({
     threatField,
     routeComparison,
     routeStartWorld,
+    wargameEval,
+    counterUtil,
     matchupAttackerSection,
     matchupDefenderSection,
     matchupAttackerName,
@@ -1162,6 +1344,13 @@ export const TacticalMapCanvas: React.FC<Props> = ({
   const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
     if (hoverTip?.replayId) {
       onSelectReplay(hoverTip.replayId);
+      return;
+    }
+    if (activeLayer === "wargame" && onDropCounterUtil && !activeReplay) {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const mx = ((e.clientX - rect.left) * 640) / rect.width;
+      const my = ((e.clientY - rect.top) * 640) / rect.height;
+      onDropCounterUtil(canvasToWorld(mx, my));
       return;
     }
     if (activeLayer === "route" && onSetRouteStart && !activeReplay) {
@@ -1233,7 +1422,20 @@ export const TacticalMapCanvas: React.FC<Props> = ({
       {/* Dedicated Legend Strip Below Canvas */}
       {!activeReplay && (
         <div className="mt-2 flex flex-wrap items-center justify-center gap-3 bg-slate-950/85 border border-slate-800/80 rounded-lg px-3 py-1.5 text-[10.5px] font-mono text-slate-300">
-          {activeLayer === "route" ? (
+          {activeLayer === "wargame" ? (
+            <>
+              <span className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-violet-400" /> Smoke (Cuts 4D Op LOS)
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-amber-400" /> Shock Clear (Neutralizes Trap)
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" /> Counterfactual Optimal Path
+              </span>
+              <span className="text-violet-300">Click map to drop active counter-utility</span>
+            </>
+          ) : activeLayer === "route" ? (
             <>
               <span className="flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" /> Optimal 2.5D Dijkstra Route

@@ -1,0 +1,13 @@
+version: "1.0"
+linter: jetbrains/qodana-js:2025.2
+projectJDK: "22"
+profile:
+  name: qodana.starter
+include:
+  - name: CheckDependencyLicenses
+exclude:
+  - name: All
+    paths:
+      - web/public/data
+      - web/dist
+      - benchmarks

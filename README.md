@@ -1,14 +1,21 @@
-# VectorScout v3 — VALORANT Causal Scouting Engine & 2.5D Dijkstra Anti-Strat War Room
+# VectorScout v5 — VALORANT Counterfactual 2.5D Wargame, Spatial Stackelberg-Nash & Causal Scouting Engine
 
-**VectorScout** is an out-of-sample validated tactical scouting war room built for the **Cloud9 x JetBrains: Sky's The Limit Hackathon 2026** (Category 1: VALORANT / Game Changers). Powered by **817 official GRID VALORANT series (`1,983` maps · `40,595` rounds · `1.4M` 3D ability casts)** and mathematically aligned to **all 13 official Riot tactical minimaps & pro callouts (`93.8%–99.7%` verified pixel alignment)**, VectorScout moves beyond static heatmaps into **live causal inference and automated anti-strat pathfinding**.
+**VectorScout** is an out-of-sample validated tactical wargame & scouting engine built for the **Cloud9 x JetBrains: Sky's The Limit Hackathon 2026** (Category 1: VALORANT / Game Changers). Powered by **817 official GRID VALORANT series (`1,983` maps · `40,595` rounds · `1.4M` 3D ability casts)** and mathematically aligned to **all 13 official Riot tactical minimaps & pro callouts (`93.8%–99.7%` verified pixel alignment)**, VectorScout moves beyond static heatmaps into **interactive 2.5D Counter-Utility LOS occlusion, OMWU Stackelberg-Nash minimax playbooks, live Joint Bayesian inference, and a runnable JetBrains MCP Server**.
 
 > **Live Hosted Demo:** [https://phucpm89.github.io/VectorScout/](https://phucpm89.github.io/VectorScout/)  
-> **AI Workflow Story ($1,000 Bonus):** See [`AI_SHOWCASE.md`](./AI_SHOWCASE.md) for our 4-cycle First-Principles & Shift-Left engineering log with JetBrains IDE, JetBrains Air, and Junie.  
-> **Out-of-Sample Benchmark Artifact:** See [`benchmarks/walkforward_report.json`](./benchmarks/walkforward_report.json).
+> **30-Second Judge Fast-Path:** See [`JUDGE.md`](./JUDGE.md)  
+> **AI Workflow Story ($1,000 Bonus):** See [`AI_SHOWCASE.md`](./AI_SHOWCASE.md) · **JetBrains MCP Server:** [`mcp-server/server.mjs`](./mcp-server/server.mjs)  
+> **Out-of-Sample Benchmark Artifact:** See [`benchmarks/walkforward_report.json`](./benchmarks/walkforward_report.json)
 
 ---
 
-## Key Capabilities Built for Cloud9 Coaches & IGLs (v3)
+## Key Capabilities Built for Cloud9 Coaches & IGLs (v5)
+
+0. **2.5D Counterfactual Wargame + Spatial Stackelberg-Nash Minimax Solver (NEW in v5):**
+   - **Interactive Counter-Utility Raycaster:** Click anywhere on the Riot minimap to drop **Smokes** (physically severing 4D Operator sightlines via 2.5D LOS occlusion), **Shock Clears** (neutralizing Sentinel traps), or **Recon**, or hit **⚡ Auto-Optimize 3-Util** to run the submodular greedy kit optimizer.
+   - **Real Archived Pro-Round Stress-Test + `Δt` Timing Perturbation (`-2s..+3s`):** Replays your execute path second-by-second against real GRID 20s defender trajectories using `wallHex` 2.5D LOS raycasts with Wilson 95% survival bounds.
+   - **Unexploitable OMWU Minimax Playbook (`duality gap < 0.5%`):** Solves the exact zero-sum game across the opponent's real discovered defensive setups to guarantee a higher worst-case EV floor than naive single-site anti-stratting.
+   - **JetBrains MCP Server (`mcp-server/server.mjs`) + Qodana + CI Guard:** Exposes 4 JSON-RPC 2.0 scouting/Bayes tools directly to JetBrains AI Assistant & Junie, verified by 20+ automated tests (`Pytest + Vitest + MCP`) and a Zero-GRID-Leak GitHub Actions CI guard.
 
 1. **Official Riot Tactical Minimaps & Pro Callouts (`93.8%–99.7%` Verified Sub-Meter Alignment):**
    - Renders all 13 competitive maps (including `corrode` & `summit`) using Riot's verified UV coordinate transforms with real tournament callouts (*A Rubble, A Tree, B Pillars, C Waterfall, Garage, Catwalk, Market, Boat House*).

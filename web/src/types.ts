@@ -456,7 +456,7 @@ export interface TeamDossier {
   maps: Record<string, TeamMapSection>;
 }
 
-export type ActiveLayer = "placeable" | "utility" | "operator" | "setups" | "tells" | "route" | "matchup";
+export type ActiveLayer = "placeable" | "utility" | "operator" | "setups" | "tells" | "route" | "wargame" | "matchup";
 export type TimeFilter = "all" | "pre" | "0-20s" | "20-40s" | "40s+";
 export type PatchEra = "all" | "recent";
 export type SignalEvidenceState = "neutral" | "spotted" | "absent";

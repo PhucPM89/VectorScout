@@ -32,7 +32,18 @@ import { ReplayDrawer } from "./components/ReplayDrawer";
 import { EvidencePanel, type PanelTab } from "./components/EvidencePanel";
 import { WorkflowModal } from "./components/WorkflowModal";
 import { evaluateJointBelief } from "./utils/jointBayes";
-import { buildThreatField, computeAntiStratRoutes } from "./utils/dijkstra";
+import { buildThreatField, closestCallout, computeAntiStratRoutes } from "./utils/dijkstra";
+import {
+  COUNTER_UTIL_RADIUS,
+  evaluateCounterfactualWargame,
+  type CounterUtilKind,
+  type CounterUtilityItem,
+} from "./utils/wargame";
+import {
+  optimizeCounterUtilityKit,
+  solveSpatialStackelbergPlaybook,
+  type OptimizedUtilityRecommendation,
+} from "./utils/stackelberg";
 
 interface PresetScenario {
   id: string;
@@ -46,13 +57,26 @@ interface PresetScenario {
   layer: ActiveLayer;
   tab: PanelTab;
   signals?: Record<string, SignalEvidenceState>;
+  autoOptimizeUtil?: boolean;
 }
 
 const PRESET_SCENARIOS: PresetScenario[] = [
   {
+    id: "g2-wargame-nash",
+    label: "⚡ Wargame + Stackelberg",
+    hint: "Auto-optimize 3 counter-utilities, cut 4D Op LOS & solve OMWU Minimax playbook",
+    mode: "opponent",
+    teamId: "96",
+    mapName: "lotus",
+    side: "defender",
+    layer: "wargame",
+    tab: "wargame",
+    autoOptimizeUtil: true,
+  },
+  {
     id: "g2-dijkstra",
     label: "G2 Lotus Anti-Strat",
-    hint: "2.5D Dijkstra bypasses C Main traps (-47% risk)",
+    hint: "2.5D Dijkstra bypasses C Main traps (-50% risk)",
     mode: "opponent",
     teamId: "96",
     mapName: "lotus",
@@ -143,6 +167,13 @@ export default function App() {
   const [replaySpeed, setReplaySpeed] = useState<number>(1);
   const [workflowOpen, setWorkflowOpen] = useState<boolean>(false);
   const [activeScenarioId, setActiveScenarioId] = useState<string | null>(null);
+
+  // v5 Counterfactual 2.5D Wargame & Spatial Stackelberg state
+  const [wargameTool, setWargameTool] = useState<CounterUtilKind>("smoke");
+  const [counterUtil, setCounterUtil] = useState<CounterUtilityItem[]>([]);
+  const [autoUtilRecs, setAutoUtilRecs] = useState<OptimizedUtilityRecommendation[]>([]);
+  const [timingDeltaSec, setTimingDeltaSec] = useState<number>(0);
+  const [pendingAutoOpt, setPendingAutoOpt] = useState<boolean>(false);
 
   useEffect(() => {
     fetch("./data/index.json")
@@ -266,6 +297,71 @@ export default function App() {
     return computeAntiStratRoutes(mapData, mapSection, threatField, start, routeTargetSite);
   }, [mapData, mapSection, threatField, activeLayer, routeStartWorld, routeTargetSite]);
 
+  // v5 Counterfactual 2.5D Wargame evaluation (Smoke LOS occlusion + Trap Clear + Real Replay Stress-Test)
+  const wargameEval = useMemo(() => {
+    if (!mapData || !mapSection || (activeLayer !== "wargame" && panelTab !== "wargame")) return null;
+    const start: [number, number] = routeStartWorld || [
+      mapData.landmarks.attackerSpawn.x,
+      mapData.landmarks.attackerSpawn.y,
+    ];
+    return evaluateCounterfactualWargame(
+      mapData,
+      mapSection,
+      timeFilter,
+      start,
+      routeTargetSite,
+      counterUtil,
+      timingDeltaSec,
+      jointBelief.sitePosteriors
+    );
+  }, [mapData, mapSection, activeLayer, panelTab, timeFilter, routeStartWorld, routeTargetSite, counterUtil, timingDeltaSec, jointBelief]);
+
+  // v5 OMWU Spatial Stackelberg-Nash Minimax Playbook
+  const stackelberg = useMemo(() => {
+    if (!mapData || !mapSection || (activeLayer !== "wargame" && panelTab !== "wargame")) return null;
+    const start: [number, number] = routeStartWorld || [
+      mapData.landmarks.attackerSpawn.x,
+      mapData.landmarks.attackerSpawn.y,
+    ];
+    return solveSpatialStackelbergPlaybook(mapData, mapSection, timeFilter, start, counterUtil);
+  }, [mapData, mapSection, activeLayer, panelTab, timeFilter, routeStartWorld, counterUtil]);
+
+  const handleAutoOptimizeUtil = () => {
+    if (!mapData || !mapSection) return;
+    const start: [number, number] = routeStartWorld || [
+      mapData.landmarks.attackerSpawn.x,
+      mapData.landmarks.attackerSpawn.y,
+    ];
+    const recs = optimizeCounterUtilityKit(mapData, mapSection, timeFilter, start, routeTargetSite, 3);
+    setAutoUtilRecs(recs);
+    setCounterUtil(recs.map((r) => r.item));
+  };
+
+  useEffect(() => {
+    if (pendingAutoOpt && mapData && mapSection) {
+      const start: [number, number] = [mapData.landmarks.attackerSpawn.x, mapData.landmarks.attackerSpawn.y];
+      const recs = optimizeCounterUtilityKit(mapData, mapSection, timeFilter, start, "auto", 3);
+      setAutoUtilRecs(recs);
+      setCounterUtil(recs.map((r) => r.item));
+      setPendingAutoOpt(false);
+    }
+  }, [pendingAutoOpt, mapData, mapSection, timeFilter]);
+
+  const handleDropCounterUtil = (pt: [number, number]) => {
+    if (!mapData) return;
+    const callout = closestCallout(mapData, pt[0], pt[1]);
+    const item: CounterUtilityItem = {
+      id: `user-${wargameTool}-${Date.now()}`,
+      kind: wargameTool,
+      x: pt[0],
+      y: pt[1],
+      radiusWorld: COUNTER_UTIL_RADIUS[wargameTool],
+      callout,
+    };
+    setCounterUtil((prev) => [...prev.slice(-5), item]);
+    setAutoUtilRecs([]);
+  };
+
   const filteredTeams = useMemo(() => {
     if (!index) return [];
     if (mode === "self") return index.teams.filter((t) => t.isCloud9);
@@ -317,6 +413,9 @@ export default function App() {
     } else if (t === "route") {
       setActiveLayer("route");
       setSide("defender");
+    } else if (t === "wargame") {
+      setActiveLayer("wargame");
+      setSide("defender");
     } else if (t === "setups") {
       setActiveLayer("setups");
       setSide("defender");
@@ -354,6 +453,9 @@ export default function App() {
     setSignalEvidence({});
     setRouteStartWorld(null);
     setRouteTargetSite("auto");
+    setCounterUtil([]);
+    setAutoUtilRecs([]);
+    setTimingDeltaSec(0);
   };
 
   const handleApplyScenario = (sc: PresetScenario) => {
@@ -371,6 +473,10 @@ export default function App() {
     setSignalEvidence(sc.signals || {});
     setRouteStartWorld(null);
     setRouteTargetSite("auto");
+    setCounterUtil([]);
+    setAutoUtilRecs([]);
+    setTimingDeltaSec(0);
+    if (sc.autoOptimizeUtil) setPendingAutoOpt(true);
   };
 
   const handleSwapMatchupSides = () => {
@@ -451,7 +557,7 @@ export default function App() {
                   Vector<span className="text-sky-400">Scout</span>
                 </h1>
                 <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">
-                  v4 CAUSAL + DIJKSTRA
+                  v5 WARGAME + STACKELBERG
                 </span>
                 {index.walkforward && (
                   <button
@@ -693,12 +799,12 @@ export default function App() {
             <div className="grid grid-cols-2 gap-1.5">
               {(
                 [
+                  ["wargame", "Wargame", "2.5D Util + Nash"],
                   ["placeable", "Placeables", "2.5D Wall/Arc"],
                   ["tells", "Joint Bayes", "Multi-Signal 0–15s"],
                   ["route", "Anti-Strat", "2.5D Dijkstra Path"],
                   ["operator", "4D Operator", "Full-Presence"],
                   ["setups", "Def Setups", "5-Man Anchors"],
-                  ["utility", "All Utility", "Cones + Gate"],
                 ] as const
               ).map(([id, title, sub]) => (
                 <button
@@ -715,6 +821,9 @@ export default function App() {
                     } else if (id === "route") {
                       setSide("defender");
                       setPanelTab("route");
+                    } else if (id === "wargame") {
+                      setSide("defender");
+                      setPanelTab("wargame");
                     } else if (id === "operator") {
                       setPanelTab("operator");
                     }
@@ -862,6 +971,9 @@ export default function App() {
                 routeComparison={routeComparison}
                 routeStartWorld={routeStartWorld}
                 onSetRouteStart={setRouteStartWorld}
+                wargameEval={wargameEval}
+                counterUtil={counterUtil}
+                onDropCounterUtil={handleDropCounterUtil}
                 matchupAttackerSection={attackerMapSection}
                 matchupDefenderSection={mapSection}
                 matchupAttackerName={attackerDossier?.name}
@@ -918,6 +1030,23 @@ export default function App() {
               routeComparison={routeComparison}
               onResetRouteStart={() => setRouteStartWorld(null)}
               availableSites={availableSites}
+              wargameTool={wargameTool}
+              onSelectWargameTool={setWargameTool}
+              counterUtil={counterUtil}
+              onRemoveCounterUtil={(id) => {
+                setCounterUtil((prev) => prev.filter((u) => u.id !== id));
+                setAutoUtilRecs([]);
+              }}
+              onClearCounterUtil={() => {
+                setCounterUtil([]);
+                setAutoUtilRecs([]);
+              }}
+              onAutoOptimizeUtil={handleAutoOptimizeUtil}
+              autoUtilRecs={autoUtilRecs}
+              timingDeltaSec={timingDeltaSec}
+              onTimingDeltaChange={setTimingDeltaSec}
+              wargameEval={wargameEval}
+              stackelberg={stackelberg}
               matchupAttackerSection={attackerMapSection}
               matchupDefenderSection={mapSection}
               matchupAttackerName={attackerDossier?.name}

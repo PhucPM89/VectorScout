@@ -54,13 +54,13 @@ export const WorkflowModal: React.FC<Props> = ({ open, onClose, corpus, walkforw
               </div>
               <ul className="space-y-1.5 text-slate-300 leading-snug">
                 <li>
-                  • <code className="text-sky-300">.junie/guidelines.md</code> enforces physical honesty (no fabricated smoke landing coordinates; strict string-ID stream joins).
+                  • Real <code className="text-sky-300">mcp-server/server.mjs</code> (<strong>JetBrains MCP Server</strong>) exposes 4 live scouting &amp; Joint Bayes tools directly to JetBrains AI Assistant &amp; Junie.
                 </li>
                 <li>
-                  • Shared <code className="text-sky-300">.idea/runConfigurations/</code> wire 1-click ETL pipeline, pytest physics tests, and Vite dev server.
+                  • Shared <code className="text-sky-300">.idea/runConfigurations/</code>, <code className="text-sky-300">.junie/guidelines.md</code>, <code className="text-sky-300">qodana.yaml</code> &amp; GitHub CI enforce Pytest + Vitest + MCP + Zero-GRID-Leak guards.
                 </li>
                 <li>
-                  • Fast <code className="text-sky-300">--cache-file</code> pass-1 architecture enables &lt;40s hyperparameter sweeps across all {corpus.seriesCount} GRID series.
+                  • Fast <code className="text-sky-300">--cache-file</code> pass-1 architecture enables &lt;40s sweeps across all {corpus.seriesCount} GRID series + OMWU Minimax Stackelberg equilibrium (&lt;0.5% duality gap).
                 </li>
               </ul>
             </div>
