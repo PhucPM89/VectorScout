@@ -307,10 +307,10 @@ export const Hologram3DCanvas: React.FC<Props> = ({
           for (let c = 0; c < g; c += stride) {
             const idx = r * g + c;
             const risk = threatField.totalRisk[idx];
-            if (!threatField.walkable[idx] || risk < 0.28) continue;
+            if (!threatField.walkable[idx] || risk < 0.14) continue;
             const wx = minX + ((c + 0.5) / g) * (maxX - minX);
             const [nx, ny] = geo.worldToNorm(wx, wy);
-            const h = Math.min(0.32, risk * 0.28);
+            const h = Math.min(0.36, 0.06 + risk * 0.34);
             const [bx, by] = project(nx, ny, 0.01);
             const [tx, ty] = project(nx, ny, h);
             const alpha = Math.min(0.85, 0.25 + risk * 0.55);
