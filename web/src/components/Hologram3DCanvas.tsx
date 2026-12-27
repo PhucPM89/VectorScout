@@ -223,25 +223,56 @@ export const Hologram3DCanvas: React.FC<Props> = ({
       ctx.stroke();
       ctx.restore();
 
-      // 2. Extruded 3D Translucent Wall Pillars
-      const wallH = Math.min(0.18, Math.max(0.08, (mapData.elevationSpanMeters || 5.5) * 0.02));
+      // 2. Solid Extruded 3D Architectural Wall Blocks (Top Cap + Shaded Front/Side Faces!)
+      const wallH = Math.min(0.22, Math.max(0.11, (mapData.elevationSpanMeters || 5.5) * 0.025));
+      const cellHalf = 0.024;
       const sortedWalls = geo.wallPts
         .map(([nx, ny]) => {
-          const b = project(nx, ny, 0);
-          const t = project(nx, ny, wallH);
-          return { bx: b[0], by: b[1], tx: t[0], ty: t[1], depth: b[2] };
+          const b0 = project(nx - cellHalf, ny - cellHalf, 0);
+          const b1 = project(nx + cellHalf, ny - cellHalf, 0);
+          const b2 = project(nx + cellHalf, ny + cellHalf, 0);
+          const b3 = project(nx - cellHalf, ny + cellHalf, 0);
+          const t0 = project(nx - cellHalf, ny - cellHalf, wallH);
+          const t1 = project(nx + cellHalf, ny - cellHalf, wallH);
+          const t2 = project(nx + cellHalf, ny + cellHalf, wallH);
+          const t3 = project(nx - cellHalf, ny + cellHalf, wallH);
+          return { b0, b1, b2, b3, t0, t1, t2, t3, depth: (b0[2] + b2[2]) * 0.5 };
         })
         .sort((a, b) => a.depth - b.depth);
 
       for (const w of sortedWalls) {
-        ctx.strokeStyle = "rgba(56, 189, 248, 0.2)";
-        ctx.lineWidth = 3.5;
+        // Side face 1 (darker architectural slate)
+        ctx.fillStyle = "rgba(18, 28, 44, 0.72)";
         ctx.beginPath();
-        ctx.moveTo(w.bx, w.by);
-        ctx.lineTo(w.tx, w.ty);
+        ctx.moveTo(w.b0[0], w.b0[1]);
+        ctx.lineTo(w.b1[0], w.b1[1]);
+        ctx.lineTo(w.t1[0], w.t1[1]);
+        ctx.lineTo(w.t0[0], w.t0[1]);
+        ctx.closePath();
+        ctx.fill();
+
+        // Side face 2 (mid bevel shade)
+        ctx.fillStyle = "rgba(28, 44, 68, 0.76)";
+        ctx.beginPath();
+        ctx.moveTo(w.b1[0], w.b1[1]);
+        ctx.lineTo(w.b2[0], w.b2[1]);
+        ctx.lineTo(w.t2[0], w.t2[1]);
+        ctx.lineTo(w.t1[0], w.t1[1]);
+        ctx.closePath();
+        ctx.fill();
+
+        // Lit top architectural cap + subtle tactical cyan rim
+        ctx.fillStyle = "rgba(56, 189, 248, 0.24)";
+        ctx.strokeStyle = "rgba(125, 211, 252, 0.42)";
+        ctx.lineWidth = 0.7;
+        ctx.beginPath();
+        ctx.moveTo(w.t0[0], w.t0[1]);
+        ctx.lineTo(w.t1[0], w.t1[1]);
+        ctx.lineTo(w.t2[0], w.t2[1]);
+        ctx.lineTo(w.t3[0], w.t3[1]);
+        ctx.closePath();
+        ctx.fill();
         ctx.stroke();
-        ctx.fillStyle = "rgba(125, 211, 252, 0.45)";
-        ctx.fillRect(w.tx - 2, w.ty - 1.4, 4, 2.8);
       }
 
       // 3. Floating 3D Site Beacons
