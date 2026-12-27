@@ -22,6 +22,7 @@ import { runAdversarial5v5MonteCarlo } from "../monteCarlo5v5";
 import { runCoEvolutionArmsRace } from "../coevolution";
 import { forkRealProRound } from "../timelineFork";
 import { compileTacticalCommand } from "../tacticalCompiler";
+import { computeProPov3DScene } from "../povRaycast3d";
 import type { VectorScoutIndex } from "../../types";
 
 const DATA_ROOT = path.resolve(__dirname, "../../../public/data");
@@ -315,5 +316,25 @@ describe("VectorScout v5 Mathematical & Real-GRID Contract Suite", () => {
     const forkAct = forkPlan.actions.find((a) => a.type === "FORK_FIRST_REPLAY");
     expect(forkAct?.forkSec).toBe(5);
     expect(forkAct?.forkKind).toBe("site_pivot_call");
+  });
+
+  it("VectorScout v18 First-Person Pro-POV 3D Raycaster traverses real Lotus wallHex & projects Op lasers + 3D Smokes", () => {
+    const atk = lotusMap.landmarks.attackerSpawn;
+    const cSite = lotusMap.landmarks.sites["C"];
+    const ang = Math.atan2(cSite.y - atk.y, cSite.x - atk.x);
+    const midX = (atk.x + cSite.x) * 0.5;
+    const midY = (atk.y + cSite.y) * 0.5;
+    const pov = computeProPov3DScene(
+      lotusMap,
+      g2Lotus,
+      midX,
+      midY,
+      ang,
+      [{ id: "s1", kind: "smoke", x: cSite.x, y: cSite.y, radiusWorld: 420, callout: "C Site" }],
+      80
+    );
+    expect(pov.columns.length).toBe(80);
+    expect(pov.smokeSpheres.length).toBe(1);
+    expect(pov.columns[40].perpDist).toBeGreaterThan(40);
   });
 });

@@ -3,6 +3,7 @@ import { Rotate3d, Pause, Play } from "lucide-react";
 import type { MapData, MiniReplay, TeamMapSection } from "../types";
 import type { AntiStratComparison, ThreatField } from "../utils/dijkstra";
 import type { CounterUtilityItem, WargameEvaluation } from "../utils/wargame";
+import { computeProPov3DScene } from "../utils/povRaycast3d";
 
 interface Props {
   mapData: MapData;
@@ -91,6 +92,7 @@ export const Hologram3DCanvas: React.FC<Props> = ({
   const [pitch, setPitch] = useState<number>(0.84);
   const [autoOrbit, setAutoOrbit] = useState<boolean>(true);
   const [followCam, setFollowCam] = useState<boolean>(false);
+  const [proPovMode, setProPovMode] = useState<boolean>(false);
   const dragRef = useRef<{ active: boolean; x: number; y: number }>({ active: false, x: 0, y: 0 });
   const yawRef = useRef<number>(yaw);
   const pitchRef = useRef<number>(pitch);
@@ -161,6 +163,145 @@ export const Hologram3DCanvas: React.FC<Props> = ({
       const H = 640;
       ctx.fillStyle = "#040813";
       ctx.fillRect(0, 0, W, H);
+
+      // VectorScout v18: FIRST-PERSON PRO-POV INSIDE OFFICIAL RIOT MAP CORRIDORS!
+      if (proPovMode) {
+        const activePath =
+          customWaypoints.length >= 2
+            ? customWaypoints
+            : wargameEval?.counterfactualRoute.directRoute.pathWorld ||
+              routeComparison?.optimalRoute.pathWorld ||
+              [];
+        const sites = Object.values(mapData.landmarks.sites);
+        const atkSpawn = mapData.landmarks.attackerSpawn;
+        const targetPt = sites[0] || { x: 0, y: 0 };
+
+        let camX = (atkSpawn.x + targetPt.x) * 0.5;
+        let camY = (atkSpawn.y + targetPt.y) * 0.5;
+        let baseAng = Math.atan2(targetPt.y - atkSpawn.y, targetPt.x - atkSpawn.x);
+
+        if (activePath.length >= 2) {
+          const idx = Math.min(activePath.length - 2, Math.floor(((phase * 0.35) % 1) * (activePath.length - 1)));
+          const nxt = activePath[Math.min(activePath.length - 1, idx + 1)];
+          camX = activePath[idx][0];
+          camY = activePath[idx][1];
+          baseAng = Math.atan2(nxt[1] - camY, nxt[0] - camX);
+        }
+
+        const camAngle = baseAng + (autoOrbit ? Math.sin(phase * 0.45) * 0.35 : yawRef.current);
+        const pov = computeProPov3DScene(mapData, mapSection, camX, camY, camAngle, counterUtil, 160, 1.28);
+        const horizon = H * 0.5;
+
+        // Tactical sky & floor gradients
+        const ceilG = ctx.createLinearGradient(0, 0, 0, horizon);
+        ceilG.addColorStop(0, "#05070D");
+        ceilG.addColorStop(1, "#0C1220");
+        ctx.fillStyle = ceilG;
+        ctx.fillRect(0, 0, W, horizon);
+
+        const floorG = ctx.createLinearGradient(0, horizon, 0, H);
+        floorG.addColorStop(0, "#0A0F1A");
+        floorG.addColorStop(1, "#161D2C");
+        ctx.fillStyle = floorG;
+        ctx.fillRect(0, horizon, W, H - horizon);
+
+        // Render 160 real Riot wallHex 3D corridor columns!
+        const colW = W / pov.columns.length;
+        for (let i = 0; i < pov.columns.length; i++) {
+          const c = pov.columns[i];
+          const wallH = Math.min(H * 0.92, (H * 430) / c.perpDist);
+          const top = horizon - wallH * 0.5;
+          const fog = Math.max(0.14, 1 - c.perpDist / 3800);
+          const seam = Math.abs(((c.hitX + c.hitY) % 260) - 130) < 18 ? 0.72 : 1.0;
+          const r = Math.round(34 * fog * c.sideShade * seam);
+          const g = Math.round(46 * fog * c.sideShade * seam);
+          const b = Math.round(68 * fog * c.sideShade * seam);
+          ctx.fillStyle = `rgb(${r},${g},${b})`;
+          ctx.fillRect(i * colW, top, colW + 0.8, wallH);
+
+          // Crisp architectural cyan top/bottom trim
+          ctx.fillStyle = `rgba(56, 189, 248, ${0.42 * fog})`;
+          ctx.fillRect(i * colW, top, colW + 0.8, 1.8);
+          ctx.fillRect(i * colW, top + wallH - 1.8, colW + 0.8, 1.8);
+        }
+
+        // Render Enemy 4D Operator Lasers in 1st-person perspective!
+        for (const sl of pov.opLasers) {
+          const x0 = sl.screenX0 * W;
+          const x1 = sl.screenX1 * W;
+          const y0 = horizon + Math.min(90, 26000 / sl.dist0) * 0.12;
+          const y1 = horizon + Math.min(90, 26000 / sl.dist1) * 0.12;
+          ctx.save();
+          ctx.strokeStyle = sl.occludedBySmoke ? "rgba(16, 185, 129, 0.75)" : "#FF4655";
+          ctx.lineWidth = sl.occludedBySmoke ? 2 : 3.2;
+          if (sl.occludedBySmoke) ctx.setLineDash([6, 5]);
+          ctx.shadowBlur = sl.occludedBySmoke ? 0 : 12;
+          ctx.shadowColor = "#FF4655";
+          ctx.beginPath();
+          ctx.moveTo(x0, y0);
+          ctx.lineTo(x1, y1);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Render 3D Volumetric Purple Counter-Smoke Spheres blocking sightlines!
+        for (const sm of pov.smokeSpheres.sort((a, b) => b.perpDist - a.perpDist)) {
+          const sx = sm.screenX * W;
+          const rad = Math.min(220, (sm.radiusWorld * 290) / sm.perpDist);
+          const grad = ctx.createRadialGradient(sx, horizon, rad * 0.12, sx, horizon, rad);
+          grad.addColorStop(0, "rgba(139, 92, 246, 0.86)");
+          grad.addColorStop(0.7, "rgba(109, 40, 217, 0.58)");
+          grad.addColorStop(1, "rgba(76, 29, 149, 0)");
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(sx, horizon, rad, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.font = "800 10px 'JetBrains Mono', monospace";
+          ctx.fillStyle = "#EDE9FE";
+          ctx.textAlign = "center";
+          ctx.fillText(`SMOKE · ${sm.callout}`, sx, horizon - rad * 0.55);
+        }
+
+        // Render Sentinel Placeable Traps
+        for (const tr of pov.traps) {
+          const sx = tr.screenX * W;
+          const sy = horizon + Math.min(180, (H * 200) / tr.perpDist);
+          ctx.fillStyle = "#FACC15";
+          ctx.beginPath();
+          ctx.arc(sx, sy, 5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.font = "700 9px 'JetBrains Mono', monospace";
+          ctx.fillStyle = "#FDE68A";
+          ctx.textAlign = "center";
+          ctx.fillText(tr.name.toUpperCase(), sx, sy - 10);
+        }
+
+        // VALORANT Tactical Crosshair + POV HUD
+        ctx.strokeStyle = "#10B981";
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(W / 2 - 12, horizon);
+        ctx.lineTo(W / 2 - 4, horizon);
+        ctx.moveTo(W / 2 + 4, horizon);
+        ctx.lineTo(W / 2 + 12, horizon);
+        ctx.moveTo(W / 2, horizon - 12);
+        ctx.lineTo(W / 2, horizon - 4);
+        ctx.moveTo(W / 2, horizon + 4);
+        ctx.lineTo(W / 2, horizon + 12);
+        ctx.stroke();
+
+        ctx.fillStyle = "rgba(8, 10, 15, 0.8)";
+        ctx.fillRect(14, 14, 245, 24);
+        ctx.strokeStyle = "rgba(255, 70, 85, 0.55)";
+        ctx.strokeRect(14, 14, 245, 24);
+        ctx.font = "800 10px 'JetBrains Mono', monospace";
+        ctx.fillStyle = "#FFFFFF";
+        ctx.textAlign = "left";
+        ctx.fillText(`1ST-PERSON PRO POV · ${mapData.displayName.toUpperCase()}`, 22, 30);
+
+        rafId = requestAnimationFrame(render);
+        return;
+      }
 
       const bgGrad = ctx.createRadialGradient(W / 2, H * 0.54, 40, W / 2, H * 0.54, 340);
       bgGrad.addColorStop(0, "rgba(14, 165, 233, 0.18)");
@@ -557,7 +698,7 @@ export const Hologram3DCanvas: React.FC<Props> = ({
 
     rafId = requestAnimationFrame(render);
     return () => cancelAnimationFrame(rafId);
-  }, [mapData, mapSection, minimapImg, geo, routeComparison, threatField, wargameEval, counterUtil, customWaypoints, activeReplay, replayTime, autoOrbit, followCam]);
+  }, [mapData, mapSection, minimapImg, geo, routeComparison, threatField, wargameEval, counterUtil, customWaypoints, activeReplay, replayTime, autoOrbit, followCam, proPovMode]);
 
   return (
     <div className="w-full max-w-[740px] mx-auto select-none">
@@ -581,6 +722,17 @@ export const Hologram3DCanvas: React.FC<Props> = ({
         />
 
         <div className="absolute top-3 right-3 flex items-center gap-1.5">
+          <button
+            onClick={() => setProPovMode((v) => !v)}
+            className={`px-2.5 py-1 rounded backdrop-blur border text-[10.5px] font-mono font-bold transition ${
+              proPovMode
+                ? "bg-[#FF4655] border-[#FF4655] text-white"
+                : "bg-black/60 border-white/15 hover:border-white/40 text-white/85"
+            }`}
+            title="Step inside the real Riot VALORANT map in 1st-Person Pro POV!"
+          >
+            {proPovMode ? "Pro POV ON" : "Pro POV"}
+          </button>
           {activeReplay && (
             <button
               onClick={() => setFollowCam((v) => !v)}
