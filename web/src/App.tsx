@@ -41,6 +41,7 @@ import { buildStageTimeoutCard, type EnemyEconomy } from "./utils/timeoutCommand
 import { runAdversarial5v5MonteCarlo } from "./utils/monteCarlo5v5";
 import { runCoEvolutionArmsRace, type CoEvolutionArmsRaceResult } from "./utils/coevolution";
 import { forkRealProRound, type ForkInterventionKind, type ParallelRealityForkResult } from "./utils/timelineFork";
+import { compileTacticalCommand } from "./utils/tacticalCompiler";
 import {
   COUNTER_UTIL_RADIUS,
   evaluateCounterfactualWargame,
@@ -199,6 +200,8 @@ export default function App() {
   const [pendingAutoOpt, setPendingAutoOpt] = useState<boolean>(false);
   const [coEvoResult, setCoEvoResult] = useState<CoEvolutionArmsRaceResult | null>(null);
   const [activeFork, setActiveFork] = useState<ParallelRealityForkResult | null>(null);
+  const [cmdInput, setCmdInput] = useState<string>("");
+  const [cmdToast, setCmdToast] = useState<string | null>(null);
 
   // v6 3D Hologram War-Table & 60-Second Stage Timeout Commander state
   const [view3D, setView3D] = useState<boolean>(false);
@@ -485,6 +488,46 @@ export default function App() {
         : wargameEval.counterfactualRoute.directRoute.pathWorld;
     const res = runCoEvolutionArmsRace(mapData, mapSection, execPath, counterUtil);
     setCoEvoResult(res);
+  };
+
+  const handleRunCommand = (rawText?: string) => {
+    const q = (rawText ?? cmdInput).trim();
+    if (!index || !q) return;
+    const plan = compileTacticalCommand(q, index);
+    setCmdToast(plan.summary);
+    for (const act of plan.actions) {
+      if (act.type === "SET_TEAM" && act.value) setTeamId(act.value);
+      else if (act.type === "SET_MAP" && act.value) handleMapChange(act.value);
+      else if (act.type === "SET_MODE" && act.value) handleModeSwitch(act.value as "opponent" | "self" | "matchup");
+      else if (act.type === "SET_LAYER" && act.value) {
+        setActiveLayer(act.value as ActiveLayer);
+        if (["wargame", "tells", "route", "setups", "operator", "matchup"].includes(act.value)) {
+          setPanelTab(act.value as PanelTab);
+        }
+      } else if (act.type === "SET_VIEW_3D") setView3D(act.value === "true");
+      else if (act.type === "AUTO_OPTIMIZE_KIT") setPendingAutoOpt(true);
+      else if (act.type === "RUN_COEVO") {
+        setActiveLayer("wargame");
+        setPanelTab("wargame");
+        window.setTimeout(() => handleRunCoEvo(), 60);
+      } else if (act.type === "PLAY_5V5_SIM") {
+        setActiveLayer("wargame");
+        setPanelTab("wargame");
+        window.setTimeout(() => handleOpenReplay("sim-5v5-live"), 80);
+      } else if (act.type === "OPEN_TIMEOUT") {
+        if (act.economy) setEnemyEconomy(act.economy);
+        setTimeoutOpen(true);
+      } else if (act.type === "FORK_FIRST_REPLAY" && mapSection && mapData) {
+        const firstRp = Object.values(mapSection.replays)[0];
+        if (firstRp) {
+          setActiveReplayId(firstRp.replayId);
+          const fk = forkRealProRound(mapData, mapSection, firstRp, act.forkSec ?? 4, act.forkKind ?? "smoke_kill_angle", counterUtil);
+          setActiveFork(fk);
+          setReplayTime(Math.max(0, (act.forkSec ?? 4) - 0.8));
+          setIsPlaying(true);
+        }
+      }
+    }
   };
 
   const handleForkReality = (kind: ForkInterventionKind) => {
@@ -871,7 +914,35 @@ export default function App() {
                 {sc.label}
               </button>
             ))}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleRunCommand();
+              }}
+              className="ml-auto flex items-center gap-1.5 shrink-0"
+            >
+              <input
+                value={cmdInput}
+                onChange={(e) => setCmdInput(e.target.value)}
+                placeholder="Ask Coach AI (e.g. Counter G2 Lotus + 6-gen co-evo 3D)..."
+                className="w-64 lg:w-80 bg-[#080A0F] border border-[#262C36] focus:border-[#FF4655] rounded px-2.5 py-0.5 text-[11px] font-mono text-white placeholder-white/35 outline-none"
+              />
+              <button
+                type="submit"
+                className="px-2.5 py-0.5 rounded bg-[#FF4655] hover:bg-[#E13B49] text-white text-[10.5px] font-mono font-bold transition"
+              >
+                Run
+              </button>
+            </form>
           </div>
+          {cmdToast && (
+            <div className="max-w-[1640px] mx-auto px-5 pb-1.5 flex items-center justify-between gap-2 text-[10.5px] font-mono text-[#10B981]">
+              <span className="truncate">⚡ COMPILER: {cmdToast}</span>
+              <button onClick={() => setCmdToast(null)} className="text-white/45 hover:text-white shrink-0">
+                ×
+              </button>
+            </div>
+          )}
         </div>
       </header>
 

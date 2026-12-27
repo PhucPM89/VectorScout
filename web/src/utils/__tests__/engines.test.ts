@@ -21,6 +21,8 @@ import { auditHabitPersistence, buildStageTimeoutCard } from "../timeoutCommande
 import { runAdversarial5v5MonteCarlo } from "../monteCarlo5v5";
 import { runCoEvolutionArmsRace } from "../coevolution";
 import { forkRealProRound } from "../timelineFork";
+import { compileTacticalCommand } from "../tacticalCompiler";
+import type { VectorScoutIndex } from "../../types";
 
 const DATA_ROOT = path.resolve(__dirname, "../../../public/data");
 const lotusMap = JSON.parse(fs.readFileSync(path.join(DATA_ROOT, "maps/lotus.json"), "utf8")) as MapData;
@@ -297,5 +299,21 @@ describe("VectorScout v5 Mathematical & Real-GRID Contract Suite", () => {
     // Verify exact real GRID track preservation at t=0
     const pid = Object.keys(firstReplay.tracks)[0];
     expect(forked.forkedReplay.tracks[pid][0]).toEqual(firstReplay.tracks[pid][0]);
+  });
+
+  it("VectorScout v13 Natural-Language Tactical Compiler parses multi-clause coach commands deterministically", () => {
+    const idx = JSON.parse(fs.readFileSync(path.join(DATA_ROOT, "index.json"), "utf8")) as VectorScoutIndex;
+    const plan = compileTacticalCommand("Counter G2 Lotus + run 6-gen co-evolution in 3D", idx);
+    expect(plan.understood).toBe(true);
+    const types = plan.actions.map((a) => a.type);
+    expect(types).toContain("SET_TEAM");
+    expect(types).toContain("SET_MAP");
+    expect(types).toContain("RUN_COEVO");
+    expect(types).toContain("SET_VIEW_3D");
+
+    const forkPlan = compileTacticalCommand("Fork replay at 5s with site pivot", idx);
+    const forkAct = forkPlan.actions.find((a) => a.type === "FORK_FIRST_REPLAY");
+    expect(forkAct?.forkSec).toBe(5);
+    expect(forkAct?.forkKind).toBe("site_pivot_call");
   });
 });
