@@ -476,8 +476,8 @@ export const Hologram3DCanvas: React.FC<Props> = ({
   }, [mapData, mapSection, minimapImg, geo, routeComparison, wargameEval, counterUtil, customWaypoints, activeReplay, replayTime, autoOrbit]);
 
   return (
-    <div className="w-full max-w-[660px] mx-auto select-none">
-      <div className={`relative w-full aspect-square mx-auto rounded-xl border border-cyan-500/45 bg-[#040813] shadow-2xl shadow-cyan-950/50 overflow-hidden ${activeReplay ? "max-w-[500px]" : "max-w-[630px]"}`}>
+    <div className="w-full max-w-[740px] mx-auto select-none">
+      <div className={`relative w-full aspect-square mx-auto overflow-hidden ${activeReplay ? "max-w-[540px]" : "max-w-[720px]"}`}>
         <canvas
           ref={canvasRef}
           width={640}
@@ -496,28 +496,19 @@ export const Hologram3DCanvas: React.FC<Props> = ({
           className="w-full h-full block cursor-grab active:cursor-grabbing"
         />
 
-        <div className="pointer-events-none absolute top-2.5 left-2.5 flex items-center gap-2 bg-slate-950/90 backdrop-blur-md border border-cyan-500/40 rounded-lg px-2.5 py-1 text-[10.5px] font-mono">
-          <Rotate3d className="w-3.5 h-3.5 text-cyan-400" />
-          <span className="font-bold text-cyan-200 uppercase">
-            {mapData.displayName} {activeReplay ? "3D LIVE REPLAY" : "TEXTURED 3D WAR-TABLE"}
-          </span>
-          <span className="text-slate-500">|</span>
-          <span className="text-slate-300">ΔZ {mapData.elevationSpanMeters || 5.5}m</span>
-        </div>
-
         <button
           onClick={() => setAutoOrbit((v) => !v)}
-          className="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-slate-950/90 border border-slate-700 hover:border-cyan-400 text-[10.5px] font-mono text-slate-200 inline-flex items-center gap-1"
+          className="absolute top-3 right-3 px-2.5 py-1 rounded bg-black/60 backdrop-blur border border-white/15 hover:border-white/40 text-[10.5px] font-mono text-white/80 inline-flex items-center gap-1.5 transition"
         >
-          {autoOrbit ? <Pause className="w-3 h-3 text-cyan-400" /> : <Play className="w-3 h-3 text-emerald-400" />}
+          {autoOrbit ? <Pause className="w-3 h-3 text-[#FF4655]" /> : <Play className="w-3 h-3 text-[#10B981]" />}
           {autoOrbit ? "Orbit ON" : "Orbit OFF"}
         </button>
 
-        <div className="pointer-events-none absolute bottom-2.5 inset-x-3 flex flex-wrap justify-center gap-3 bg-slate-950/88 border border-slate-800 rounded-lg px-3 py-1.5 text-[10px] font-mono text-slate-300">
-          <span className="text-cyan-300">Riot 3D Floor + Utility Arcs</span>
-          <span className="text-rose-300">4D Op Lasers</span>
-          <span className="text-violet-300">3D Smoke Cut</span>
-          <span className="text-emerald-300">Drag to Orbit 360°</span>
+        <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-4 bg-black/65 backdrop-blur border border-white/10 rounded-full px-4 py-1 text-[10px] font-mono text-white/65 whitespace-nowrap">
+          <span className="text-white">Riot 3D Floor</span>
+          <span className="text-[#FF4655]">4D Op Lasers</span>
+          <span className="text-[#A78BFA]">3D Smoke Cut</span>
+          <span>ΔZ {mapData.elevationSpanMeters || 5.5}m · Drag 360°</span>
         </div>
       </div>
     </div>

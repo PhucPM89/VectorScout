@@ -138,9 +138,9 @@ export const EvidencePanel: React.FC<Props> = ({
   const groundedPct = totPl > 0 ? Math.round((((hitAudit.wall || 0) + (hitAudit.floor || 0)) / totPl) * 100) : 0;
 
   return (
-    <div className="flex flex-col h-full rounded-xl border border-slate-800/90 bg-slate-950/75 backdrop-blur-md overflow-hidden">
-      {/* 7-Tab Championship Navigation */}
-      <div className="grid grid-cols-7 border-b border-slate-800/90 bg-slate-900/60 text-[10px] font-semibold">
+    <div className="flex flex-col h-full bg-[#0C0F15] overflow-hidden">
+      {/* Crisp Editorial 7-Tab Navigation */}
+      <div className="grid grid-cols-7 border-b border-white/10 bg-[#0A0D12] text-[10.5px] font-mono font-semibold">
         {(
           [
             ["callouts", "Brief"],
@@ -155,12 +155,10 @@ export const EvidencePanel: React.FC<Props> = ({
           <button
             key={id}
             onClick={() => onTabChange(id)}
-            className={`py-2.5 px-1 text-center transition border-b-2 truncate ${
+            className={`py-3 px-1 text-center transition border-b-2 truncate ${
               tab === id
-                ? id === "wargame"
-                  ? "border-violet-400 text-violet-300 bg-violet-500/10"
-                  : "border-sky-400 text-sky-300 bg-sky-500/10"
-                : "border-transparent text-slate-400 hover:text-slate-200"
+                ? "border-[#FF4655] text-white bg-white/[0.04]"
+                : "border-transparent text-white/45 hover:text-white/80"
             }`}
           >
             {label}
@@ -169,7 +167,7 @@ export const EvidencePanel: React.FC<Props> = ({
       </div>
 
       {/* Tab Content */}
-      <div className="flex-1 overflow-y-auto p-3.5 space-y-3">
+      <div className="flex-1 overflow-y-auto p-5 space-y-4">
         {tab === "wargame" && (
           <WargamePanel
             activeTool={wargameTool}

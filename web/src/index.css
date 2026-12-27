@@ -3,8 +3,11 @@
 @layer base {
   body {
     font-family: "Inter", system-ui, -apple-system, sans-serif;
-    background-color: #090B0E;
-    color: #E5E7EB;
+    background-color: #080A0F;
+    color: #EAECEF;
+  }
+  .font-display {
+    font-family: "Barlow Condensed", "Inter", sans-serif;
   }
   code, pre, .font-mono {
     font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
@@ -16,12 +19,12 @@
   height: 5px;
 }
 ::-webkit-scrollbar-track {
-  background: #090B0E;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #232832;
-  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 99px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #363E4D;
+  background: rgba(255, 70, 85, 0.55);
 }

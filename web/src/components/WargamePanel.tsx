@@ -55,71 +55,67 @@ export const WargamePanel: React.FC<Props> = ({
   onOpenReplay,
 }) => {
   return (
-    <div className="space-y-3">
-      {/* 1. Counter-Utility Raycast Placement Bar */}
-      <div className="rounded-lg border border-violet-500/35 bg-violet-500/5 p-3 space-y-2.5">
+    <div className="space-y-5">
+      {/* 1. COUNTER-UTILITY & CUSTOM STRAT CONTROLS */}
+      <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-mono font-bold text-violet-300 flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5" /> 2.5D COUNTERFACTUAL WARGAME
+          <span className="font-display text-base font-extrabold tracking-wider uppercase text-white">
+            2.5D Counterfactual Wargame
           </span>
           <button
             onClick={onAutoOptimize}
-            className="px-2 py-1 rounded-md bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 text-[10px] font-mono font-bold transition"
+            className="px-3 py-1 rounded bg-[#FF4655] hover:bg-[#E13B49] text-white text-[11px] font-mono font-bold transition"
             title="Submodular solver picks optimal 3-utility kit minimizing ambush risk"
           >
-            ⚡ Auto-Optimize 3-Util
+            Auto-Optimize Kit
           </button>
         </div>
 
-        <p className="text-[11px] text-slate-300 leading-snug">
-          Click map to drop <strong className="text-violet-200">Smokes</strong> (cut 4D Op LOS),{" "}
-          <strong className="text-amber-200">Shock Clears</strong> (destroy Sentinel traps), or{" "}
-          <strong className="text-emerald-200">Recon</strong> — then stress-test against real archived rounds.
+        <p className="text-xs text-white/55 leading-relaxed">
+          Click map to deploy <strong className="text-white">Smoke</strong> (occludes 4D Op LOS),{" "}
+          <strong className="text-white">Clear</strong> (destroys traps), <strong className="text-white">Recon</strong>, or{" "}
+          <strong className="text-white">Draw Strat</strong> waypoints.
         </p>
 
-        <div className="grid grid-cols-4 gap-1">
+        <div className="grid grid-cols-4 gap-1.5">
           {(
             [
-              ["smoke", "Smoke", Cloud, "violet"],
-              ["clear", "Clear", Flame, "amber"],
-              ["recon", "Recon", Radar, "emerald"],
-              ["route", "Draw Strat", Sparkles, "sky"],
+              ["smoke", "Smoke", Cloud],
+              ["clear", "Clear", Flame],
+              ["recon", "Recon", Radar],
+              ["route", "Draw Strat", Sparkles],
             ] as const
-          ).map(([id, label, Icon, col]) => (
+          ).map(([id, label, Icon]) => (
             <button
               key={id}
               onClick={() => onSelectTool(id)}
-              className={`py-1.5 px-1 rounded-lg border text-[10px] font-mono font-semibold flex items-center justify-center gap-1 transition ${
+              className={`py-2 px-1.5 rounded text-[11px] font-mono font-semibold flex items-center justify-center gap-1.5 border transition ${
                 activeTool === id
-                  ? col === "violet"
-                    ? "bg-violet-500/25 border-violet-400 text-violet-100"
-                    : col === "amber"
-                    ? "bg-amber-500/25 border-amber-400 text-amber-100"
-                    : col === "emerald"
-                    ? "bg-emerald-500/25 border-emerald-400 text-emerald-100"
-                    : "bg-sky-500/25 border-sky-400 text-sky-100"
-                  : "bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200"
+                  ? "bg-white text-[#080A0F] border-white"
+                  : "bg-white/[0.04] border-white/10 text-white/70 hover:text-white hover:border-white/25"
               }`}
             >
-              <Icon className="w-3 h-3" /> {label}
+              <Icon className="w-3.5 h-3.5" /> {label}
             </button>
           ))}
         </div>
+
         {customWaypoints.length > 0 && (
-          <div className="flex items-center justify-between text-[10px] font-mono bg-sky-500/10 border border-sky-500/35 rounded px-2 py-1 text-sky-200">
-            <span>Custom Drawn Strat: {customWaypoints.length} waypoints active</span>
-            <button onClick={onClearWaypoints} className="text-rose-300 hover:underline">
-              Clear Route
+          <div className="flex items-center justify-between text-xs font-mono bg-white/[0.04] border-l-2 border-[#FF4655] px-3 py-1.5 text-white/85">
+            <span>Custom Drawn Strat: {customWaypoints.length} waypoints</span>
+            <button onClick={onClearWaypoints} className="text-[#FF4655] hover:underline">
+              Clear
             </button>
           </div>
         )}
 
-        {/* Target Site Selector */}
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1.5">
           <button
             onClick={() => onTargetSiteChange("auto")}
-            className={`px-2 py-1 rounded text-[10px] font-mono border ${
-              targetSite === "auto" ? "bg-sky-500/20 border-sky-400 text-sky-200 font-bold" : "bg-slate-900 border-slate-800 text-slate-400"
+            className={`px-2.5 py-1 rounded text-[11px] font-mono border transition ${
+              targetSite === "auto"
+                ? "bg-white/15 border-white/40 text-white font-bold"
+                : "bg-transparent border-white/10 text-white/50 hover:text-white"
             }`}
           >
             AUTO
@@ -128,8 +124,10 @@ export const WargamePanel: React.FC<Props> = ({
             <button
               key={s}
               onClick={() => onTargetSiteChange(s)}
-              className={`px-2 py-1 rounded text-[10px] font-mono border ${
-                targetSite === s ? "bg-sky-500/20 border-sky-400 text-sky-200 font-bold" : "bg-slate-900 border-slate-800 text-slate-400"
+              className={`px-2.5 py-1 rounded text-[11px] font-mono border transition ${
+                targetSite === s
+                  ? "bg-white/15 border-white/40 text-white font-bold"
+                  : "bg-transparent border-white/10 text-white/50 hover:text-white"
               }`}
             >
               SITE {s}
@@ -138,25 +136,23 @@ export const WargamePanel: React.FC<Props> = ({
           {counterUtil.length > 0 && (
             <button
               onClick={onClearUtil}
-              className="ml-auto inline-flex items-center gap-1 px-2 py-1 rounded bg-rose-500/15 border border-rose-500/35 text-rose-300 text-[10px] font-mono hover:bg-rose-500/25"
+              className="ml-auto inline-flex items-center gap-1 px-2 py-1 rounded text-white/55 hover:text-[#FF4655] text-[11px] font-mono transition"
             >
-              <Trash2 className="w-3 h-3" /> Reset ({counterUtil.length})
+              <Trash2 className="w-3.5 h-3.5" /> Reset ({counterUtil.length})
             </button>
           )}
         </div>
 
         {counterUtil.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 pt-0.5">
+          <div className="flex flex-wrap gap-1.5">
             {counterUtil.map((u) => (
               <span
                 key={u.id}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-[10px] font-mono text-slate-200"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-white/[0.05] text-[11px] font-mono text-white/90"
               >
-                <span className={u.kind === "smoke" ? "text-violet-300" : u.kind === "clear" ? "text-amber-300" : "text-emerald-300"}>
-                  {u.kind.toUpperCase()}
-                </span>
-                <span>@ {u.callout}</span>
-                <button onClick={() => onRemoveUtil(u.id)} className="text-slate-500 hover:text-rose-400 ml-0.5">
+                <span className="text-white/50">{u.kind.toUpperCase()}</span>
+                <span>{u.callout}</span>
+                <button onClick={() => onRemoveUtil(u.id)} className="text-white/40 hover:text-[#FF4655]">
                   ×
                 </button>
               </span>
@@ -165,52 +161,53 @@ export const WargamePanel: React.FC<Props> = ({
         )}
 
         {autoRecs.length > 0 && (
-          <div className="text-[10px] font-mono text-emerald-300/90 bg-slate-950/70 border border-emerald-500/25 rounded p-2 space-y-0.5">
+          <div className="text-[11px] font-mono text-white/75 border-l-2 border-[#10B981] pl-3 py-1 space-y-1">
             {autoRecs.map((r, i) => (
               <div key={r.item.id}>
-                {i + 1}. {r.reason} <span className="text-emerald-400 font-bold">(-{r.marginalRiskDrop} risk)</span>
+                {i + 1}. {r.reason}{" "}
+                <span className="text-[#10B981] font-bold">(-{r.marginalRiskDrop} risk)</span>
               </div>
             ))}
           </div>
         )}
       </div>
 
-      {/* 2. Counterfactual Impact KPIs + Timing Perturbation Sweep */}
+      {/* 2. COUNTERFACTUAL IMPACT & TIMING SWEEP */}
       {wargameEval && (
-        <div className="rounded-lg border border-slate-800 bg-slate-900/60 p-3 space-y-2.5">
-          <div className="grid grid-cols-3 gap-2 font-mono">
-            <div className="rounded bg-slate-950/80 border border-slate-800 p-2">
-              <div className="text-[9.5px] text-slate-400">DIRECT RISK (BASE→UTIL)</div>
-              <div className="text-xs font-bold text-emerald-300">
-                {wargameEval.baselineRoute.directRoute.compositeScore} → {wargameEval.counterfactualRoute.directRoute.compositeScore}
+        <div className="pt-4 border-t border-white/10 space-y-4">
+          <div className="grid grid-cols-3 gap-3">
+            <div>
+              <div className="text-[10px] font-mono text-white/45 uppercase">Direct Risk</div>
+              <div className="font-display text-2xl font-black text-white leading-tight">
+                {wargameEval.baselineRoute.directRoute.compositeScore} →{" "}
+                <span className="text-[#10B981]">{wargameEval.counterfactualRoute.directRoute.compositeScore}</span>
               </div>
-              <div className="text-[9.5px] text-emerald-400">-{wargameEval.riskSavedByUtil} pts cut</div>
+              <div className="text-[10.5px] font-mono text-[#10B981]">-{wargameEval.riskSavedByUtil} pts cut</div>
             </div>
-            <div className="rounded bg-slate-950/80 border border-slate-800 p-2">
-              <div className="text-[9.5px] text-slate-400">OP CUT / TRAPS</div>
-              <div className="text-xs font-bold text-violet-300">
+            <div>
+              <div className="text-[10px] font-mono text-white/45 uppercase">Occluded</div>
+              <div className="font-display text-2xl font-black text-white leading-tight">
                 {wargameEval.occludedSightlines.length} Op · {wargameEval.clearedTraps.length} Trap
               </div>
-              <div className="text-[9.5px] text-slate-500">2.5D LOS occluded</div>
+              <div className="text-[10.5px] font-mono text-white/45">2.5D raycast</div>
             </div>
-            <div className="rounded bg-slate-950/80 border border-slate-800 p-2">
-              <div className="text-[9.5px] text-slate-400">REPLAY SURVIVAL</div>
-              <div className="text-xs font-bold text-sky-300">
+            <div>
+              <div className="text-[10px] font-mono text-white/45 uppercase">Replay Survival</div>
+              <div className="font-display text-2xl font-black text-white leading-tight">
                 {Math.round(wargameEval.withUtilCleanRate * 100)}%
               </div>
-              <div className="text-[9.5px] text-slate-500">
+              <div className="text-[10.5px] font-mono text-white/45">
                 CI {Math.round(wargameEval.wilsonCI[0] * 100)}–{Math.round(wargameEval.wilsonCI[1] * 100)}%
               </div>
             </div>
           </div>
 
-          {/* Timing Perturbation Slider (-2s .. +3s) */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-[10.5px] font-mono">
-              <span className="text-sky-300 flex items-center gap-1">
-                <Clock className="w-3 h-3" /> EXECUTE TIMING SHIFT (Δt)
+          <div className="space-y-2">
+            <div className="flex items-center justify-between text-[11px] font-mono">
+              <span className="text-white/60 flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5" /> EXECUTE TIMING SHIFT (Δt)
               </span>
-              <span className="text-amber-300 font-bold">
+              <span className="text-white font-bold">
                 {timingDeltaSec > 0 ? `+${timingDeltaSec}s delay` : timingDeltaSec < 0 ? `${timingDeltaSec}s faster` : "0s nominal"}
               </span>
             </div>
@@ -221,21 +218,21 @@ export const WargamePanel: React.FC<Props> = ({
               step={1}
               value={timingDeltaSec}
               onChange={(e) => onTimingDeltaChange(Number(e.target.value))}
-              className="w-full accent-sky-400 cursor-pointer"
+              className="w-full accent-[#FF4655] cursor-pointer"
             />
-            <div className="grid grid-cols-6 gap-1 text-[9.5px] font-mono text-center">
+            <div className="grid grid-cols-6 gap-1 text-[10px] font-mono text-center">
               {wargameEval.timingSweep.map((pt) => (
                 <button
                   key={pt.deltaSec}
                   onClick={() => onTimingDeltaChange(pt.deltaSec)}
-                  className={`rounded py-1 border transition ${
+                  className={`rounded py-1.5 transition ${
                     pt.deltaSec === timingDeltaSec
-                      ? "bg-sky-500/20 border-sky-400 text-sky-200 font-bold"
-                      : "bg-slate-950/70 border-slate-800 text-slate-400"
+                      ? "bg-white text-[#080A0F] font-bold"
+                      : "bg-white/[0.04] text-white/60 hover:bg-white/[0.08]"
                   }`}
                 >
                   <div>{pt.deltaSec > 0 ? `+${pt.deltaSec}s` : `${pt.deltaSec}s`}</div>
-                  <div className={pt.cleanOrSavedRate >= 0.6 ? "text-emerald-400" : "text-rose-400"}>
+                  <div className={pt.deltaSec === timingDeltaSec ? "text-[#080A0F]" : pt.cleanOrSavedRate >= 0.6 ? "text-[#10B981]" : "text-[#FF4655]"}>
                     {Math.round(pt.cleanOrSavedRate * 100)}%
                   </div>
                 </button>
@@ -243,37 +240,36 @@ export const WargamePanel: React.FC<Props> = ({
             </div>
           </div>
 
-          {/* Per-Replay Real GRID Stress Test Ledger */}
           {wargameEval.replayOutcomes.length > 0 && (
-            <div className="space-y-1 pt-1">
-              <div className="text-[10px] font-mono text-slate-400">
-                REAL ARCHIVED PRO ROUNDS STRESS-TEST ({wargameEval.replayOutcomes.length} ROUNDS)
+            <div className="space-y-1">
+              <div className="text-[10.5px] font-mono text-white/45 uppercase mb-1.5">
+                Archived Pro Rounds Stress-Test ({wargameEval.replayOutcomes.length})
               </div>
               {wargameEval.replayOutcomes.map((o) => (
                 <button
                   key={o.replayId}
                   onClick={() => onOpenReplay(o.replayId)}
-                  className="w-full text-left flex items-center justify-between px-2 py-1 rounded bg-slate-950/75 hover:bg-slate-900 border border-slate-800 text-[10.5px] font-mono transition"
+                  className="w-full text-left flex items-center justify-between py-1.5 px-2 rounded hover:bg-white/[0.05] text-[11px] font-mono transition border-b border-white/[0.05]"
                 >
-                  <span className="truncate pr-2 text-slate-300">
+                  <span className="truncate pr-2 text-white/80">
                     R{o.roundNum} vs {o.opponent}
-                    {o.defenderName ? ` · ${o.defenderName} @ ${o.contactCallout} (${o.contactTimeSec}s)` : ""}
+                    {o.defenderName ? ` · ${o.defenderName} @ ${o.contactCallout}` : ""}
                   </span>
-                  <span className="flex items-center gap-1 shrink-0">
+                  <span className="flex items-center gap-1.5 shrink-0">
                     {o.status === "SAVED_BY_UTIL" ? (
-                      <span className="text-emerald-300 inline-flex items-center gap-0.5">
-                        <ShieldCheck className="w-3 h-3" /> SAVED
+                      <span className="text-[#10B981] inline-flex items-center gap-0.5 font-bold">
+                        <ShieldCheck className="w-3.5 h-3.5" /> SAVED
                       </span>
                     ) : o.status === "CLEAN_ENTRY" ? (
-                      <span className="text-sky-300 inline-flex items-center gap-0.5">
-                        <CheckCircle2 className="w-3 h-3" /> CLEAN
+                      <span className="text-white inline-flex items-center gap-0.5 font-bold">
+                        <CheckCircle2 className="w-3.5 h-3.5" /> CLEAN
                       </span>
                     ) : (
-                      <span className="text-rose-400 inline-flex items-center gap-0.5">
-                        <AlertTriangle className="w-3 h-3" /> CAUGHT
+                      <span className="text-[#FF4655] inline-flex items-center gap-0.5 font-bold">
+                        <AlertTriangle className="w-3.5 h-3.5" /> CAUGHT
                       </span>
                     )}
-                    <PlayCircle className="w-3 h-3 text-slate-500" />
+                    <PlayCircle className="w-3.5 h-3.5 text-white/35" />
                   </span>
                 </button>
               ))}
@@ -282,52 +278,51 @@ export const WargamePanel: React.FC<Props> = ({
         </div>
       )}
 
-      {/* 3. Spatial Stackelberg-Nash Minimax Playbook */}
+      {/* 3. SPATIAL STACKELBERG-NASH MINIMAX PLAYBOOK */}
       {stackelberg && (
-        <div className="rounded-lg border border-emerald-500/35 bg-emerald-500/5 p-3 space-y-2.5">
+        <div className="pt-4 border-t border-white/10 space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-mono font-bold text-emerald-300 flex items-center gap-1.5">
-              <Scale className="w-3.5 h-3.5" /> STACKELBERG-NASH MINIMAX PLAYBOOK
+            <span className="font-display text-base font-extrabold tracking-wider uppercase text-white flex items-center gap-1.5">
+              <Scale className="w-4 h-4 text-[#FF4655]" /> Stackelberg-Nash Minimax
             </span>
-            <span className="text-[9.5px] font-mono px-1.5 py-0.5 rounded bg-slate-950 border border-emerald-500/30 text-emerald-300">
+            <span className="text-[10.5px] font-mono text-white/55">
               gap {(stackelberg.dualityGap * 100).toFixed(2)}%
             </span>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 font-mono">
-            <div className="rounded bg-slate-950/80 border border-emerald-500/30 p-2">
-              <div className="text-[9.5px] text-slate-400">MINIMAX FLOOR (MIXED)</div>
-              <div className="text-sm font-bold text-emerald-300">
-                {(stackelberg.stackelbergFloorEV * 100).toFixed(1)}% EV
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <div className="text-[10px] font-mono text-white/45 uppercase">Minimax Floor</div>
+              <div className="font-display text-3xl font-black text-[#10B981] leading-none mt-0.5">
+                {(stackelberg.stackelbergFloorEV * 100).toFixed(1)}%
               </div>
-              <div className="text-[9.5px] text-slate-400">
-                vs Hist: {(stackelberg.stackelbergEmpiricalEV * 100).toFixed(1)}%
+              <div className="text-[10.5px] font-mono text-white/45 mt-0.5">
+                vs Hist {(stackelberg.stackelbergEmpiricalEV * 100).toFixed(1)}%
               </div>
             </div>
-            <div className="rounded bg-slate-950/80 border border-rose-500/30 p-2">
-              <div className="text-[9.5px] text-slate-400">NAIVE 1-STRAT FLOOR</div>
-              <div className="text-sm font-bold text-rose-300">
-                {(stackelberg.naiveFloorEV * 100).toFixed(1)}% EV
+            <div>
+              <div className="text-[10px] font-mono text-white/45 uppercase">Naive 1-Strat Floor</div>
+              <div className="font-display text-3xl font-black text-white/75 leading-none mt-0.5">
+                {(stackelberg.naiveFloorEV * 100).toFixed(1)}%
               </div>
-              <div className="text-[9.5px] text-emerald-400">
+              <div className="text-[10.5px] font-mono text-[#10B981] mt-0.5">
                 +{(stackelberg.minimaxRegretSaved * 100).toFixed(1)}% regret saved
               </div>
             </div>
           </div>
 
-          <div className="space-y-1.5">
-            <div className="text-[10px] font-mono text-slate-400">UNEXPLOITABLE MIXED ATTACK CALL SHEET</div>
+          <div className="space-y-2 pt-1">
             {stackelberg.attackStrategies
               .filter((s) => s.mixedWeight >= 0.04)
               .slice(0, 4)
               .map((s) => (
-                <div key={s.id} className="space-y-0.5">
-                  <div className="flex items-center justify-between text-[10.5px] font-mono">
-                    <span className="text-slate-200 font-semibold">{s.label}</span>
-                    <span className="text-emerald-300 font-bold">{Math.round(s.mixedWeight * 100)}%</span>
+                <div key={s.id} className="space-y-1">
+                  <div className="flex items-center justify-between text-xs font-mono">
+                    <span className="text-white/85">{s.label}</span>
+                    <span className="text-white font-bold">{Math.round(s.mixedWeight * 100)}%</span>
                   </div>
-                  <div className="h-1.5 rounded bg-slate-800 overflow-hidden">
-                    <div className="h-full bg-gradient-to-r from-sky-400 to-emerald-400" style={{ width: `${Math.round(s.mixedWeight * 100)}%` }} />
+                  <div className="h-1 rounded-full bg-white/10 overflow-hidden">
+                    <div className="h-full bg-[#FF4655]" style={{ width: `${Math.round(s.mixedWeight * 100)}%` }} />
                   </div>
                 </div>
               ))}

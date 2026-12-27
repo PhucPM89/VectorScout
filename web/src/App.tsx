@@ -829,66 +829,168 @@ export default function App() {
         card={timeoutCard}
       />
 
-      {/* MAIN 3-COLUMN TACTICAL WAR ROOM */}
-      <main className="flex-1 max-w-[1640px] w-full mx-auto px-4 py-3.5 grid grid-cols-1 lg:grid-cols-12 gap-4">
-        {/* LEFT COLUMN */}
-        <section className="lg:col-span-3 flex flex-col gap-3">
-          {dossier && mapSection && (
-            <div className="rounded-xl border border-slate-800/90 bg-slate-950/75 p-3">
-              <div className="flex items-center justify-between mb-2">
-                <div>
-                  <div className="text-sm font-bold text-white">{dossier.name}</div>
-                  <div className="text-[11px] font-mono text-slate-400">
-                    {mapSection.map.toUpperCase()} · {mapSection.games} maps · P{mapSection.patches.slice(-2).join(", P")}
-                  </div>
+      {/* FULL-VIEWPORT 2-PANE TACTICAL STUDIO (VCT MASTERS / RIB.GG ARCHITECTURE) */}
+      <main className="flex-1 flex flex-col lg:flex-row min-h-[calc(100vh-88px)] bg-[#080A0F]">
+        {/* PRIMARY UNOBSTRUCTED MAP / 3D WAR-TABLE STAGE */}
+        <section className="relative flex-1 flex flex-col justify-between px-6 py-4 bg-[radial-gradient(ellipse_at_center,_rgba(255,70,85,0.06)_0%,_rgba(8,10,15,1)_68%)]">
+          {/* FLOATING TOP TELEMETRY RIBBON */}
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            {dossier && mapSection && (
+              <div>
+                <div className="flex items-baseline gap-3">
+                  <h2 className="font-display text-3xl font-black tracking-wide uppercase text-white leading-none">
+                    {dossier.name}
+                  </h2>
+                  <span className="font-display text-2xl font-bold uppercase text-[#FF4655] leading-none">
+                    {mapSection.map}
+                  </span>
                 </div>
-                <span className="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 font-mono text-[10.5px] text-sky-300">
-                  {mapSection.defRounds + mapSection.atkRounds} RDS
-                </span>
-              </div>
-              <div className="grid grid-cols-2 gap-2 text-xs font-mono">
-                <div className="rounded-lg bg-slate-900/70 border border-slate-800 px-2.5 py-1.5">
-                  <div className="text-[10px] text-slate-400">DEF WIN RATE</div>
-                  <div className="text-sm font-bold text-sky-300">
-                    {Math.round(mapSection.defWinRate * 100)}% <span className="text-[10px] text-slate-500">({mapSection.defRounds}r)</span>
-                  </div>
-                </div>
-                <div className="rounded-lg bg-slate-900/70 border border-slate-800 px-2.5 py-1.5">
-                  <div className="text-[10px] text-slate-400">ATK WIN RATE</div>
-                  <div className="text-sm font-bold text-rose-300">
-                    {Math.round(mapSection.atkWinRate * 100)}% <span className="text-[10px] text-slate-500">({mapSection.atkRounds}r)</span>
-                  </div>
+                <div className="flex items-center gap-4 mt-1 text-xs font-mono text-white/55">
+                  <span>
+                    DEF <strong className="text-white">{Math.round(mapSection.defWinRate * 100)}%</strong> ({mapSection.defRounds}r)
+                  </span>
+                  <span>
+                    ATK <strong className="text-white">{Math.round(mapSection.atkWinRate * 100)}%</strong> ({mapSection.atkRounds}r)
+                  </span>
+                  <span>{mapSection.games} maps · Patch {mapSection.patches.slice(-2).join("/")}</span>
                 </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {/* Spatial Layer Selector */}
-          <div className="rounded-xl border border-slate-800/90 bg-slate-950/75 p-3 space-y-2.5">
-            <div className="flex items-center justify-between">
-              <span className="flex items-center gap-1.5 text-[11px] font-mono font-semibold text-sky-300">
-                <Layers className="w-3.5 h-3.5" /> TACTICAL ENGINE LAYER
-              </span>
+            <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
+              <div className="flex items-center bg-black/50 border border-white/10 rounded p-0.5">
+                <button
+                  onClick={() => setPatchEra("all")}
+                  className={`px-2 py-0.5 rounded transition ${patchEra === "all" ? "bg-white text-[#080A0F] font-bold" : "text-white/55 hover:text-white"}`}
+                >
+                  All
+                </button>
+                <button
+                  onClick={() => setPatchEra("recent")}
+                  className={`px-2 py-0.5 rounded transition ${patchEra === "recent" ? "bg-white text-[#080A0F] font-bold" : "text-white/55 hover:text-white"}`}
+                >
+                  Recent
+                </button>
+              </div>
+
+              <div className="flex items-center bg-black/50 border border-white/10 rounded p-0.5">
+                {(["all", "pre", "0-20s", "20-40s", "40s+"] as const).map((tf) => (
+                  <button
+                    key={tf}
+                    onClick={() => setTimeFilter(tf)}
+                    className={`px-2 py-0.5 rounded transition ${
+                      timeFilter === tf ? "bg-white text-[#080A0F] font-bold" : "text-white/55 hover:text-white"
+                    }`}
+                  >
+                    {tf === "all" ? "ALL" : tf === "pre" ? "PRE" : tf}
+                  </button>
+                ))}
+              </div>
+
               <button
                 onClick={() => setShowCallouts((v) => !v)}
-                className={`inline-flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 rounded border ${
-                  showCallouts ? "bg-sky-500/15 border-sky-500/40 text-sky-300" : "bg-slate-900 border-slate-800 text-slate-500"
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded border transition ${
+                  showCallouts ? "bg-white/10 border-white/30 text-white" : "bg-black/40 border-white/10 text-white/45"
                 }`}
               >
-                <MapPin className="w-2.5 h-2.5" /> Callouts
+                <MapPin className="w-3 h-3" /> Callouts
               </button>
             </div>
-            <div className="grid grid-cols-2 gap-1.5">
+          </div>
+
+          {/* CENTER MASSIVE TACTICAL CANVAS */}
+          <div className="flex-1 flex flex-col items-center justify-center my-2">
+            {loadingTeam || !mapData || !mapSection ? (
+              <div className="w-full max-w-[660px] aspect-square flex flex-col items-center justify-center gap-2 text-white/50 font-mono text-xs">
+                <Crosshair className="w-6 h-6 text-[#FF4655] animate-spin" />
+                Aligning official Riot minimap & 2.5D threat field...
+              </div>
+            ) : (
+              <>
+                {view3D ? (
+                  <Hologram3DCanvas
+                    mapData={mapData}
+                    mapSection={mapSection}
+                    routeComparison={routeComparison}
+                    wargameEval={wargameEval}
+                    counterUtil={counterUtil}
+                    customWaypoints={customWaypoints}
+                    activeReplay={activeReplay}
+                    replayTime={replayTime}
+                  />
+                ) : (
+                  <div className="w-full max-w-[680px]">
+                    <TacticalMapCanvas
+                      mapData={mapData}
+                      activeLayer={activeLayer}
+                      side={side}
+                      timeFilter={timeFilter}
+                      patchEra={patchEra}
+                      showCallouts={showCallouts}
+                      utilityLayers={utilityLayers}
+                      selectedAbility={selectedAbility}
+                      setups={mapSection.defensiveSetups}
+                      selectedSetupId={selectedSetupId}
+                      jointBelief={jointBelief}
+                      signalEvidence={signalEvidence}
+                      jointSignals={mapSection.jointBayes?.signals || []}
+                      weaponProfile={mapSection.weapons[side]?.[selectedWeapon] || null}
+                      selectedWeapon={selectedWeapon}
+                      threatField={threatField}
+                      routeComparison={routeComparison}
+                      routeStartWorld={routeStartWorld}
+                      onSetRouteStart={setRouteStartWorld}
+                      wargameEval={wargameEval}
+                      counterUtil={counterUtil}
+                      customWaypoints={customWaypoints}
+                      onDropCounterUtil={handleDropCounterUtil}
+                      matchupAttackerSection={attackerMapSection}
+                      matchupDefenderSection={mapSection}
+                      matchupAttackerName={attackerDossier?.name}
+                      matchupDefenderName={dossier?.name}
+                      activeReplay={activeReplay}
+                      replayTime={replayTime}
+                      onSelectReplay={handleOpenReplay}
+                    />
+                  </div>
+                )}
+                {activeReplay && (
+                  <div className="w-full max-w-[680px]">
+                    <ReplayDrawer
+                      replay={activeReplay}
+                      replayTime={replayTime}
+                      isPlaying={isPlaying}
+                      speed={replaySpeed}
+                      onTogglePlay={() => {
+                        if (replayTime >= 24.9) setReplayTime(0);
+                        setIsPlaying((p) => !p);
+                      }}
+                      onSeek={(t) => setReplayTime(t)}
+                      onSpeedChange={(s) => setReplaySpeed(s)}
+                      onClose={() => {
+                        setActiveReplayId(null);
+                        setIsPlaying(false);
+                      }}
+                    />
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+
+          {/* FLOATING BOTTOM LAYER DOCK + 20s REPLAY FILMSTRIP */}
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/[0.08]">
+            <div className="flex flex-wrap items-center gap-1.5">
               {(
                 [
-                  ["wargame", "Wargame", "2.5D Util + Nash"],
-                  ["placeable", "Placeables", "2.5D Wall/Arc"],
-                  ["tells", "Joint Bayes", "Multi-Signal 0–15s"],
-                  ["route", "Anti-Strat", "2.5D Dijkstra Path"],
-                  ["operator", "4D Operator", "Full-Presence"],
-                  ["setups", "Def Setups", "5-Man Anchors"],
+                  ["wargame", "Wargame"],
+                  ["placeable", "Placeables"],
+                  ["tells", "Joint Bayes"],
+                  ["route", "Anti-Strat"],
+                  ["operator", "4D Operator"],
+                  ["setups", "Def Setups"],
                 ] as const
-              ).map(([id, title, sub]) => (
+              ).map(([id, title]) => (
                 <button
                   key={id}
                   onClick={() => {
@@ -910,198 +1012,41 @@ export default function App() {
                       setPanelTab("operator");
                     }
                   }}
-                  className={`text-left rounded-lg border px-2.5 py-1.5 transition ${
+                  className={`px-3 py-1.5 rounded text-xs font-mono font-semibold transition ${
                     activeLayer === id
-                      ? "bg-sky-500/15 border-sky-400/70 text-white"
-                      : "bg-slate-900/60 border-slate-800 text-slate-300 hover:border-slate-700"
+                      ? "bg-[#FF4655] text-white"
+                      : "bg-white/[0.05] text-white/65 hover:text-white hover:bg-white/[0.1]"
                   }`}
                 >
-                  <div className="text-xs font-semibold">{title}</div>
-                  <div className="text-[10px] font-mono text-slate-400">{sub}</div>
+                  {title}
                 </button>
               ))}
             </div>
 
-            {/* Patch Era Recency Filter */}
-            <div>
-              <div className="flex items-center gap-1.5 text-[10.5px] font-mono text-slate-400 mb-1">
-                <History className="w-3 h-3" /> PATCH META WINDOW
-              </div>
-              <div className="grid grid-cols-2 gap-1">
-                <button
-                  onClick={() => setPatchEra("all")}
-                  className={`py-1 rounded text-[10.5px] font-mono border transition ${
-                    patchEra === "all" ? "bg-sky-500/20 border-sky-400/60 text-sky-200 font-bold" : "bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200"
-                  }`}
-                >
-                  All Patches ({mapSection?.patches.length || 0})
-                </button>
-                <button
-                  onClick={() => setPatchEra("recent")}
-                  className={`py-1 rounded text-[10.5px] font-mono border transition ${
-                    patchEra === "recent" ? "bg-emerald-500/20 border-emerald-400/60 text-emerald-200 font-bold" : "bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200"
-                  }`}
-                >
-                  Recent ({mapSection?.recentPatches?.join("/") || "Latest"})
-                </button>
-              </div>
-            </div>
-
-            {/* Round Clock Filter */}
-            <div>
-              <div className="flex items-center gap-1.5 text-[10.5px] font-mono text-slate-400 mb-1">
-                <Clock className="w-3 h-3" /> ROUND CLOCK WINDOW
-              </div>
-              <div className="grid grid-cols-5 gap-1">
-                {(["all", "pre", "0-20s", "20-40s", "40s+"] as const).map((tf) => (
-                  <button
-                    key={tf}
-                    onClick={() => setTimeFilter(tf)}
-                    className={`py-1 rounded text-[10px] font-mono border transition ${
-                      timeFilter === tf ? "bg-sky-500/20 border-sky-400/60 text-sky-200 font-bold" : "bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200"
-                    }`}
-                  >
-                    {tf === "all" ? "ALL" : tf === "pre" ? "PRE" : tf}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {(activeLayer === "placeable" || activeLayer === "utility") && (
-              <div>
-                <div className="flex items-center justify-between text-[10.5px] font-mono text-slate-400 mb-1">
-                  <span>ABILITY FILTER ({displayedAbilityButtons.length})</span>
-                  {selectedAbility && (
-                    <button onClick={() => setSelectedAbility(null)} className="text-sky-400 hover:underline">
-                      Clear
-                    </button>
-                  )}
-                </div>
-                <div className="flex flex-wrap gap-1 max-h-[112px] overflow-y-auto pr-1">
-                  {displayedAbilityButtons.map((u) => (
-                    <button
-                      key={u.ability}
-                      onClick={() => setSelectedAbility((prev) => (prev === u.ability ? null : u.ability))}
-                      className={`px-2 py-0.5 rounded-md text-[10.5px] font-mono border transition ${
-                        selectedAbility === u.ability ? "bg-cyan-500/25 border-cyan-400 text-cyan-200 font-semibold" : "bg-slate-900/80 border-slate-800 text-slate-300 hover:border-slate-600"
-                      }`}
-                    >
-                      {u.displayName} <span className="text-slate-500">({u.totalCasts})</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* 1-Click 2D Mini-Replay Proof Bank */}
-          <div className="rounded-xl border border-slate-800/90 bg-slate-950/75 p-3 flex-1">
-            <div className="flex items-center justify-between text-[11px] font-mono font-semibold text-emerald-400 mb-2">
-              <span className="flex items-center gap-1.5">
-                <Activity className="w-3.5 h-3.5" /> 20s 2D PROOF REPLAYS
+            <div className="flex items-center gap-1.5 overflow-x-auto">
+              <span className="text-[10px] font-mono text-white/40 uppercase mr-1 flex items-center gap-1 shrink-0">
+                <Activity className="w-3 h-3 text-[#10B981]" /> Replays
               </span>
-              <span className="text-slate-500">{availableReplays.length} clips</span>
-            </div>
-            <div className="space-y-1.5 max-h-[168px] overflow-y-auto pr-1">
-              {availableReplays.map((rp) => (
+              {availableReplays.slice(0, 4).map((rp) => (
                 <button
                   key={rp.replayId}
                   onClick={() => handleOpenReplay(rp.replayId)}
-                  className={`w-full text-left flex items-center justify-between px-2.5 py-1.5 rounded-lg border text-[11px] font-mono transition ${
-                    activeReplayId === rp.replayId ? "bg-emerald-500/15 border-emerald-400/60 text-emerald-200" : "bg-slate-900/60 border-slate-800/80 text-slate-300 hover:border-slate-700"
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-mono whitespace-nowrap transition ${
+                    activeReplayId === rp.replayId
+                      ? "bg-white text-[#080A0F] font-bold"
+                      : "bg-white/[0.04] text-white/70 hover:bg-white/[0.09] hover:text-white"
                   }`}
                 >
-                  <span className="truncate pr-2">
-                    R{rp.roundNum} vs {rp.opponent} ({rp.score})
-                  </span>
-                  <span className="flex items-center gap-1 shrink-0">
-                    <span className={rp.won ? "text-emerald-400" : "text-rose-400"}>{rp.won ? "W" : "L"}</span>
-                    <PlayCircle className="w-3.5 h-3.5 text-sky-400" />
-                  </span>
+                  <PlayCircle className="w-3 h-3" />
+                  R{rp.roundNum} {rp.opponent}
                 </button>
               ))}
             </div>
           </div>
         </section>
 
-        {/* CENTER COLUMN: Official Riot Aligned 60fps Tactical Canvas */}
-        <section className="lg:col-span-5 flex flex-col">
-          {loadingTeam || !mapData || !mapSection ? (
-            <div className="w-full aspect-square max-w-[630px] mx-auto rounded-xl border border-slate-800 bg-slate-950/70 flex flex-col items-center justify-center gap-2 text-slate-400 font-mono text-xs">
-              <Crosshair className="w-6 h-6 text-sky-400 animate-spin" />
-              Aligning Riot tactical minimap & 2.5D threat field...
-            </div>
-          ) : (
-            <>
-              {view3D ? (
-                <Hologram3DCanvas
-                  mapData={mapData}
-                  mapSection={mapSection}
-                  routeComparison={routeComparison}
-                  wargameEval={wargameEval}
-                  counterUtil={counterUtil}
-                  customWaypoints={customWaypoints}
-                  activeReplay={activeReplay}
-                  replayTime={replayTime}
-                />
-              ) : (
-                <TacticalMapCanvas
-                  mapData={mapData}
-                  activeLayer={activeLayer}
-                  side={side}
-                  timeFilter={timeFilter}
-                  patchEra={patchEra}
-                  showCallouts={showCallouts}
-                  utilityLayers={utilityLayers}
-                  selectedAbility={selectedAbility}
-                  setups={mapSection.defensiveSetups}
-                  selectedSetupId={selectedSetupId}
-                  jointBelief={jointBelief}
-                  signalEvidence={signalEvidence}
-                  jointSignals={mapSection.jointBayes?.signals || []}
-                  weaponProfile={mapSection.weapons[side]?.[selectedWeapon] || null}
-                  selectedWeapon={selectedWeapon}
-                  threatField={threatField}
-                  routeComparison={routeComparison}
-                  routeStartWorld={routeStartWorld}
-                  onSetRouteStart={setRouteStartWorld}
-                  wargameEval={wargameEval}
-                  counterUtil={counterUtil}
-                  customWaypoints={customWaypoints}
-                  onDropCounterUtil={handleDropCounterUtil}
-                  matchupAttackerSection={attackerMapSection}
-                  matchupDefenderSection={mapSection}
-                  matchupAttackerName={attackerDossier?.name}
-                  matchupDefenderName={dossier?.name}
-                  activeReplay={activeReplay}
-                  replayTime={replayTime}
-                  onSelectReplay={handleOpenReplay}
-                />
-              )}
-              {activeReplay && (
-                <ReplayDrawer
-                  replay={activeReplay}
-                  replayTime={replayTime}
-                  isPlaying={isPlaying}
-                  speed={replaySpeed}
-                  onTogglePlay={() => {
-                    if (replayTime >= 24.9) setReplayTime(0);
-                    setIsPlaying((p) => !p);
-                  }}
-                  onSeek={(t) => setReplayTime(t)}
-                  onSpeedChange={(s) => setReplaySpeed(s)}
-                  onClose={() => {
-                    setActiveReplayId(null);
-                    setIsPlaying(false);
-                  }}
-                />
-              )}
-            </>
-          )}
-        </section>
-
-        {/* RIGHT COLUMN */}
-        <section className="lg:col-span-4 h-[720px]">
+        {/* RIGHT SINGLE-SURFACE ARCHITECTURAL COMMAND INSPECTOR */}
+        <aside className="w-full lg:w-[440px] shrink-0 border-l border-white/10 h-[calc(100vh-88px)]">
           {dossier && mapSection ? (
             <EvidencePanel
               tab={panelTab}
@@ -1156,11 +1101,11 @@ export default function App() {
               corpus={index.corpus}
             />
           ) : (
-            <div className="h-full rounded-xl border border-slate-800 bg-slate-950/70 flex items-center justify-center text-xs font-mono text-slate-500">
-              Select team & map to inspect causal scouting intelligence.
+            <div className="h-full bg-[#0C0F15] flex items-center justify-center text-xs font-mono text-white/40">
+              Select team & map to inspect scouting intelligence.
             </div>
           )}
-        </section>
+        </aside>
       </main>
     </div>
   );
