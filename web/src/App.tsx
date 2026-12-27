@@ -39,6 +39,7 @@ import { evaluateJointBelief } from "./utils/jointBayes";
 import { buildThreatField, closestCallout, computeAntiStratRoutes } from "./utils/dijkstra";
 import { buildStageTimeoutCard, type EnemyEconomy } from "./utils/timeoutCommander";
 import { runAdversarial5v5MonteCarlo } from "./utils/monteCarlo5v5";
+import { runCoEvolutionArmsRace, type CoEvolutionArmsRaceResult } from "./utils/coevolution";
 import {
   COUNTER_UTIL_RADIUS,
   evaluateCounterfactualWargame,
@@ -195,6 +196,7 @@ export default function App() {
   const [autoUtilRecs, setAutoUtilRecs] = useState<OptimizedUtilityRecommendation[]>([]);
   const [timingDeltaSec, setTimingDeltaSec] = useState<number>(0);
   const [pendingAutoOpt, setPendingAutoOpt] = useState<boolean>(false);
+  const [coEvoResult, setCoEvoResult] = useState<CoEvolutionArmsRaceResult | null>(null);
 
   // v6 3D Hologram War-Table & 60-Second Stage Timeout Commander state
   const [view3D, setView3D] = useState<boolean>(false);
@@ -364,7 +366,9 @@ export default function App() {
   }, [mapData, mapSection, wargameEval, customWaypoints, counterUtil]);
 
   const activeReplay =
-    activeReplayId === "sim-5v5-live"
+    activeReplayId === "sim-coevo-survivor"
+      ? coEvoResult?.survivorPlayableReplay || null
+      : activeReplayId === "sim-5v5-live"
       ? monteCarlo5v5?.playableSimReplay || null
       : mapSection && activeReplayId
       ? mapSection.replays[activeReplayId] || null
@@ -466,7 +470,24 @@ export default function App() {
     }
   };
 
+  const handleRunCoEvo = () => {
+    if (!mapData || !mapSection || !wargameEval) return;
+    const execPath =
+      customWaypoints.length >= 2
+        ? customWaypoints
+        : wargameEval.counterfactualRoute.directRoute.pathWorld;
+    const res = runCoEvolutionArmsRace(mapData, mapSection, execPath, counterUtil);
+    setCoEvoResult(res);
+  };
+
   const handleOpenReplay = (replayId: string) => {
+    if (replayId === "sim-coevo-survivor") {
+      if (!coEvoResult?.survivorPlayableReplay) return;
+      setActiveReplayId("sim-coevo-survivor");
+      setReplayTime(0);
+      setIsPlaying(true);
+      return;
+    }
     if (replayId === "sim-5v5-live") {
       if (!monteCarlo5v5?.playableSimReplay) return;
       setActiveReplayId("sim-5v5-live");
@@ -533,6 +554,7 @@ export default function App() {
     setCustomWaypoints([]);
     setAutoUtilRecs([]);
     setTimingDeltaSec(0);
+    setCoEvoResult(null);
   };
 
   const handleApplyScenario = (sc: PresetScenario) => {
@@ -1148,6 +1170,12 @@ export default function App() {
               stackelberg={stackelberg}
               monteCarlo={monteCarlo5v5}
               onPlaySim5v5={() => handleOpenReplay("sim-5v5-live")}
+              coEvo={coEvoResult}
+              onRunCoEvo={handleRunCoEvo}
+              onPlayCoEvoSurvivor={() => {
+                setView3D(true);
+                handleOpenReplay("sim-coevo-survivor");
+              }}
               matchupAttackerSection={attackerMapSection}
               matchupDefenderSection={mapSection}
               matchupAttackerName={attackerDossier?.name}

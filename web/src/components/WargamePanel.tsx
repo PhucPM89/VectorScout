@@ -15,6 +15,7 @@ import {
 import type { CounterUtilKind, CounterUtilityItem, WargameEvaluation } from "../utils/wargame";
 import type { OptimizedUtilityRecommendation, StackelbergPlaybookResult } from "../utils/stackelberg";
 import type { MonteCarlo5v5Result } from "../utils/monteCarlo5v5";
+import type { CoEvolutionArmsRaceResult } from "../utils/coevolution";
 
 interface Props {
   activeTool: CounterUtilKind;
@@ -35,6 +36,9 @@ interface Props {
   stackelberg: StackelbergPlaybookResult | null;
   monteCarlo: MonteCarlo5v5Result | null;
   onPlaySim5v5: () => void;
+  coEvo: CoEvolutionArmsRaceResult | null;
+  onRunCoEvo: () => void;
+  onPlayCoEvoSurvivor: () => void;
   onOpenReplay: (replayId: string) => void;
 }
 
@@ -57,6 +61,9 @@ export const WargamePanel: React.FC<Props> = ({
   stackelberg,
   monteCarlo,
   onPlaySim5v5,
+  coEvo,
+  onRunCoEvo,
+  onPlayCoEvoSurvivor,
   onOpenReplay,
 }) => {
   return (
@@ -410,6 +417,103 @@ export const WargamePanel: React.FC<Props> = ({
           )}
         </div>
       )}
+
+      {/* 5. 6-GENERATION RED-vs-BLUE CO-EVOLUTIONARY ARMS RACE (v11 ANTI-ANTI-STRAT SURVIVOR) */}
+      <div className="pt-4 border-t border-white/10 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <div className="font-display text-base font-extrabold tracking-wider uppercase text-white">
+              Red-vs-Blue Co-Evolution Arms Race
+            </div>
+            <div className="text-[10.5px] font-mono text-white/45">
+              6-gen adversarial coach adaptation → Nash Anti-Anti-Strat Survivor
+            </div>
+          </div>
+          <button
+            onClick={onRunCoEvo}
+            className="px-3 py-1.5 rounded bg-[#FF4655] hover:bg-[#E13B49] text-white text-[11px] font-mono font-bold transition shrink-0"
+          >
+            {coEvo ? "Re-Evolve 6G" : "Run 6-Gen Race"}
+          </button>
+        </div>
+
+        {coEvo && (
+          <div className="space-y-3">
+            <div className="grid grid-cols-3 gap-2">
+              <div>
+                <div className="text-[10px] font-mono text-white/45 uppercase">Naive Collapses</div>
+                <div className="font-display text-2xl font-black text-[#FF4655] leading-tight">
+                  {Math.round(coEvo.naiveCollapsedWinRate * 100)}%
+                </div>
+                <div className="text-[10px] font-mono text-white/45">
+                  from {Math.round(coEvo.naiveGen1PeakWinRate * 100)}% static
+                </div>
+              </div>
+              <div>
+                <div className="text-[10px] font-mono text-white/45 uppercase">Survivor Floor</div>
+                <div className="font-display text-2xl font-black text-[#10B981] leading-tight">
+                  {Math.round(coEvo.survivorWorstCaseWinRate * 100)}%
+                </div>
+                <div className="text-[10px] font-mono text-[#10B981]">
+                  Site {coEvo.survivorSite} Nash
+                </div>
+              </div>
+              <div>
+                <div className="text-[10px] font-mono text-white/45 uppercase">Regret Shield</div>
+                <div className="font-display text-2xl font-black text-white leading-tight">
+                  +{Math.max(0, coEvo.survivorRegretShieldPct).toFixed(0)}%
+                </div>
+                <button
+                  onClick={onPlayCoEvoSurvivor}
+                  className="text-[10px] font-mono font-bold text-[#10B981] hover:underline"
+                >
+                  ▶ Play Survivor 3D
+                </button>
+              </div>
+            </div>
+
+            {/* Live 6-Generation Arms Race Convergence SVG */}
+            <svg viewBox="0 0 360 88" className="w-full h-[88px] bg-white/[0.02] rounded border border-white/10">
+              <line x1="24" y1="70" x2="346" y2="70" stroke="rgba(255,255,255,0.1)" />
+              <line x1="24" y1="40" x2="346" y2="40" stroke="rgba(255,255,255,0.08)" strokeDasharray="3 3" />
+              {/* Naive Gen-1 Collapse Line (Crimson) */}
+              <polyline
+                fill="none"
+                stroke="#FF4655"
+                strokeWidth="2"
+                strokeDasharray="4 2"
+                points={coEvo.generations
+                  .map((g, i) => `${30 + i * 60},${72 - Math.round(g.naiveStratWinRate * 56)}`)
+                  .join(" ")}
+              />
+              {/* Co-Evolved Survivor Floor Line (Emerald) */}
+              <polyline
+                fill="none"
+                stroke="#10B981"
+                strokeWidth="2.5"
+                points={coEvo.generations
+                  .map((g, i) => `${30 + i * 60},${72 - Math.round(g.evolvedSurvivorWinRate * 56)}`)
+                  .join(" ")}
+              />
+              {coEvo.generations.map((g, i) => {
+                const x = 30 + i * 60;
+                return (
+                  <g key={g.generation}>
+                    <circle cx={x} cy={72 - Math.round(g.evolvedSurvivorWinRate * 56)} r="3.5" fill="#10B981" />
+                    <circle cx={x} cy={72 - Math.round(g.naiveStratWinRate * 56)} r="3" fill="#FF4655" />
+                    <text x={x} y="83" fill="rgba(255,255,255,0.45)" fontSize="8" fontFamily="monospace" textAnchor="middle">
+                      G{g.generation}
+                    </text>
+                  </g>
+                );
+              })}
+              <text x="344" y="13" fill="#10B981" fontSize="8" fontFamily="monospace" textAnchor="end">
+                ― Co-Evolved Survivor · -- Naive Static
+              </text>
+            </svg>
+          </div>
+        )}
+      </div>
     </div>
   );
 };

@@ -19,6 +19,7 @@ import {
 } from "../stackelberg";
 import { auditHabitPersistence, buildStageTimeoutCard } from "../timeoutCommander";
 import { runAdversarial5v5MonteCarlo } from "../monteCarlo5v5";
+import { runCoEvolutionArmsRace } from "../coevolution";
 
 const DATA_ROOT = path.resolve(__dirname, "../../../public/data");
 const lotusMap = JSON.parse(fs.readFileSync(path.join(DATA_ROOT, "maps/lotus.json"), "utf8")) as MapData;
@@ -263,5 +264,22 @@ describe("VectorScout v5 Mathematical & Real-GRID Contract Suite", () => {
     expect(Object.keys(mc.playableSimReplay.players).length).toBe(10);
     expect(Object.keys(mc.playableSimReplay.tracks).length).toBe(10);
     expect(mc.playableSimReplay.replayId).toBe("sim-5v5-live");
+  });
+
+  it("VectorScout v11 6-Generation Red-vs-Blue Co-Evolution Arms Race discovers resilient Anti-Anti-Strat Survivor", () => {
+    const start: [number, number] = [lotusMap.landmarks.attackerSpawn.x, lotusMap.landmarks.attackerSpawn.y];
+    const recs = optimizeCounterUtilityKit(lotusMap, g2Lotus, "all", start, "auto", 3);
+    const wg = evaluateCounterfactualWargame(lotusMap, g2Lotus, "all", start, "auto", recs.map((r) => r.item), 0);
+    const coevo = runCoEvolutionArmsRace(
+      lotusMap,
+      g2Lotus,
+      wg.counterfactualRoute.directRoute.pathWorld,
+      recs.map((r) => r.item)
+    );
+    expect(coevo.generations.length).toBe(6);
+    expect(coevo.survivorWorstCaseWinRate).toBeGreaterThan(0);
+    expect(coevo.survivorKit.length).toBe(3);
+    expect(coevo.survivorPlayableReplay.replayId).toBe("sim-coevo-survivor");
+    expect(Object.keys(coevo.survivorPlayableReplay.players).length).toBe(10);
   });
 });

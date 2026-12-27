@@ -28,6 +28,7 @@ import { evaluateSiteMatchup } from "../utils/matchup";
 import type { CounterUtilKind, CounterUtilityItem, WargameEvaluation } from "../utils/wargame";
 import type { OptimizedUtilityRecommendation, StackelbergPlaybookResult } from "../utils/stackelberg";
 import type { MonteCarlo5v5Result } from "../utils/monteCarlo5v5";
+import type { CoEvolutionArmsRaceResult } from "../utils/coevolution";
 import { WargamePanel } from "./WargamePanel";
 
 export type PanelTab = "callouts" | "tells" | "route" | "wargame" | "setups" | "operator" | "backtest" | "matchup";
@@ -70,6 +71,9 @@ interface Props {
   stackelberg: StackelbergPlaybookResult | null;
   monteCarlo: MonteCarlo5v5Result | null;
   onPlaySim5v5: () => void;
+  coEvo: CoEvolutionArmsRaceResult | null;
+  onRunCoEvo: () => void;
+  onPlayCoEvoSurvivor: () => void;
   // Matchup
   matchupAttackerSection?: TeamMapSection | null;
   matchupDefenderSection?: TeamMapSection | null;
@@ -117,6 +121,9 @@ export const EvidencePanel: React.FC<Props> = ({
   stackelberg,
   monteCarlo,
   onPlaySim5v5,
+  coEvo,
+  onRunCoEvo,
+  onPlayCoEvoSurvivor,
   matchupAttackerSection,
   matchupDefenderSection,
   matchupAttackerName,
@@ -193,6 +200,9 @@ export const EvidencePanel: React.FC<Props> = ({
             stackelberg={stackelberg}
             monteCarlo={monteCarlo}
             onPlaySim5v5={onPlaySim5v5}
+            coEvo={coEvo}
+            onRunCoEvo={onRunCoEvo}
+            onPlayCoEvoSurvivor={onPlayCoEvoSurvivor}
             onOpenReplay={onOpenReplay}
           />
         )}
