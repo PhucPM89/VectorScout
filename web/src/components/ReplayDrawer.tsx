@@ -1,6 +1,7 @@
 import React from "react";
-import { Pause, Play, RotateCcw, X, Radio } from "lucide-react";
+import { Pause, Play, RotateCcw, X, Radio, GitFork } from "lucide-react";
 import type { MiniReplay } from "../types";
+import type { ForkInterventionKind, ParallelRealityForkResult } from "../utils/timelineFork";
 
 interface Props {
   replay: MiniReplay;
@@ -11,6 +12,10 @@ interface Props {
   onSeek: (t: number) => void;
   onSpeedChange: (s: number) => void;
   onClose: () => void;
+  isRealProReplay?: boolean;
+  activeFork?: ParallelRealityForkResult | null;
+  onForkReality?: (kind: ForkInterventionKind) => void;
+  onExitFork?: () => void;
 }
 
 function formatWinType(wt: string): string {
@@ -30,6 +35,10 @@ export const ReplayDrawer: React.FC<Props> = ({
   onSeek,
   onSpeedChange,
   onClose,
+  isRealProReplay = false,
+  activeFork = null,
+  onForkReality,
+  onExitFork,
 }) => {
   const maxT = 25.0;
   const activeEvents = [
@@ -132,6 +141,59 @@ export const ReplayDrawer: React.FC<Props> = ({
               t={ev.t.toFixed(1)}s · {ev.text}
             </span>
           ))}
+        </div>
+      )}
+
+      {/* VectorScout v12: PARALLEL REALITY FORK DIRECTLY ON REAL GRID PRO REPLAYS! */}
+      {(isRealProReplay || activeFork) && onForkReality && (
+        <div className="mt-2.5 pt-2.5 border-t border-white/10 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-[10.5px] font-mono font-bold text-[#10B981]">
+              <GitFork className="w-3.5 h-3.5" />
+              {activeFork
+                ? `PARALLEL TIMELINE FORKED @ t=${activeFork.forkSec}s`
+                : `FORK REAL PRO ROUND @ t=${Math.max(1, Math.min(16, Math.round(replayTime)))}s`}
+            </span>
+            <div className="flex items-center gap-1.5">
+              {(
+                [
+                  ["smoke_kill_angle", "Smoke Kill LOS"],
+                  ["site_pivot_call", "IGL Site Pivot"],
+                  ["flash_trade_swing", "Flash Swing"],
+                ] as const
+              ).map(([kind, lbl]) => (
+                <button
+                  key={kind}
+                  onClick={() => onForkReality(kind)}
+                  className={`px-2 py-1 rounded text-[10px] font-mono font-bold transition ${
+                    activeFork?.intervention === kind
+                      ? "bg-[#10B981] text-[#080A0F]"
+                      : "bg-white/[0.06] hover:bg-white/[0.14] text-white/85"
+                  }`}
+                >
+                  ⚡ {lbl}
+                </button>
+              ))}
+              {activeFork && onExitFork && (
+                <button
+                  onClick={onExitFork}
+                  className="px-2 py-1 rounded text-[10px] font-mono text-white/55 hover:text-white border border-white/15"
+                >
+                  Real GRID
+                </button>
+              )}
+            </div>
+          </div>
+
+          {activeFork && (
+            <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded bg-[#10B981]/10 border-l-2 border-[#10B981] text-[10.5px] font-mono">
+              <span className="text-white/80 truncate">{activeFork.originalKillSummary}</span>
+              <span className="text-[#10B981] font-bold shrink-0">
+                Fork ATK Win {Math.round(activeFork.forkedAttackerWinRate * 100)}% · Victim Surv{" "}
+                {Math.round(activeFork.forkedSurvivalRate * 100)}%
+              </span>
+            </div>
+          )}
         </div>
       )}
     </div>

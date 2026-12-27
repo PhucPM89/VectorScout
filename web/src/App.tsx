@@ -40,6 +40,7 @@ import { buildThreatField, closestCallout, computeAntiStratRoutes } from "./util
 import { buildStageTimeoutCard, type EnemyEconomy } from "./utils/timeoutCommander";
 import { runAdversarial5v5MonteCarlo } from "./utils/monteCarlo5v5";
 import { runCoEvolutionArmsRace, type CoEvolutionArmsRaceResult } from "./utils/coevolution";
+import { forkRealProRound, type ForkInterventionKind, type ParallelRealityForkResult } from "./utils/timelineFork";
 import {
   COUNTER_UTIL_RADIUS,
   evaluateCounterfactualWargame,
@@ -197,6 +198,7 @@ export default function App() {
   const [timingDeltaSec, setTimingDeltaSec] = useState<number>(0);
   const [pendingAutoOpt, setPendingAutoOpt] = useState<boolean>(false);
   const [coEvoResult, setCoEvoResult] = useState<CoEvolutionArmsRaceResult | null>(null);
+  const [activeFork, setActiveFork] = useState<ParallelRealityForkResult | null>(null);
 
   // v6 3D Hologram War-Table & 60-Second Stage Timeout Commander state
   const [view3D, setView3D] = useState<boolean>(false);
@@ -365,14 +367,19 @@ export default function App() {
     return runAdversarial5v5MonteCarlo(mapData, mapSection, execPath, counterUtil, 160);
   }, [mapData, mapSection, wargameEval, customWaypoints, counterUtil]);
 
+  const rawRealReplay =
+    mapSection && activeReplayId && activeReplayId !== "sim-coevo-survivor" && activeReplayId !== "sim-5v5-live"
+      ? mapSection.replays[activeReplayId] || null
+      : null;
+
   const activeReplay =
-    activeReplayId === "sim-coevo-survivor"
+    activeFork && rawRealReplay
+      ? activeFork.forkedReplay
+      : activeReplayId === "sim-coevo-survivor"
       ? coEvoResult?.survivorPlayableReplay || null
       : activeReplayId === "sim-5v5-live"
       ? monteCarlo5v5?.playableSimReplay || null
-      : mapSection && activeReplayId
-      ? mapSection.replays[activeReplayId] || null
-      : null;
+      : rawRealReplay;
 
   // v6 Stage 60s Timeout Commander Card
   const timeoutCard = useMemo(() => {
@@ -480,7 +487,17 @@ export default function App() {
     setCoEvoResult(res);
   };
 
+  const handleForkReality = (kind: ForkInterventionKind) => {
+    if (!mapData || !mapSection || !rawRealReplay) return;
+    const forkSec = Math.max(1, Math.min(16, Math.round(replayTime)));
+    const res = forkRealProRound(mapData, mapSection, rawRealReplay, forkSec, kind, counterUtil);
+    setActiveFork(res);
+    setReplayTime(Math.max(0, forkSec - 0.8));
+    setIsPlaying(true);
+  };
+
   const handleOpenReplay = (replayId: string) => {
+    setActiveFork(null);
     if (replayId === "sim-coevo-survivor") {
       if (!coEvoResult?.survivorPlayableReplay) return;
       setActiveReplayId("sim-coevo-survivor");
@@ -555,6 +572,7 @@ export default function App() {
     setAutoUtilRecs([]);
     setTimingDeltaSec(0);
     setCoEvoResult(null);
+    setActiveFork(null);
   };
 
   const handleApplyScenario = (sc: PresetScenario) => {
@@ -1013,6 +1031,10 @@ export default function App() {
                       }}
                       onSeek={(t) => setReplayTime(t)}
                       onSpeedChange={(s) => setReplaySpeed(s)}
+                      isRealProReplay={Boolean(rawRealReplay)}
+                      activeFork={activeFork}
+                      onForkReality={handleForkReality}
+                      onExitFork={() => setActiveFork(null)}
                       onClose={() => {
                         setActiveReplayId(null);
                         setIsPlaying(false);

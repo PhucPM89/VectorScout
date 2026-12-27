@@ -20,6 +20,7 @@ import {
 import { auditHabitPersistence, buildStageTimeoutCard } from "../timeoutCommander";
 import { runAdversarial5v5MonteCarlo } from "../monteCarlo5v5";
 import { runCoEvolutionArmsRace } from "../coevolution";
+import { forkRealProRound } from "../timelineFork";
 
 const DATA_ROOT = path.resolve(__dirname, "../../../public/data");
 const lotusMap = JSON.parse(fs.readFileSync(path.join(DATA_ROOT, "maps/lotus.json"), "utf8")) as MapData;
@@ -281,5 +282,20 @@ describe("VectorScout v5 Mathematical & Real-GRID Contract Suite", () => {
     expect(coevo.survivorKit.length).toBe(3);
     expect(coevo.survivorPlayableReplay.replayId).toBe("sim-coevo-survivor");
     expect(Object.keys(coevo.survivorPlayableReplay.players).length).toBe(10);
+  });
+
+  it("VectorScout v12 Parallel Reality Fork preserves real GRID tracks up to t_fork and simulates counterfactual future", () => {
+    const firstReplay = Object.values(g2Lotus.replays)[0];
+    expect(firstReplay).toBeDefined();
+
+    const forked = forkRealProRound(lotusMap, g2Lotus, firstReplay, 4, "smoke_kill_angle");
+    expect(forked.forkSec).toBe(4);
+    expect(forked.forkedAttackerWinRate).toBeGreaterThanOrEqual(0);
+    expect(forked.forkedAttackerWinRate).toBeLessThanOrEqual(1);
+    expect(forked.forkedSurvivalRate).toBeGreaterThanOrEqual(0);
+    expect(Object.keys(forked.forkedReplay.tracks).length).toBe(Object.keys(firstReplay.tracks).length);
+    // Verify exact real GRID track preservation at t=0
+    const pid = Object.keys(firstReplay.tracks)[0];
+    expect(forked.forkedReplay.tracks[pid][0]).toEqual(firstReplay.tracks[pid][0]);
   });
 });
