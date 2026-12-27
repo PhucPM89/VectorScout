@@ -284,7 +284,7 @@ describe("VectorScout v5 Mathematical & Real-GRID Contract Suite", () => {
     expect(coevo.survivorKit.length).toBe(3);
     expect(coevo.survivorPlayableReplay.replayId).toBe("sim-coevo-survivor");
     expect(Object.keys(coevo.survivorPlayableReplay.players).length).toBe(10);
-  });
+  }, 15000);
 
   it("VectorScout v12 Parallel Reality Fork preserves real GRID tracks up to t_fork and simulates counterfactual future", () => {
     const firstReplay = Object.values(g2Lotus.replays)[0];

@@ -202,6 +202,7 @@ export default function App() {
   const [activeFork, setActiveFork] = useState<ParallelRealityForkResult | null>(null);
   const [cmdInput, setCmdInput] = useState<string>("");
   const [cmdToast, setCmdToast] = useState<string | null>(null);
+  const [briefChapter, setBriefChapter] = useState<number>(0);
 
   // v6 3D Hologram War-Table & 60-Second Stage Timeout Commander state
   const [view3D, setView3D] = useState<boolean>(false);
@@ -489,6 +490,41 @@ export default function App() {
     const res = runCoEvolutionArmsRace(mapData, mapSection, execPath, counterUtil);
     setCoEvoResult(res);
   };
+
+  useEffect(() => {
+    if (briefChapter <= 0 || !mapData || !mapSection) return;
+    if (briefChapter === 1) {
+      setView3D(true);
+      setActiveLayer("setups");
+      setPanelTab("tells");
+      setCmdToast("DIRECTOR CH 1/4: Opponent Setup Alpha + Empirical Bayes Weak-Site Exploit");
+    } else if (briefChapter === 2) {
+      setView3D(true);
+      setActiveLayer("wargame");
+      setPanelTab("wargame");
+      handleAutoOptimizeUtil();
+      setCmdToast("DIRECTOR CH 2/4: Submodular 3-Utility Smoke/Clear Cut on 3D War-Table");
+    } else if (briefChapter === 3) {
+      setView3D(true);
+      handleRunCoEvo();
+      setCmdToast("DIRECTOR CH 3/4: 6-Gen Red-vs-Blue Co-Evolutionary Arms Race -> Nash Survivor!");
+    } else if (briefChapter === 4) {
+      const firstRp = Object.values(mapSection.replays)[0];
+      if (firstRp) {
+        setActiveReplayId(firstRp.replayId);
+        const fk = forkRealProRound(mapData, mapSection, firstRp, 4, "smoke_kill_angle", counterUtil);
+        setActiveFork(fk);
+        setReplayTime(3.2);
+        setIsPlaying(true);
+      }
+      setCmdToast("DIRECTOR CH 4/4: Real GRID Pro Round Parallel Reality Fork LIVE in 3D!");
+    }
+    const timer = window.setTimeout(() => {
+      setBriefChapter((c) => (c > 0 && c < 4 ? c + 1 : 0));
+    }, 5500);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [briefChapter]);
 
   const handleRunCommand = (rawText?: string) => {
     const q = (rawText ?? cmdInput).trim();
@@ -884,6 +920,17 @@ export default function App() {
               <Download className="w-3.5 h-3.5" />
             </button>
 
+            <button
+              onClick={() => setBriefChapter((c) => (c > 0 ? 0 : 1))}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-mono font-bold transition ${
+                briefChapter > 0
+                  ? "bg-[#10B981] border-[#10B981] text-[#080A0F] animate-pulse"
+                  : "bg-[#111419] hover:border-[#10B981] border-[#262C36] text-[#10B981]"
+              }`}
+              title="Launch Autonomous 4-Chapter 3D Broadcast Coach Director"
+            >
+              {briefChapter > 0 ? `■ Ch ${briefChapter}/4` : "▶ Auto-Brief"}
+            </button>
             <button
               onClick={() => setWorkflowOpen(true)}
               className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#111419] hover:border-[#4B5563] border border-[#262C36] text-[#9CA3AF] hover:text-white text-xs font-mono transition"
