@@ -17,6 +17,7 @@ import {
   solveSpatialStackelbergPlaybook,
   solveZeroSumMinimax,
 } from "../stackelberg";
+import { auditHabitPersistence, buildStageTimeoutCard } from "../timeoutCommander";
 
 const DATA_ROOT = path.resolve(__dirname, "../../../public/data");
 const lotusMap = JSON.parse(fs.readFileSync(path.join(DATA_ROOT, "maps/lotus.json"), "utf8")) as MapData;
@@ -192,5 +193,23 @@ describe("VectorScout v5 Mathematical & Real-GRID Contract Suite", () => {
         expect(distM).toBeGreaterThan(25);
       }
     }
+  });
+
+  it("Stage 60s Timeout Commander modulates Op threat by Economy (Full > Force > Eco=0) & audits patch persistence", () => {
+    const start: [number, number] = [lotusMap.landmarks.attackerSpawn.x, lotusMap.landmarks.attackerSpawn.y];
+    const belief = evaluateJointBelief(g2Lotus.jointBayes, { "sig-haunt-b-site": "spotted" });
+    const recs = optimizeCounterUtilityKit(lotusMap, g2Lotus, "all", start, "auto", 3);
+    const wg = evaluateCounterfactualWargame(lotusMap, g2Lotus, "all", start, "auto", recs.map((r) => r.item), 0);
+    const pb = solveSpatialStackelbergPlaybook(lotusMap, g2Lotus, "all", start, recs.map((r) => r.item));
+
+    const fullCard = buildStageTimeoutCard("G2 Esports", lotusMap, g2Lotus, "full", "7-9", belief, wg, pb, recs);
+    const ecoCard = buildStageTimeoutCard("G2 Esports", lotusMap, g2Lotus, "eco", "8-9", belief, wg, pb, recs);
+
+    expect(fullCard.steps.length).toBeGreaterThanOrEqual(2);
+    expect(ecoCard.opThreatPct).toBe(0);
+    expect(fullCard.spokenScript).toContain("G2 Esports");
+    expect(auditHabitPersistence(0.5, 0.64, 0.14, 146).tier).toBe("PATCH_SHIFTING");
+    expect(auditHabitPersistence(0.5, 0.52, 0.02, 146).tier).toBe("LOCKED_META");
+    expect(auditHabitPersistence(0.5, undefined, 0, 6).tier).toBe("LOW_N_VOLATILE");
   });
 });

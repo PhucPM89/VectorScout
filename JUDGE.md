@@ -1,4 +1,4 @@
-# VectorScout v5 — 30-Second Judge Fast-Path
+# VectorScout v6 — 30-Second Judge Fast-Path
 
 > **Cloud9 × JetBrains: Sky's The Limit Hackathon 2026**
 > **Category 1:** VALORANT / Game Changers Tactical Scouting, Utility & Operator Profiler
@@ -8,6 +8,10 @@
 
 ## 1. Live Interactive Verification (Zero Login, Zero Setup)
 Open **[https://phucpm89.github.io/VectorScout/](https://phucpm89.github.io/VectorScout/)** and click the **1-Click Scenarios** bar at the top:
+
+1. **`🧊 3D Hologram Table` + `⏱ 60s Timeout`** (`0–12s`):
+   - Orbit the **60fps 3D Extruded Tactical War-Table** (`wallHex` extruded to real `ΔZ` elevation, 3D parabolic utility arcs, 3D Smoke Domes clipping 4D Operator lasers, marching emerald Dijkstra execute pulse).
+   - Click **`60s Timeout`** in the header to toggle **Full / Force / Eco** enemy economy, inspect the **Next-Match Habit Persistence Audit** (`LOCKED META` vs `PATCH SHIFTING`), and click **`🔊 Speak IGL Call`** for a live spoken tactical timeout script.
 
 1. **`⚡ Wargame + Stackelberg`** (`0–10s`):
    - Click **`⚡ Auto-Optimize 3-Util`** in the right panel (or click anywhere on the Riot-aligned Lotus minimap to drop Smokes / Shock Clears / Recon).

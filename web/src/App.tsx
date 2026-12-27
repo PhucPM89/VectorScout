@@ -16,6 +16,8 @@ import {
   Cpu,
   CheckCircle2,
   Zap,
+  Box,
+  Timer,
 } from "lucide-react";
 import type {
   ActiveLayer,
@@ -31,8 +33,11 @@ import { TacticalMapCanvas } from "./components/TacticalMapCanvas";
 import { ReplayDrawer } from "./components/ReplayDrawer";
 import { EvidencePanel, type PanelTab } from "./components/EvidencePanel";
 import { WorkflowModal } from "./components/WorkflowModal";
+import { Hologram3DCanvas } from "./components/Hologram3DCanvas";
+import { TimeoutDrawer } from "./components/TimeoutDrawer";
 import { evaluateJointBelief } from "./utils/jointBayes";
 import { buildThreatField, closestCallout, computeAntiStratRoutes } from "./utils/dijkstra";
+import { buildStageTimeoutCard, type EnemyEconomy } from "./utils/timeoutCommander";
 import {
   COUNTER_UTIL_RADIUS,
   evaluateCounterfactualWargame,
@@ -58,9 +63,23 @@ interface PresetScenario {
   tab: PanelTab;
   signals?: Record<string, SignalEvidenceState>;
   autoOptimizeUtil?: boolean;
+  open3D?: boolean;
 }
 
 const PRESET_SCENARIOS: PresetScenario[] = [
+  {
+    id: "g2-3d-holo",
+    label: "🧊 3D Hologram Table",
+    hint: "Extruded 2.5D terrain + 3D utility arcs + 3D Smoke-clipped 4D Op lasers",
+    mode: "opponent",
+    teamId: "96",
+    mapName: "lotus",
+    side: "defender",
+    layer: "wargame",
+    tab: "wargame",
+    autoOptimizeUtil: true,
+    open3D: true,
+  },
   {
     id: "g2-wargame-nash",
     label: "⚡ Wargame + Stackelberg",
@@ -174,6 +193,12 @@ export default function App() {
   const [autoUtilRecs, setAutoUtilRecs] = useState<OptimizedUtilityRecommendation[]>([]);
   const [timingDeltaSec, setTimingDeltaSec] = useState<number>(0);
   const [pendingAutoOpt, setPendingAutoOpt] = useState<boolean>(false);
+
+  // v6 3D Hologram War-Table & 60-Second Stage Timeout Commander state
+  const [view3D, setView3D] = useState<boolean>(false);
+  const [timeoutOpen, setTimeoutOpen] = useState<boolean>(false);
+  const [enemyEconomy, setEnemyEconomy] = useState<EnemyEconomy>("full");
+  const [scoreline, setScoreline] = useState<string>("7-9");
 
   useEffect(() => {
     fetch("./data/index.json")
@@ -318,13 +343,34 @@ export default function App() {
 
   // v5 OMWU Spatial Stackelberg-Nash Minimax Playbook
   const stackelberg = useMemo(() => {
-    if (!mapData || !mapSection || (activeLayer !== "wargame" && panelTab !== "wargame")) return null;
+    if (!mapData || !mapSection || (activeLayer !== "wargame" && panelTab !== "wargame" && !timeoutOpen)) return null;
     const start: [number, number] = routeStartWorld || [
       mapData.landmarks.attackerSpawn.x,
       mapData.landmarks.attackerSpawn.y,
     ];
     return solveSpatialStackelbergPlaybook(mapData, mapSection, timeFilter, start, counterUtil);
-  }, [mapData, mapSection, activeLayer, panelTab, timeFilter, routeStartWorld, counterUtil]);
+  }, [mapData, mapSection, activeLayer, panelTab, timeoutOpen, timeFilter, routeStartWorld, counterUtil]);
+
+  // v6 Stage 60s Timeout Commander Card
+  const timeoutCard = useMemo(() => {
+    if (!timeoutOpen || !dossier || !mapData || !mapSection) return null;
+    const start: [number, number] = routeStartWorld || [
+      mapData.landmarks.attackerSpawn.x,
+      mapData.landmarks.attackerSpawn.y,
+    ];
+    const recs = autoUtilRecs.length > 0 ? autoUtilRecs : optimizeCounterUtilityKit(mapData, mapSection, timeFilter, start, routeTargetSite, 3);
+    return buildStageTimeoutCard(
+      dossier.name,
+      mapData,
+      mapSection,
+      enemyEconomy,
+      scoreline,
+      jointBelief,
+      wargameEval,
+      stackelberg,
+      recs
+    );
+  }, [timeoutOpen, dossier, mapData, mapSection, routeStartWorld, autoUtilRecs, timeFilter, routeTargetSite, enemyEconomy, scoreline, jointBelief, wargameEval, stackelberg]);
 
   const handleAutoOptimizeUtil = () => {
     if (!mapData || !mapSection) return;
@@ -476,6 +522,7 @@ export default function App() {
     setCounterUtil([]);
     setAutoUtilRecs([]);
     setTimingDeltaSec(0);
+    setView3D(Boolean(sc.open3D));
     if (sc.autoOptimizeUtil) setPendingAutoOpt(true);
   };
 
@@ -557,7 +604,7 @@ export default function App() {
                   Vector<span className="text-sky-400">Scout</span>
                 </h1>
                 <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">
-                  v5 WARGAME + STACKELBERG
+                  v6 3D HOLOGRAM + STACKELBERG
                 </span>
                 {index.walkforward && (
                   <button
@@ -697,6 +744,27 @@ export default function App() {
             )}
 
             <button
+              onClick={() => setTimeoutOpen(true)}
+              disabled={!mapSection}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/60 text-amber-200 text-xs font-bold transition disabled:opacity-40"
+              title="Open 60-Second Live Stage Timeout Call-Card + Voice IGL Script"
+            >
+              <Timer className="w-3.5 h-3.5" /> 60s Timeout
+            </button>
+
+            <button
+              onClick={() => setView3D((v) => !v)}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-bold transition ${
+                view3D
+                  ? "bg-cyan-500/25 border-cyan-400 text-cyan-100"
+                  : "bg-slate-900 hover:border-cyan-500/60 border-slate-700 text-cyan-300"
+              }`}
+              title="Switch between 2D Tactical Minimap and 3D Extruded Hologram War-Table"
+            >
+              <Box className="w-3.5 h-3.5" /> {view3D ? "2D Map" : "3D Holo"}
+            </button>
+
+            <button
               onClick={handleExportBrief}
               disabled={!mapSection}
               className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/50 text-sky-200 text-xs font-semibold transition disabled:opacity-40"
@@ -745,6 +813,16 @@ export default function App() {
         corpus={index.corpus}
         walkforward={index.walkforward}
         onJumpToBacktest={() => setPanelTab("backtest")}
+      />
+
+      <TimeoutDrawer
+        open={timeoutOpen}
+        onClose={() => setTimeoutOpen(false)}
+        enemyEconomy={enemyEconomy}
+        onEconomyChange={setEnemyEconomy}
+        scoreline={scoreline}
+        onScorelineChange={setScoreline}
+        card={timeoutCard}
       />
 
       {/* MAIN 3-COLUMN TACTICAL WAR ROOM */}
@@ -951,37 +1029,47 @@ export default function App() {
             </div>
           ) : (
             <>
-              <TacticalMapCanvas
-                mapData={mapData}
-                activeLayer={activeLayer}
-                side={side}
-                timeFilter={timeFilter}
-                patchEra={patchEra}
-                showCallouts={showCallouts}
-                utilityLayers={utilityLayers}
-                selectedAbility={selectedAbility}
-                setups={mapSection.defensiveSetups}
-                selectedSetupId={selectedSetupId}
-                jointBelief={jointBelief}
-                signalEvidence={signalEvidence}
-                jointSignals={mapSection.jointBayes?.signals || []}
-                weaponProfile={mapSection.weapons[side]?.[selectedWeapon] || null}
-                selectedWeapon={selectedWeapon}
-                threatField={threatField}
-                routeComparison={routeComparison}
-                routeStartWorld={routeStartWorld}
-                onSetRouteStart={setRouteStartWorld}
-                wargameEval={wargameEval}
-                counterUtil={counterUtil}
-                onDropCounterUtil={handleDropCounterUtil}
-                matchupAttackerSection={attackerMapSection}
-                matchupDefenderSection={mapSection}
-                matchupAttackerName={attackerDossier?.name}
-                matchupDefenderName={dossier?.name}
-                activeReplay={activeReplay}
-                replayTime={replayTime}
-                onSelectReplay={handleOpenReplay}
-              />
+              {view3D && !activeReplay ? (
+                <Hologram3DCanvas
+                  mapData={mapData}
+                  mapSection={mapSection}
+                  routeComparison={routeComparison}
+                  wargameEval={wargameEval}
+                  counterUtil={counterUtil}
+                />
+              ) : (
+                <TacticalMapCanvas
+                  mapData={mapData}
+                  activeLayer={activeLayer}
+                  side={side}
+                  timeFilter={timeFilter}
+                  patchEra={patchEra}
+                  showCallouts={showCallouts}
+                  utilityLayers={utilityLayers}
+                  selectedAbility={selectedAbility}
+                  setups={mapSection.defensiveSetups}
+                  selectedSetupId={selectedSetupId}
+                  jointBelief={jointBelief}
+                  signalEvidence={signalEvidence}
+                  jointSignals={mapSection.jointBayes?.signals || []}
+                  weaponProfile={mapSection.weapons[side]?.[selectedWeapon] || null}
+                  selectedWeapon={selectedWeapon}
+                  threatField={threatField}
+                  routeComparison={routeComparison}
+                  routeStartWorld={routeStartWorld}
+                  onSetRouteStart={setRouteStartWorld}
+                  wargameEval={wargameEval}
+                  counterUtil={counterUtil}
+                  onDropCounterUtil={handleDropCounterUtil}
+                  matchupAttackerSection={attackerMapSection}
+                  matchupDefenderSection={mapSection}
+                  matchupAttackerName={attackerDossier?.name}
+                  matchupDefenderName={dossier?.name}
+                  activeReplay={activeReplay}
+                  replayTime={replayTime}
+                  onSelectReplay={handleOpenReplay}
+                />
+              )}
               {activeReplay && (
                 <ReplayDrawer
                   replay={activeReplay}
