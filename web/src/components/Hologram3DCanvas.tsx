@@ -1,13 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Rotate3d, Pause, Play } from "lucide-react";
 import type { MapData, MiniReplay, TeamMapSection } from "../types";
-import type { AntiStratComparison } from "../utils/dijkstra";
+import type { AntiStratComparison, ThreatField } from "../utils/dijkstra";
 import type { CounterUtilityItem, WargameEvaluation } from "../utils/wargame";
 
 interface Props {
   mapData: MapData;
   mapSection: TeamMapSection;
   routeComparison?: AntiStratComparison | null;
+  threatField?: ThreatField | null;
   wargameEval?: WargameEvaluation | null;
   counterUtil?: CounterUtilityItem[];
   customWaypoints?: Array<[number, number]>;
@@ -77,6 +78,7 @@ export const Hologram3DCanvas: React.FC<Props> = ({
   mapData,
   mapSection,
   routeComparison,
+  threatField = null,
   wargameEval,
   counterUtil = [],
   customWaypoints = [],
@@ -293,6 +295,37 @@ export const Hologram3DCanvas: React.FC<Props> = ({
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
+      }
+
+      // 2b. VectorScout v17: 3D VOLUMETRIC THREAT TERRAIN ELEVATION SPIRES!
+      if (threatField && !activeReplay) {
+        const g = threatField.gridSize;
+        const { minX, maxX, minY, maxY } = mapData.bounds;
+        const stride = Math.max(2, Math.floor(g / 22));
+        for (let r = 0; r < g; r += stride) {
+          const wy = minY + ((r + 0.5) / g) * (maxY - minY);
+          for (let c = 0; c < g; c += stride) {
+            const idx = r * g + c;
+            const risk = threatField.totalRisk[idx];
+            if (!threatField.walkable[idx] || risk < 0.28) continue;
+            const wx = minX + ((c + 0.5) / g) * (maxX - minX);
+            const [nx, ny] = geo.worldToNorm(wx, wy);
+            const h = Math.min(0.32, risk * 0.28);
+            const [bx, by] = project(nx, ny, 0.01);
+            const [tx, ty] = project(nx, ny, h);
+            const alpha = Math.min(0.85, 0.25 + risk * 0.55);
+            ctx.strokeStyle = risk > 0.62 ? `rgba(255, 70, 85, ${alpha})` : `rgba(250, 204, 21, ${alpha * 0.78})`;
+            ctx.lineWidth = risk > 0.62 ? 3.2 : 2.1;
+            ctx.beginPath();
+            ctx.moveTo(bx, by);
+            ctx.lineTo(tx, ty);
+            ctx.stroke();
+            ctx.fillStyle = risk > 0.62 ? "#FF4655" : "#FACC15";
+            ctx.beginPath();
+            ctx.arc(tx, ty, risk > 0.62 ? 2.6 : 1.8, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
       }
 
       // 3. Floating 3D Site Beacons
@@ -524,7 +557,7 @@ export const Hologram3DCanvas: React.FC<Props> = ({
 
     rafId = requestAnimationFrame(render);
     return () => cancelAnimationFrame(rafId);
-  }, [mapData, mapSection, minimapImg, geo, routeComparison, wargameEval, counterUtil, customWaypoints, activeReplay, replayTime, autoOrbit, followCam]);
+  }, [mapData, mapSection, minimapImg, geo, routeComparison, threatField, wargameEval, counterUtil, customWaypoints, activeReplay, replayTime, autoOrbit, followCam]);
 
   return (
     <div className="w-full max-w-[740px] mx-auto select-none">

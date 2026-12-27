@@ -320,7 +320,7 @@ export default function App() {
   const threatField = useMemo(() => {
     if (!mapData || !mapSection || activeLayer !== "route") return null;
     return buildThreatField(mapData, mapSection, timeFilter, jointBelief.sitePosteriors);
-  }, [mapData, mapSection, activeLayer, timeFilter, jointBelief]);
+  }, [mapData, mapSection, activeLayer, view3D, timeFilter, jointBelief]);
 
   const routeComparison = useMemo(() => {
     if (!mapData || !mapSection || !threatField || activeLayer !== "route") return null;
