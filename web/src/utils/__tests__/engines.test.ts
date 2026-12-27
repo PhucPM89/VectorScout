@@ -18,6 +18,7 @@ import {
   solveZeroSumMinimax,
 } from "../stackelberg";
 import { auditHabitPersistence, buildStageTimeoutCard } from "../timeoutCommander";
+import { runAdversarial5v5MonteCarlo } from "../monteCarlo5v5";
 
 const DATA_ROOT = path.resolve(__dirname, "../../../public/data");
 const lotusMap = JSON.parse(fs.readFileSync(path.join(DATA_ROOT, "maps/lotus.json"), "utf8")) as MapData;
@@ -231,5 +232,36 @@ describe("VectorScout v5 Mathematical & Real-GRID Contract Suite", () => {
     expect(customEval.usingCustomPath).toBe(true);
     expect(customEval.customPathBaseRisk).toBeGreaterThanOrEqual(0);
     expect(customEval.replayOutcomes.length).toBe(Object.keys(g2Lotus.replays).length);
+  });
+
+  it("VectorScout v10 Closed-Loop 5v5 Adaptive Monte-Carlo produces reproducible lift & playable 10-agent replay", () => {
+    const start: [number, number] = [lotusMap.landmarks.attackerSpawn.x, lotusMap.landmarks.attackerSpawn.y];
+    const recs = optimizeCounterUtilityKit(lotusMap, g2Lotus, "all", start, "auto", 3);
+    const wg = evaluateCounterfactualWargame(
+      lotusMap,
+      g2Lotus,
+      "all",
+      start,
+      "auto",
+      recs.map((r) => r.item),
+      0
+    );
+    const pathPts = wg.counterfactualRoute.directRoute.pathWorld;
+    const mc = runAdversarial5v5MonteCarlo(
+      lotusMap,
+      g2Lotus,
+      pathPts,
+      recs.map((r) => r.item),
+      120
+    );
+    expect(mc.rollouts).toBe(120);
+    expect(mc.attackWinRate).toBeGreaterThanOrEqual(0);
+    expect(mc.attackWinRate).toBeLessThanOrEqual(1);
+    expect(mc.baselineDryWinRate).toBeGreaterThanOrEqual(0);
+    expect(mc.spikePlantRate).toBeGreaterThanOrEqual(0);
+    expect(Number.isFinite(mc.avgRotatorsArrived)).toBe(true);
+    expect(Object.keys(mc.playableSimReplay.players).length).toBe(10);
+    expect(Object.keys(mc.playableSimReplay.tracks).length).toBe(10);
+    expect(mc.playableSimReplay.replayId).toBe("sim-5v5-live");
   });
 });

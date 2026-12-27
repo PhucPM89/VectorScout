@@ -27,6 +27,7 @@ import type { AntiStratComparison } from "../utils/dijkstra";
 import { evaluateSiteMatchup } from "../utils/matchup";
 import type { CounterUtilKind, CounterUtilityItem, WargameEvaluation } from "../utils/wargame";
 import type { OptimizedUtilityRecommendation, StackelbergPlaybookResult } from "../utils/stackelberg";
+import type { MonteCarlo5v5Result } from "../utils/monteCarlo5v5";
 import { WargamePanel } from "./WargamePanel";
 
 export type PanelTab = "callouts" | "tells" | "route" | "wargame" | "setups" | "operator" | "backtest" | "matchup";
@@ -67,6 +68,8 @@ interface Props {
   onTimingDeltaChange: (dt: number) => void;
   wargameEval: WargameEvaluation | null;
   stackelberg: StackelbergPlaybookResult | null;
+  monteCarlo: MonteCarlo5v5Result | null;
+  onPlaySim5v5: () => void;
   // Matchup
   matchupAttackerSection?: TeamMapSection | null;
   matchupDefenderSection?: TeamMapSection | null;
@@ -112,6 +115,8 @@ export const EvidencePanel: React.FC<Props> = ({
   onTimingDeltaChange,
   wargameEval,
   stackelberg,
+  monteCarlo,
+  onPlaySim5v5,
   matchupAttackerSection,
   matchupDefenderSection,
   matchupAttackerName,
@@ -186,6 +191,8 @@ export const EvidencePanel: React.FC<Props> = ({
             onTargetSiteChange={onRouteTargetSiteChange}
             wargameEval={wargameEval}
             stackelberg={stackelberg}
+            monteCarlo={monteCarlo}
+            onPlaySim5v5={onPlaySim5v5}
             onOpenReplay={onOpenReplay}
           />
         )}

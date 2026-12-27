@@ -38,6 +38,7 @@ import { TimeoutDrawer } from "./components/TimeoutDrawer";
 import { evaluateJointBelief } from "./utils/jointBayes";
 import { buildThreatField, closestCallout, computeAntiStratRoutes } from "./utils/dijkstra";
 import { buildStageTimeoutCard, type EnemyEconomy } from "./utils/timeoutCommander";
+import { runAdversarial5v5MonteCarlo } from "./utils/monteCarlo5v5";
 import {
   COUNTER_UTIL_RADIUS,
   evaluateCounterfactualWargame,
@@ -300,7 +301,6 @@ export default function App() {
   const mapSection = dossier && mapName ? dossier.maps[mapName] || null : null;
   const attackerMapSection = attackerDossier && mapName ? attackerDossier.maps[mapName] || null : null;
   const mapData = mapName ? mapCache[mapName] || null : null;
-  const activeReplay = mapSection && activeReplayId ? mapSection.replays[activeReplayId] || null : null;
 
   // Live Multi-Signal Joint Bayesian Belief evaluation (<1ms)
   const jointBelief = useMemo(
@@ -352,6 +352,23 @@ export default function App() {
     ];
     return solveSpatialStackelbergPlaybook(mapData, mapSection, timeFilter, start, counterUtil);
   }, [mapData, mapSection, activeLayer, panelTab, timeoutOpen, timeFilter, routeStartWorld, counterUtil]);
+
+  // v10 Closed-Loop 5v5 Adaptive Defender Rotation Monte-Carlo Simulator
+  const monteCarlo5v5 = useMemo(() => {
+    if (!mapData || !mapSection || !wargameEval) return null;
+    const execPath =
+      customWaypoints.length >= 2
+        ? customWaypoints
+        : wargameEval.counterfactualRoute.directRoute.pathWorld;
+    return runAdversarial5v5MonteCarlo(mapData, mapSection, execPath, counterUtil, 160);
+  }, [mapData, mapSection, wargameEval, customWaypoints, counterUtil]);
+
+  const activeReplay =
+    activeReplayId === "sim-5v5-live"
+      ? monteCarlo5v5?.playableSimReplay || null
+      : mapSection && activeReplayId
+      ? mapSection.replays[activeReplayId] || null
+      : null;
 
   // v6 Stage 60s Timeout Commander Card
   const timeoutCard = useMemo(() => {
@@ -450,6 +467,13 @@ export default function App() {
   };
 
   const handleOpenReplay = (replayId: string) => {
+    if (replayId === "sim-5v5-live") {
+      if (!monteCarlo5v5?.playableSimReplay) return;
+      setActiveReplayId("sim-5v5-live");
+      setReplayTime(0);
+      setIsPlaying(true);
+      return;
+    }
     if (!mapSection?.replays[replayId]) return;
     setActiveReplayId(replayId);
     setReplayTime(0);
@@ -1122,6 +1146,8 @@ export default function App() {
               onTimingDeltaChange={setTimingDeltaSec}
               wargameEval={wargameEval}
               stackelberg={stackelberg}
+              monteCarlo={monteCarlo5v5}
+              onPlaySim5v5={() => handleOpenReplay("sim-5v5-live")}
               matchupAttackerSection={attackerMapSection}
               matchupDefenderSection={mapSection}
               matchupAttackerName={attackerDossier?.name}

@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import type { CounterUtilKind, CounterUtilityItem, WargameEvaluation } from "../utils/wargame";
 import type { OptimizedUtilityRecommendation, StackelbergPlaybookResult } from "../utils/stackelberg";
+import type { MonteCarlo5v5Result } from "../utils/monteCarlo5v5";
 
 interface Props {
   activeTool: CounterUtilKind;
@@ -32,6 +33,8 @@ interface Props {
   onTargetSiteChange: (s: string) => void;
   wargameEval: WargameEvaluation | null;
   stackelberg: StackelbergPlaybookResult | null;
+  monteCarlo: MonteCarlo5v5Result | null;
+  onPlaySim5v5: () => void;
   onOpenReplay: (replayId: string) => void;
 }
 
@@ -52,6 +55,8 @@ export const WargamePanel: React.FC<Props> = ({
   onTargetSiteChange,
   wargameEval,
   stackelberg,
+  monteCarlo,
+  onPlaySim5v5,
   onOpenReplay,
 }) => {
   return (
@@ -327,6 +332,82 @@ export const WargamePanel: React.FC<Props> = ({
                 </div>
               ))}
           </div>
+        </div>
+      )}
+
+      {/* 4. CLOSED-LOOP 5v5 ADAPTIVE DEFENDER ROTATION MONTE-CARLO SIMULATOR (v10) */}
+      {monteCarlo && (
+        <div className="pt-4 border-t border-white/10 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <div className="font-display text-base font-extrabold tracking-wider uppercase text-white">
+                5v5 Adaptive Monte-Carlo ({monteCarlo.rollouts} Rollouts)
+              </div>
+              <div className="text-[10.5px] font-mono text-white/45">
+                Closed-loop 2.5D raycast + live defender rotations on contact/smoke
+              </div>
+            </div>
+            <button
+              onClick={onPlaySim5v5}
+              className="px-3 py-1.5 rounded bg-[#10B981] hover:bg-[#059669] text-[#080A0F] text-[11px] font-mono font-black inline-flex items-center gap-1.5 transition shrink-0"
+              title="Animate all 10 simulated agents executing, smoking, rotating, and planting on the 2D/3D War-Table"
+            >
+              <PlayCircle className="w-3.5 h-3.5" /> Play 5v5 Sim
+            </button>
+          </div>
+
+          <div className="grid grid-cols-3 gap-3">
+            <div>
+              <div className="text-[10px] font-mono text-white/45 uppercase">ATK Win Rate</div>
+              <div className="font-display text-2xl font-black text-white leading-tight">
+                {Math.round(monteCarlo.attackWinRate * 100)}%
+              </div>
+              <div
+                className={`text-[10.5px] font-mono ${
+                  monteCarlo.winRateLiftPct >= 0 ? "text-[#10B981]" : "text-[#FF4655]"
+                }`}
+              >
+                {monteCarlo.winRateLiftPct >= 0 ? "+" : ""}
+                {monteCarlo.winRateLiftPct}% vs dry ({Math.round(monteCarlo.baselineDryWinRate * 100)}%)
+              </div>
+            </div>
+            <div>
+              <div className="text-[10px] font-mono text-white/45 uppercase">Spike Plant</div>
+              <div className="font-display text-2xl font-black text-white leading-tight">
+                {Math.round(monteCarlo.spikePlantRate * 100)}%
+              </div>
+              <div className="text-[10.5px] font-mono text-white/45">
+                Entry surv {Math.round(monteCarlo.entrySurvivalRate * 100)}%
+              </div>
+            </div>
+            <div>
+              <div className="text-[10px] font-mono text-white/45 uppercase">Avg Rotators</div>
+              <div className="font-display text-2xl font-black text-white leading-tight">
+                {monteCarlo.avgRotatorsArrived.toFixed(1)}
+              </div>
+              <div className="text-[10.5px] font-mono text-white/45">
+                {monteCarlo.avgAttackAlive.toFixed(1)}v{monteCarlo.avgDefendAlive.toFixed(1)} end
+              </div>
+            </div>
+          </div>
+
+          {monteCarlo.ambushHotspots.length > 0 && (
+            <div className="space-y-1">
+              <div className="text-[10px] font-mono text-white/45 uppercase">
+                Top Adaptive Ambush Kill-Zones
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {monteCarlo.ambushHotspots.slice(0, 3).map((h) => (
+                  <span
+                    key={h.callout}
+                    className="px-2 py-0.5 rounded bg-white/[0.05] border border-white/10 text-[10.5px] font-mono text-white/80"
+                  >
+                    {h.callout} <span className="text-[#FF4655] font-bold">{h.kills} kills</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>
