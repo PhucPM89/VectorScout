@@ -369,7 +369,13 @@ export function stressTestAgainstReplays(
   timingDeltaSec = 0
 ): ReplayStressOutcome[] {
   const smokes = counterUtil.filter((u) => u.kind === "smoke");
+  const recons = counterUtil.filter((u) => u.kind === "recon");
+  const clears = counterUtil.filter((u) => u.kind === "clear");
   const schedule = sampleRouteSchedule(pathWorld);
+
+  // Authentic VALORANT smoke bloom window (~14s active once deployed for execute)
+  const smokeActiveStart = Math.max(0.5, 4.0);
+  const smokeActiveEnd = 18.0;
 
   return replays.map((rp) => {
     const defPids = Object.entries(rp.players)
@@ -377,10 +383,11 @@ export function stressTestAgainstReplays(
       .map(([pid, meta]) => ({ pid, name: meta.name, agent: meta.agent }));
 
     let firstUnblocked: { t: number; name: string; agent: string; pt: [number, number] } | null = null;
-    let firstSmokeBlocked: { t: number; name: string; agent: string; pt: [number, number] } | null = null;
+    let firstUtilSaved: { t: number; name: string; agent: string; pt: [number, number] } | null = null;
 
     for (const [sec, ax, ay] of schedule) {
       const evalT = Math.max(0.5, Math.min(24.5, sec + timingDeltaSec));
+      const smokeOnline = evalT >= smokeActiveStart && evalT <= smokeActiveEnd;
       for (const def of defPids) {
         const track = rp.tracks[def.pid];
         if (!track || track.length === 0) continue;
@@ -390,9 +397,17 @@ export function stressTestAgainstReplays(
         if (dist > 2600) continue; // >26m engagement threshold
         if (isBlockedByMapWall(mapData, ax, ay, dp[0], dp[1])) continue;
 
-        if (isBlockedBySmoke(ax, ay, dp[0], dp[1], smokes)) {
-          if (!firstSmokeBlocked) {
-            firstSmokeBlocked = { t: evalT, name: def.name, agent: def.agent, pt: [ax, ay] };
+        const blockedBySmoke = smokeOnline && isBlockedBySmoke(ax, ay, dp[0], dp[1], smokes);
+        const revealedByRecon = recons.some(
+          (rc) => Math.hypot(dp[0] - rc.x, dp[1] - rc.y) <= rc.radiusWorld + 450
+        );
+        const flushedByClear = clears.some(
+          (cl) => Math.hypot(dp[0] - cl.x, dp[1] - cl.y) <= cl.radiusWorld + 320
+        );
+
+        if (blockedBySmoke || revealedByRecon || flushedByClear) {
+          if (!firstUtilSaved) {
+            firstUtilSaved = { t: evalT, name: def.name, agent: def.agent, pt: [ax, ay] };
           }
           continue;
         }
@@ -417,18 +432,18 @@ export function stressTestAgainstReplays(
       };
     }
 
-    if (firstSmokeBlocked) {
+    if (firstUtilSaved) {
       return {
         replayId: rp.replayId,
         roundNum: rp.roundNum,
         opponent: rp.opponent,
         score: rp.score,
         status: "SAVED_BY_UTIL",
-        contactTimeSec: Number(firstSmokeBlocked.t.toFixed(1)),
-        defenderName: firstSmokeBlocked.name,
-        defenderAgent: firstSmokeBlocked.agent,
-        contactCallout: closestCallout(mapData, firstSmokeBlocked.pt[0], firstSmokeBlocked.pt[1]),
-        contactPoint: firstSmokeBlocked.pt,
+        contactTimeSec: Number(firstUtilSaved.t.toFixed(1)),
+        defenderName: firstUtilSaved.name,
+        defenderAgent: firstUtilSaved.agent,
+        contactCallout: closestCallout(mapData, firstUtilSaved.pt[0], firstUtilSaved.pt[1]),
+        contactPoint: firstUtilSaved.pt,
       };
     }
 

@@ -389,21 +389,23 @@ export const Hologram3DCanvas: React.FC<Props> = ({
           }
         }
 
-        for (const item of counterUtil) {
+        counterUtil.forEach((item, uIdx) => {
           const [nx, ny] = geo.worldToNorm(item.x, item.y);
           const [bx, by] = project(nx, ny, 0.02);
-          const [tx, ty] = project(nx, ny, 0.2);
+          const labelZ = 0.24 + (uIdx % 3) * 0.08;
+          const [rawTx, ty] = project(nx, ny, labelZ);
+          const tx = rawTx + (uIdx - 1) * 36;
           const radPx = Math.max(14, Math.min(46, (item.radiusWorld / geo.span) * 440));
           ctx.save();
-          const col = item.kind === "smoke" ? "#a78bfa" : item.kind === "clear" ? "#fbbf24" : "#34d399";
+          const col = item.kind === "smoke" ? "#A78BFA" : item.kind === "clear" ? "#F59E0B" : "#10B981";
           ctx.fillStyle =
             item.kind === "smoke"
-              ? "rgba(139, 92, 246, 0.36)"
+              ? "rgba(139, 92, 246, 0.34)"
               : item.kind === "clear"
-              ? "rgba(245, 158, 11, 0.28)"
-              : "rgba(16, 185, 129, 0.18)";
+              ? "rgba(245, 158, 11, 0.26)"
+              : "rgba(16, 185, 129, 0.16)";
           ctx.strokeStyle = col;
-          ctx.lineWidth = 1.8;
+          ctx.lineWidth = 1.6;
           ctx.beginPath();
           ctx.ellipse(bx, by, radPx, radPx * 0.55, 0, 0, Math.PI * 2);
           ctx.fill();
@@ -411,12 +413,29 @@ export const Hologram3DCanvas: React.FC<Props> = ({
           ctx.beginPath();
           ctx.arc(bx, by, radPx, Math.PI, 0);
           ctx.stroke();
-          ctx.font = "700 9px 'JetBrains Mono', monospace";
-          ctx.fillStyle = "#f8fafc";
+
+          // Crisp staggered leader line + non-overlapping matte tag
+          ctx.strokeStyle = "rgba(255,255,255,0.28)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(bx, by - radPx * 0.45);
+          ctx.lineTo(tx, ty);
+          ctx.stroke();
+
+          const lbl = item.kind.toUpperCase();
+          ctx.font = "700 8.5px 'JetBrains Mono', monospace";
+          const lw = ctx.measureText(lbl).width + 10;
+          ctx.fillStyle = "rgba(9, 11, 14, 0.92)";
+          ctx.fillRect(tx - lw / 2, ty - 14, lw, 14);
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(tx - lw / 2, ty - 14, lw, 14);
+          ctx.fillStyle = "#F8FAFC";
           ctx.textAlign = "center";
-          ctx.fillText(`${item.kind.toUpperCase()} 3D`, tx, ty - 6);
+          ctx.textBaseline = "middle";
+          ctx.fillText(lbl, tx, ty - 7);
           ctx.restore();
-        }
+        });
 
         const activePath =
           customWaypoints.length >= 2

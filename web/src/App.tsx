@@ -69,8 +69,8 @@ interface PresetScenario {
 const PRESET_SCENARIOS: PresetScenario[] = [
   {
     id: "g2-3d-holo",
-    label: "🧊 3D Hologram Table",
-    hint: "Extruded 2.5D terrain + 3D utility arcs + 3D Smoke-clipped 4D Op lasers",
+    label: "3D War-Table",
+    hint: "Textured Riot 3D floor + 3D utility arcs + 3D Smoke-clipped 4D Op lasers",
     mode: "opponent",
     teamId: "96",
     mapName: "lotus",
@@ -82,7 +82,7 @@ const PRESET_SCENARIOS: PresetScenario[] = [
   },
   {
     id: "g2-wargame-nash",
-    label: "⚡ Wargame + Stackelberg",
+    label: "Wargame + Nash",
     hint: "Auto-optimize 3 counter-utilities, cut 4D Op LOS & solve OMWU Minimax playbook",
     mode: "opponent",
     teamId: "96",
@@ -598,96 +598,92 @@ export default function App() {
   const availableSites = mapData ? Object.keys(mapData.landmarks.sites).sort() : ["A", "B"];
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#070B14] text-slate-100">
-      {/* TOP WAR-ROOM HEADER */}
-      <header className="sticky top-0 z-30 border-b border-slate-800/90 bg-[#070B14]/95 backdrop-blur-md">
-        <div className="max-w-[1640px] mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-sky-400 to-emerald-500 flex items-center justify-center shadow-lg shadow-sky-500/20">
-              <Radar className="w-5 h-5 text-slate-950 stroke-[2.4]" />
+    <div className="min-h-screen flex flex-col bg-[#090B0E] text-[#E5E7EB]">
+      {/* VCT MASTERS MATTE TACTICAL HEADER */}
+      <header className="sticky top-0 z-30 border-b border-[#1E232B] bg-[#090B0E]/95 backdrop-blur">
+        <div className="max-w-[1640px] mx-auto px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-[4px] bg-[#FF4655] flex items-center justify-center">
+              <Radar className="w-4 h-4 text-white stroke-[2.5]" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-base font-extrabold tracking-tight text-white">
-                  Vector<span className="text-sky-400">Scout</span>
+              <div className="flex items-center gap-2.5">
+                <h1 className="text-sm font-black tracking-tight text-white uppercase">
+                  Vector<span className="text-[#FF4655]">Scout</span>
                 </h1>
-                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">
-                  v7 TEXTURED 3D + STACKELBERG
-                </span>
                 {index.walkforward && (
                   <button
                     onClick={() => setPanelTab("backtest")}
-                    className="hidden sm:inline-flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 rounded bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/35 transition"
+                    className="hidden sm:inline-flex items-center gap-1 text-[10.5px] font-mono text-[#9CA3AF] hover:text-white transition"
                     title="Out-of-sample verified on 783 unseen maps — click for full calibration curve"
                   >
-                    <CheckCircle2 className="w-3 h-3 text-emerald-400" />
+                    <CheckCircle2 className="w-3 h-3 text-[#10B981]" />
                     +{index.walkforward.weakSitePrediction.brierSkillScorePct}% BSS ·{" "}
                     {(index.walkforward.weakSitePrediction.expectedCalibrationError * 100).toFixed(1)}% ECE
                   </button>
                 )}
               </div>
-              <div className="text-[10.5px] font-mono text-slate-400">
+              <div className="text-[10.5px] font-mono text-[#6B7280]">
                 {index.corpus.seriesCount} GRID series · {index.corpus.gamesCount} maps ·{" "}
-                {(index.corpus.roundsCount / 1000).toFixed(1)}k rds ·{" "}
-                {(index.corpus.utilityCastsCount / 1000).toFixed(0)}k 3D casts
+                {(index.corpus.roundsCount / 1000).toFixed(1)}k rds
               </div>
             </div>
           </div>
 
-          <div className="flex items-center bg-slate-900/90 border border-slate-800 rounded-lg p-0.5">
+          <div className="flex items-center bg-[#111419] border border-[#1E232B] rounded-md p-0.5">
             <button
               onClick={() => handleModeSwitch("opponent")}
-              className={`px-2.5 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1.5 ${
-                mode === "opponent" ? "bg-rose-500/20 text-rose-200 border border-rose-500/40" : "text-slate-400 hover:text-slate-200"
+              className={`px-2.5 py-1 rounded text-xs font-semibold transition flex items-center gap-1.5 ${
+                mode === "opponent" ? "bg-[#FF4655] text-white" : "text-[#9CA3AF] hover:text-white"
               }`}
             >
               <Eye className="w-3.5 h-3.5" /> Scout Opp
             </button>
             <button
               onClick={() => handleModeSwitch("self")}
-              className={`px-2.5 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1.5 ${
-                mode === "self" ? "bg-sky-500/25 text-sky-200 border border-sky-400/50" : "text-slate-400 hover:text-slate-200"
+              className={`px-2.5 py-1 rounded text-xs font-semibold transition flex items-center gap-1.5 ${
+                mode === "self" ? "bg-[#E5E7EB] text-[#090B0E]" : "text-[#9CA3AF] hover:text-white"
               }`}
             >
               <Shield className="w-3.5 h-3.5" /> C9 Self-Scout
             </button>
             <button
               onClick={() => handleModeSwitch("matchup")}
-              className={`px-2.5 py-1.5 rounded-md text-xs font-semibold transition flex items-center gap-1.5 ${
-                mode === "matchup" ? "bg-emerald-500/25 text-emerald-200 border border-emerald-400/50" : "text-slate-400 hover:text-slate-200"
+              className={`px-2.5 py-1 rounded text-xs font-semibold transition flex items-center gap-1.5 ${
+                mode === "matchup" ? "bg-[#E5E7EB] text-[#090B0E]" : "text-[#9CA3AF] hover:text-white"
               }`}
             >
-              <Swords className="w-3.5 h-3.5" /> H2H Matchup
+              <Swords className="w-3.5 h-3.5" /> H2H
             </button>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             {mode === "matchup" && (
               <div className="flex items-center gap-1.5">
-                <span className="text-[10px] font-mono text-rose-300 font-bold">ATK</span>
+                <span className="text-[10px] font-mono text-[#FF4655] font-bold">ATK</span>
                 <select
                   id="attacker-selector"
                   name="attackerTeamId"
                   value={attackerTeamId}
                   onChange={(e) => setAttackerTeamId(e.target.value)}
                   aria-label="Select Attacking Team"
-                  className="bg-slate-900 border border-rose-500/50 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-100 focus:outline-none"
+                  className="bg-[#111419] border border-[#262C36] rounded-md px-2.5 py-1 text-xs font-semibold text-white focus:outline-none"
                 >
                   {index.teams.map((t) => (
-                    <option key={t.teamId} value={t.teamId}>
+                    <option key={t.teamId} value={t.teamId} className="bg-[#111419]">
                       {t.name} ({t.games}g)
                     </option>
                   ))}
                 </select>
                 <button
                   onClick={handleSwapMatchupSides}
-                  className="p-1.5 rounded-lg bg-slate-900 border border-slate-700 hover:border-sky-400 text-slate-300 hover:text-white transition"
+                  className="p-1.5 rounded-md bg-[#111419] border border-[#262C36] hover:border-[#4B5563] text-[#9CA3AF] hover:text-white transition"
                   title="Swap ATK / DEF Teams"
                   aria-label="Swap Attack and Defense Teams"
                 >
                   <ArrowLeftRight className="w-3.5 h-3.5" />
                 </button>
-                <span className="text-[10px] font-mono text-cyan-300 font-bold">DEF</span>
+                <span className="text-[10px] font-mono text-[#9CA3AF] font-bold">DEF</span>
               </div>
             )}
 
@@ -697,10 +693,10 @@ export default function App() {
               value={teamId}
               onChange={(e) => setTeamId(e.target.value)}
               aria-label="Select Team"
-              className="bg-slate-900 border border-slate-700/90 hover:border-sky-500/60 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-100 focus:outline-none focus:border-sky-400"
+              className="bg-[#111419] border border-[#262C36] hover:border-[#4B5563] rounded-md px-2.5 py-1 text-xs font-semibold text-white focus:outline-none"
             >
               {(mode === "matchup" ? index.teams : filteredTeams).map((t) => (
-                <option key={t.teamId} value={t.teamId}>
+                <option key={t.teamId} value={t.teamId} className="bg-[#111419]">
                   {t.name} ({t.circuit} · {t.games}g)
                 </option>
               ))}
@@ -712,41 +708,41 @@ export default function App() {
               value={mapName}
               onChange={(e) => handleMapChange(e.target.value)}
               aria-label="Select Map"
-              className="bg-slate-900 border border-slate-700/90 hover:border-sky-500/60 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-100 uppercase focus:outline-none focus:border-sky-400"
+              className="bg-[#111419] border border-[#262C36] hover:border-[#4B5563] rounded-md px-2.5 py-1 text-xs font-semibold text-white uppercase focus:outline-none"
             >
               {dossier &&
                 Object.entries(dossier.maps)
                   .sort((a, b) => b[1].defRounds + b[1].atkRounds - (a[1].defRounds + a[1].atkRounds))
                   .map(([m, sec]) => (
-                    <option key={m} value={m}>
-                      {m.toUpperCase()} ({sec.games}g · {sec.defRounds + sec.atkRounds} rds)
+                    <option key={m} value={m} className="bg-[#111419]">
+                      {m.toUpperCase()} ({sec.games}g)
                     </option>
                   ))}
             </select>
 
             {mode !== "matchup" && (
-              <div className="flex items-center bg-slate-900 border border-slate-800 rounded-lg p-0.5">
+              <div className="flex items-center bg-[#111419] border border-[#1E232B] rounded-md p-0.5">
                 <button
                   onClick={() => {
                     setSide("defender");
                     setSelectedAbility(null);
                   }}
-                  className={`px-2 py-1 rounded text-xs font-semibold flex items-center gap-1 transition ${
-                    side === "defender" ? "bg-sky-500/25 text-sky-200 border border-sky-500/40" : "text-slate-400 hover:text-slate-200"
+                  className={`px-2 py-1 rounded text-xs font-semibold transition ${
+                    side === "defender" ? "bg-[#E5E7EB] text-[#090B0E]" : "text-[#9CA3AF] hover:text-white"
                   }`}
                 >
-                  <Shield className="w-3 h-3" /> DEF
+                  DEF
                 </button>
                 <button
                   onClick={() => {
                     setSide("attacker");
                     setSelectedAbility(null);
                   }}
-                  className={`px-2 py-1 rounded text-xs font-semibold flex items-center gap-1 transition ${
-                    side === "attacker" ? "bg-rose-500/25 text-rose-200 border border-rose-500/40" : "text-slate-400 hover:text-slate-200"
+                  className={`px-2 py-1 rounded text-xs font-semibold transition ${
+                    side === "attacker" ? "bg-[#FF4655] text-white" : "text-[#9CA3AF] hover:text-white"
                   }`}
                 >
-                  <Swords className="w-3 h-3" /> ATK
+                  ATK
                 </button>
               </div>
             )}
@@ -754,7 +750,7 @@ export default function App() {
             <button
               onClick={() => setTimeoutOpen(true)}
               disabled={!mapSection}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/60 text-amber-200 text-xs font-bold transition disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#FF4655] hover:bg-[#E13B49] text-white text-xs font-bold transition disabled:opacity-40"
               title="Open 60-Second Live Stage Timeout Call-Card + Voice IGL Script"
             >
               <Timer className="w-3.5 h-3.5" /> 60s Timeout
@@ -762,50 +758,50 @@ export default function App() {
 
             <button
               onClick={() => setView3D((v) => !v)}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-bold transition ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-semibold transition ${
                 view3D
-                  ? "bg-cyan-500/25 border-cyan-400 text-cyan-100"
-                  : "bg-slate-900 hover:border-cyan-500/60 border-slate-700 text-cyan-300"
+                  ? "bg-[#E5E7EB] border-[#E5E7EB] text-[#090B0E]"
+                  : "bg-[#111419] hover:border-[#4B5563] border-[#262C36] text-[#E5E7EB]"
               }`}
               title="Switch between 2D Tactical Minimap and 3D Extruded Hologram War-Table"
             >
-              <Box className="w-3.5 h-3.5" /> {view3D ? "2D Map" : "3D Holo"}
+              <Box className="w-3.5 h-3.5" /> {view3D ? "2D Map" : "3D Table"}
             </button>
 
             <button
               onClick={handleExportBrief}
               disabled={!mapSection}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/50 text-sky-200 text-xs font-semibold transition disabled:opacity-40"
+              className="p-1.5 rounded-md bg-[#111419] hover:border-[#4B5563] border border-[#262C36] text-[#9CA3AF] hover:text-white transition disabled:opacity-40"
               title="Export 1-Click Coach Pre-Match Brief (.md)"
             >
-              <Download className="w-3.5 h-3.5" /> Brief
+              <Download className="w-3.5 h-3.5" />
             </button>
 
             <button
               onClick={() => setWorkflowOpen(true)}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/45 text-emerald-200 text-xs font-semibold transition"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#111419] hover:border-[#4B5563] border border-[#262C36] text-[#9CA3AF] hover:text-white text-xs font-mono transition"
               title="Inspect JetBrains IDE + Junie + Shift-Left Physics Gates"
             >
-              <Cpu className="w-3.5 h-3.5" /> JetBrains AI
+              <Cpu className="w-3.5 h-3.5" /> MCP
             </button>
           </div>
         </div>
 
-        {/* 1-CLICK LIVE COACHING SCENARIOS BAR */}
-        <div className="border-t border-slate-800/70 bg-slate-950/60">
-          <div className="max-w-[1640px] mx-auto px-4 py-1.5 flex items-center gap-2 overflow-x-auto">
-            <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold uppercase tracking-wider text-amber-300 shrink-0">
-              <Zap className="w-3 h-3" /> 1-Click Scenarios:
+        {/* MINIMAL SCENARIO RIBBON */}
+        <div className="border-t border-[#171B22] bg-[#0D1015]">
+          <div className="max-w-[1640px] mx-auto px-5 py-1.5 flex items-center gap-2 overflow-x-auto">
+            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#6B7280] shrink-0">
+              Presets
             </span>
             {PRESET_SCENARIOS.map((sc) => (
               <button
                 key={sc.id}
                 onClick={() => handleApplyScenario(sc)}
                 title={sc.hint}
-                className={`px-2.5 py-1 rounded-md text-[11px] font-mono whitespace-nowrap border transition ${
+                className={`px-2.5 py-0.5 rounded text-[11px] font-mono whitespace-nowrap border transition ${
                   activeScenarioId === sc.id
-                    ? "bg-amber-500/20 border-amber-400/60 text-amber-200 font-semibold"
-                    : "bg-slate-900/80 border-slate-800 text-slate-300 hover:border-sky-500/50 hover:text-sky-200"
+                    ? "bg-[#E5E7EB] border-[#E5E7EB] text-[#090B0E] font-bold"
+                    : "bg-transparent border-[#1F242D] text-[#9CA3AF] hover:border-[#3B4252] hover:text-white"
                 }`}
               >
                 {sc.label}
