@@ -88,6 +88,7 @@ export const Hologram3DCanvas: React.FC<Props> = ({
   const [yaw, setYaw] = useState<number>(-0.36);
   const [pitch, setPitch] = useState<number>(0.84);
   const [autoOrbit, setAutoOrbit] = useState<boolean>(true);
+  const [followCam, setFollowCam] = useState<boolean>(false);
   const dragRef = useRef<{ active: boolean; x: number; y: number }>({ active: false, x: 0, y: 0 });
   const yawRef = useRef<number>(yaw);
   const pitchRef = useRef<number>(pitch);
@@ -170,14 +171,33 @@ export const Hologram3DCanvas: React.FC<Props> = ({
       const cp = Math.cos(pitchRef.current);
       const sp = Math.sin(pitchRef.current);
 
+      // v16 Broadcast 3D Chase-Camera: lock onto moving entry agent during replays/forks!
+      let focusX = 0;
+      let focusY = 0;
+      let zoomScale = 255;
+      if (followCam && activeReplay) {
+        const firstAtkId =
+          Object.keys(activeReplay.players).find((id) => activeReplay.players[id].side === "attacker") ||
+          Object.keys(activeReplay.players)[0];
+        const pt = firstAtkId ? interpolateTrack(activeReplay.tracks[firstAtkId], replayTime) : null;
+        if (pt) {
+          const [fnx, fny] = geo.worldToNorm(pt[0], pt[1]);
+          focusX = fnx;
+          focusY = fny;
+          zoomScale = 435;
+        }
+      }
+
       const project = (nx: number, ny: number, nz: number): [number, number, number] => {
-        const rx = nx * cyaw - ny * syaw;
-        const ry = nx * syaw + ny * cyaw;
+        const lx = nx - focusX;
+        const ly = ny - focusY;
+        const rx = lx * cyaw - ly * syaw;
+        const ry = lx * syaw + ly * cyaw;
         const yTilt = ry * cp - nz * sp;
         const zDepth = ry * sp + nz * cp;
         const camDist = 3.5;
         const persp = camDist / Math.max(0.8, camDist - zDepth * 0.54);
-        return [W / 2 + rx * 255 * persp, H * 0.54 + yTilt * 255 * persp, zDepth];
+        return [W / 2 + rx * zoomScale * persp, H * 0.54 + yTilt * zoomScale * persp, zDepth];
       };
 
       // 1. Perspective-Correct Textured Official Riot Minimap Floor (8x8 quad mesh!)
@@ -504,7 +524,7 @@ export const Hologram3DCanvas: React.FC<Props> = ({
 
     rafId = requestAnimationFrame(render);
     return () => cancelAnimationFrame(rafId);
-  }, [mapData, mapSection, minimapImg, geo, routeComparison, wargameEval, counterUtil, customWaypoints, activeReplay, replayTime, autoOrbit]);
+  }, [mapData, mapSection, minimapImg, geo, routeComparison, wargameEval, counterUtil, customWaypoints, activeReplay, replayTime, autoOrbit, followCam]);
 
   return (
     <div className="w-full max-w-[740px] mx-auto select-none">
@@ -527,13 +547,28 @@ export const Hologram3DCanvas: React.FC<Props> = ({
           className="w-full h-full block cursor-grab active:cursor-grabbing"
         />
 
-        <button
-          onClick={() => setAutoOrbit((v) => !v)}
-          className="absolute top-3 right-3 px-2.5 py-1 rounded bg-black/60 backdrop-blur border border-white/15 hover:border-white/40 text-[10.5px] font-mono text-white/80 inline-flex items-center gap-1.5 transition"
-        >
-          {autoOrbit ? <Pause className="w-3 h-3 text-[#FF4655]" /> : <Play className="w-3 h-3 text-[#10B981]" />}
-          {autoOrbit ? "Orbit ON" : "Orbit OFF"}
-        </button>
+        <div className="absolute top-3 right-3 flex items-center gap-1.5">
+          {activeReplay && (
+            <button
+              onClick={() => setFollowCam((v) => !v)}
+              className={`px-2.5 py-1 rounded backdrop-blur border text-[10.5px] font-mono font-bold transition ${
+                followCam
+                  ? "bg-[#10B981] border-[#10B981] text-[#080A0F]"
+                  : "bg-black/60 border-white/15 hover:border-white/40 text-white/80"
+              }`}
+              title="Lock 3D Broadcast Chase-Camera onto active entry agent"
+            >
+              {followCam ? "Chase Cam ON" : "Chase Cam"}
+            </button>
+          )}
+          <button
+            onClick={() => setAutoOrbit((v) => !v)}
+            className="px-2.5 py-1 rounded bg-black/60 backdrop-blur border border-white/15 hover:border-white/40 text-[10.5px] font-mono text-white/80 inline-flex items-center gap-1.5 transition"
+          >
+            {autoOrbit ? <Pause className="w-3 h-3 text-[#FF4655]" /> : <Play className="w-3 h-3 text-[#10B981]" />}
+            {autoOrbit ? "Orbit ON" : "Orbit OFF"}
+          </button>
+        </div>
 
         <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-4 bg-black/65 backdrop-blur border border-white/10 rounded-full px-4 py-1 text-[10px] font-mono text-white/65 whitespace-nowrap">
           <span className="text-white">Riot 3D Floor</span>
