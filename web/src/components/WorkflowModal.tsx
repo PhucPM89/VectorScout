@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { CheckCircle2, Cpu, GitBranch, Layers, ShieldCheck, Sparkles, X } from "lucide-react";
 import type { CorpusMeta, WalkforwardReport } from "../types";
 
@@ -11,6 +11,15 @@ interface Props {
 }
 
 export const WorkflowModal: React.FC<Props> = ({ open, onClose, corpus, walkforward, onJumpToBacktest }) => {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   const passed = corpus.physicsGateSummary?.passed ?? 9;

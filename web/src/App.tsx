@@ -978,6 +978,34 @@ export default function App() {
             )}
           </div>
 
+          {/* ABILITY FILTER PILLS (VISIBLE IN PLACEABLES / UTILITY LAYER) */}
+          {(activeLayer === "placeable" || activeLayer === "utility") && displayedAbilityButtons.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 pb-2">
+              <span className="text-[10px] font-mono text-white/45 uppercase mr-1">Filter Ability:</span>
+              <button
+                onClick={() => setSelectedAbility(null)}
+                className={`px-2 py-0.5 rounded text-[10.5px] font-mono transition ${
+                  selectedAbility === null ? "bg-white text-[#080A0F] font-bold" : "bg-white/[0.05] text-white/65 hover:text-white"
+                }`}
+              >
+                All ({displayedAbilityButtons.length})
+              </button>
+              {displayedAbilityButtons.slice(0, 10).map((u) => (
+                <button
+                  key={u.ability}
+                  onClick={() => setSelectedAbility((prev) => (prev === u.ability ? null : u.ability))}
+                  className={`px-2 py-0.5 rounded text-[10.5px] font-mono transition ${
+                    selectedAbility === u.ability
+                      ? "bg-[#FF4655] text-white font-bold"
+                      : "bg-white/[0.05] text-white/70 hover:bg-white/[0.1]"
+                  }`}
+                >
+                  {u.displayName} ({u.totalCasts})
+                </button>
+              ))}
+            </div>
+          )}
+
           {/* FLOATING BOTTOM LAYER DOCK + 20s REPLAY FILMSTRIP */}
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/[0.08]">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -1072,7 +1100,11 @@ export default function App() {
               onResetRouteStart={() => setRouteStartWorld(null)}
               availableSites={availableSites}
               wargameTool={wargameTool}
-              onSelectWargameTool={setWargameTool}
+              onSelectWargameTool={(t) => {
+                setWargameTool(t);
+                setActiveLayer("wargame");
+                setView3D(false);
+              }}
               counterUtil={counterUtil}
               onRemoveCounterUtil={(id) => {
                 setCounterUtil((prev) => prev.filter((u) => u.id !== id));

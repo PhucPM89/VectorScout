@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Radio, ShieldAlert, Sparkles, Timer, Volume2, X, CheckCircle2, AlertTriangle } from "lucide-react";
 import type { EnemyEconomy, StageTimeoutCard } from "../utils/timeoutCommander";
 
@@ -23,10 +23,38 @@ export const TimeoutDrawer: React.FC<Props> = ({
 }) => {
   const [speaking, setSpeaking] = useState(false);
 
+  const handleClose = () => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+    setSpeaking(false);
+    onClose();
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") handleClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
   if (!open || !card) return null;
 
   const handleSpeak = () => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    if (speaking) {
+      window.speechSynthesis.cancel();
+      setSpeaking(false);
+      return;
+    }
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(card.spokenScript);
     utter.rate = 1.08;
@@ -38,29 +66,31 @@ export const TimeoutDrawer: React.FC<Props> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/82 backdrop-blur-sm p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4" onClick={handleClose}>
       <div
-        className="w-full max-w-2xl rounded-2xl border border-amber-400/45 bg-[#080d18] text-slate-100 shadow-2xl shadow-amber-950/40 overflow-hidden"
+        className="w-full max-w-2xl rounded-lg border border-white/15 bg-[#0C0F15] text-[#EAECEF] shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between bg-gradient-to-r from-amber-500/10 to-slate-900/90">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-lg bg-amber-400 flex items-center justify-center text-slate-950">
+        <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between bg-[#080A0F]">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-[4px] bg-[#FF4655] flex items-center justify-center text-white">
               <Timer className="w-5 h-5 stroke-[2.5]" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-sm font-black tracking-wide text-white">60-SECOND STAGE TIMEOUT COMMANDER</h2>
-                <span className="px-1.5 py-0.5 rounded bg-rose-500/20 border border-rose-500/40 text-rose-300 font-mono text-[10px] font-bold">
-                  LIVE MATCH CALL-CARD
+              <div className="flex items-center gap-2.5">
+                <h2 className="font-display text-xl font-black tracking-wider uppercase text-white">
+                  60-SECOND STAGE TIMEOUT COMMANDER
+                </h2>
+                <span className="px-1.5 py-0.5 rounded bg-[#FF4655]/20 text-[#FF4655] font-mono text-[10px] font-bold">
+                  LIVE CALL-CARD
                 </span>
               </div>
-              <p className="text-[11px] font-mono text-slate-400">
+              <p className="text-[11px] font-mono text-white/50">
                 {card.teamName} · {card.mapName} · Economy-Conditioned Causal + Stackelberg Synthesizer
               </p>
             </div>
           </div>
-          <button onClick={onClose} className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+          <button onClick={handleClose} aria-label="Close" className="p-1.5 rounded text-white/50 hover:text-white hover:bg-white/10 transition">
             <X className="w-4 h-4" />
           </button>
         </div>
