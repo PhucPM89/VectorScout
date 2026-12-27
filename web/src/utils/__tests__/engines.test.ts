@@ -212,4 +212,24 @@ describe("VectorScout v5 Mathematical & Real-GRID Contract Suite", () => {
     expect(auditHabitPersistence(0.5, 0.52, 0.02, 146).tier).toBe("LOCKED_META");
     expect(auditHabitPersistence(0.5, undefined, 0, 6).tier).toBe("LOW_N_VOLATILE");
   });
+
+  it("Custom Coach-Drawn Multi-Waypoint Strat stress-tests cleanly against archived GRID rounds", () => {
+    const start: [number, number] = [lotusMap.landmarks.attackerSpawn.x, lotusMap.landmarks.attackerSpawn.y];
+    const cSite: [number, number] = [lotusMap.landmarks.sites["C"].x, lotusMap.landmarks.sites["C"].y];
+    const midPt: [number, number] = [(start[0] + cSite[0]) / 2, (start[1] + cSite[1]) / 2];
+    const customEval = evaluateCounterfactualWargame(
+      lotusMap,
+      g2Lotus,
+      "all",
+      start,
+      "C",
+      [],
+      0,
+      undefined,
+      [start, midPt, cSite]
+    );
+    expect(customEval.usingCustomPath).toBe(true);
+    expect(customEval.customPathBaseRisk).toBeGreaterThanOrEqual(0);
+    expect(customEval.replayOutcomes.length).toBe(Object.keys(g2Lotus.replays).length);
+  });
 });

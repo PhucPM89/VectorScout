@@ -38,6 +38,7 @@ interface Props {
   onSetRouteStart?: (pt: [number, number]) => void;
   wargameEval?: WargameEvaluation | null;
   counterUtil?: CounterUtilityItem[];
+  customWaypoints?: Array<[number, number]>;
   onDropCounterUtil?: (pt: [number, number]) => void;
   matchupAttackerSection?: TeamMapSection | null;
   matchupDefenderSection?: TeamMapSection | null;
@@ -119,6 +120,7 @@ export const TacticalMapCanvas: React.FC<Props> = ({
   onSetRouteStart,
   wargameEval,
   counterUtil,
+  customWaypoints,
   onDropCounterUtil,
   matchupAttackerSection,
   matchupDefenderSection,
@@ -585,6 +587,26 @@ export const TacticalMapCanvas: React.FC<Props> = ({
       };
       drawPath(wargameEval.baselineRoute.directRoute.pathWorld, "rgba(251, 113, 133, 0.55)", 2.2, true);
       drawPath(wargameEval.counterfactualRoute.optimalRoute.pathWorld, "rgba(16, 185, 129, 0.95)", 4.0, false);
+      if (customWaypoints && customWaypoints.length >= 1) {
+        if (customWaypoints.length >= 2) drawPath(customWaypoints, "#38bdf8", 3.6, false);
+        customWaypoints.forEach(([wx, wy], idx) => {
+          const [cx, cy] = worldToCanvas(wx, wy);
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+          ctx.fillStyle = "#0ea5e9";
+          ctx.fill();
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+          ctx.font = "800 9px 'JetBrains Mono', monospace";
+          ctx.fillStyle = "#ffffff";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(String(idx + 1), cx, cy);
+          ctx.restore();
+        });
+      }
 
       // 6. Replay Stress-Test Intercept Pins (CAUGHT = rose, SAVED = emerald shield)
       for (const o of wargameEval.replayOutcomes) {
@@ -1318,6 +1340,7 @@ export const TacticalMapCanvas: React.FC<Props> = ({
     routeStartWorld,
     wargameEval,
     counterUtil,
+    customWaypoints,
     matchupAttackerSection,
     matchupDefenderSection,
     matchupAttackerName,

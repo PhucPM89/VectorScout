@@ -7,7 +7,7 @@ import {
   type ThreatField,
 } from "./dijkstra";
 
-export type CounterUtilKind = "smoke" | "clear" | "recon";
+export type CounterUtilKind = "smoke" | "clear" | "recon" | "route";
 
 export interface CounterUtilityItem {
   id: string;
@@ -53,13 +53,50 @@ export interface WargameEvaluation {
   withUtilCleanRate: number;
   wilsonCI: [number, number];
   timingSweep: TimingPerturbationPoint[];
+  usingCustomPath: boolean;
+  customPathBaseRisk?: number;
+  customPathUtilRisk?: number;
 }
 
 export const COUNTER_UTIL_RADIUS: Record<CounterUtilKind, number> = {
   smoke: 520,
   clear: 480,
   recon: 1400,
+  route: 180,
 };
+
+export function scoreCustomPathOnField(
+  mapData: MapData,
+  field: ThreatField,
+  waypoints: Array<[number, number]>
+): number {
+  if (waypoints.length < 2) return 0;
+  const g = field.gridSize;
+  const { minX, maxX, minY, maxY } = mapData.bounds;
+  const cw = (maxX - minX) / g;
+  const ch = (maxY - minY) / g;
+  let sum = 0;
+  let peak = 0;
+  let samples = 0;
+  for (let i = 0; i < waypoints.length - 1; i++) {
+    const [x1, y1] = waypoints[i];
+    const [x2, y2] = waypoints[i + 1];
+    const steps = Math.max(4, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 160));
+    for (let s = 0; s <= steps; s++) {
+      const f = s / steps;
+      const wx = x1 + (x2 - x1) * f;
+      const wy = y1 + (y2 - y1) * f;
+      const c = Math.max(0, Math.min(g - 1, Math.floor((wx - minX) / cw)));
+      const r = Math.max(0, Math.min(g - 1, Math.floor((wy - minY) / ch)));
+      const v = field.totalRisk[r * g + c] || 0;
+      sum += v;
+      if (v > peak) peak = v;
+      samples += 1;
+    }
+  }
+  const avg = samples > 0 ? sum / samples : 0;
+  return Math.min(100, Math.round((0.55 * avg + 0.45 * peak) * 100));
+}
 
 function decodeHexBit(hexRow: string, col: number): boolean {
   const nibbleFromRight = Math.floor(col / 4);
@@ -418,7 +455,8 @@ export function evaluateCounterfactualWargame(
   targetSite: string,
   counterUtil: CounterUtilityItem[],
   timingDeltaSec: number,
-  siteWeakPosteriors?: Record<string, { posterior: number }>
+  siteWeakPosteriors?: Record<string, { posterior: number }>,
+  customWaypoints: Array<[number, number]> = []
 ): WargameEvaluation {
   const baselineField = buildThreatField(mapData, defSection, timeFilter, siteWeakPosteriors);
   const baselineRoute = computeAntiStratRoutes(mapData, defSection, baselineField, startWorld, targetSite);
@@ -438,18 +476,24 @@ export function evaluateCounterfactualWargame(
     targetSite
   );
 
+  const usingCustomPath = customWaypoints.length >= 2;
+  const activeBasePath = usingCustomPath ? customWaypoints : baselineRoute.optimalRoute.pathWorld;
+  const activeEvalPath = usingCustomPath ? customWaypoints : counterfactualRoute.optimalRoute.pathWorld;
+  const customPathBaseRisk = usingCustomPath ? scoreCustomPathOnField(mapData, baselineField, customWaypoints) : undefined;
+  const customPathUtilRisk = usingCustomPath ? scoreCustomPathOnField(mapData, counterfactualField, customWaypoints) : undefined;
+
   const replays = Object.values(defSection.replays || {});
   const baselineOutcomes = stressTestAgainstReplays(
     mapData,
     replays,
-    baselineRoute.optimalRoute.pathWorld,
+    activeBasePath,
     [],
     timingDeltaSec
   );
   const replayOutcomes = stressTestAgainstReplays(
     mapData,
     replays,
-    counterfactualRoute.optimalRoute.pathWorld,
+    activeEvalPath,
     counterUtil,
     timingDeltaSec
   );
@@ -462,7 +506,7 @@ export function evaluateCounterfactualWargame(
     const res = stressTestAgainstReplays(
       mapData,
       replays,
-      counterfactualRoute.optimalRoute.pathWorld,
+      activeEvalPath,
       counterUtil,
       dt
     );
@@ -482,7 +526,9 @@ export function evaluateCounterfactualWargame(
     counterfactualField,
     baselineRoute,
     counterfactualRoute,
-    riskSavedByUtil: Math.max(0, baselineRoute.directRoute.compositeScore - counterfactualRoute.directRoute.compositeScore),
+    riskSavedByUtil: usingCustomPath
+      ? Math.max(0, (customPathBaseRisk ?? 0) - (customPathUtilRisk ?? 0))
+      : Math.max(0, baselineRoute.directRoute.compositeScore - counterfactualRoute.directRoute.compositeScore),
     optimalRiskSavedByUtil: Math.max(0, baselineRoute.optimalRoute.compositeScore - counterfactualRoute.optimalRoute.compositeScore),
     occludedSightlines,
     clearedTraps,
@@ -491,5 +537,8 @@ export function evaluateCounterfactualWargame(
     withUtilCleanRate: replays.length > 0 ? utilClean / totalR : 0,
     wilsonCI: wilsonInterval(utilClean, replays.length),
     timingSweep,
+    usingCustomPath,
+    customPathBaseRisk,
+    customPathUtilRisk,
   };
 }

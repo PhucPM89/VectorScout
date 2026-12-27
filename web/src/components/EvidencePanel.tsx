@@ -59,6 +59,8 @@ interface Props {
   counterUtil: CounterUtilityItem[];
   onRemoveCounterUtil: (id: string) => void;
   onClearCounterUtil: () => void;
+  customWaypoints: Array<[number, number]>;
+  onClearCustomWaypoints: () => void;
   onAutoOptimizeUtil: () => void;
   autoUtilRecs: OptimizedUtilityRecommendation[];
   timingDeltaSec: number;
@@ -102,6 +104,8 @@ export const EvidencePanel: React.FC<Props> = ({
   counterUtil,
   onRemoveCounterUtil,
   onClearCounterUtil,
+  customWaypoints,
+  onClearCustomWaypoints,
   onAutoOptimizeUtil,
   autoUtilRecs,
   timingDeltaSec,
@@ -173,6 +177,8 @@ export const EvidencePanel: React.FC<Props> = ({
             counterUtil={counterUtil}
             onRemoveUtil={onRemoveCounterUtil}
             onClearUtil={onClearCounterUtil}
+            customWaypoints={customWaypoints}
+            onClearWaypoints={onClearCustomWaypoints}
             onAutoOptimize={onAutoOptimizeUtil}
             autoRecs={autoUtilRecs}
             timingDeltaSec={timingDeltaSec}

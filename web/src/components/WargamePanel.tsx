@@ -21,6 +21,8 @@ interface Props {
   counterUtil: CounterUtilityItem[];
   onRemoveUtil: (id: string) => void;
   onClearUtil: () => void;
+  customWaypoints: Array<[number, number]>;
+  onClearWaypoints: () => void;
   onAutoOptimize: () => void;
   autoRecs: OptimizedUtilityRecommendation[];
   timingDeltaSec: number;
@@ -39,6 +41,8 @@ export const WargamePanel: React.FC<Props> = ({
   counterUtil,
   onRemoveUtil,
   onClearUtil,
+  customWaypoints,
+  onClearWaypoints,
   onAutoOptimize,
   autoRecs,
   timingDeltaSec,
@@ -73,24 +77,27 @@ export const WargamePanel: React.FC<Props> = ({
           <strong className="text-emerald-200">Recon</strong> — then stress-test against real archived rounds.
         </p>
 
-        <div className="grid grid-cols-3 gap-1.5">
+        <div className="grid grid-cols-4 gap-1">
           {(
             [
-              ["smoke", "Smoke (Op LOS)", Cloud, "violet"],
-              ["clear", "Clear (Traps)", Flame, "amber"],
-              ["recon", "Recon (Reveal)", Radar, "emerald"],
+              ["smoke", "Smoke", Cloud, "violet"],
+              ["clear", "Clear", Flame, "amber"],
+              ["recon", "Recon", Radar, "emerald"],
+              ["route", "Draw Strat", Sparkles, "sky"],
             ] as const
           ).map(([id, label, Icon, col]) => (
             <button
               key={id}
               onClick={() => onSelectTool(id)}
-              className={`py-1.5 px-1.5 rounded-lg border text-[10px] font-mono font-semibold flex items-center justify-center gap-1 transition ${
+              className={`py-1.5 px-1 rounded-lg border text-[10px] font-mono font-semibold flex items-center justify-center gap-1 transition ${
                 activeTool === id
                   ? col === "violet"
                     ? "bg-violet-500/25 border-violet-400 text-violet-100"
                     : col === "amber"
                     ? "bg-amber-500/25 border-amber-400 text-amber-100"
-                    : "bg-emerald-500/25 border-emerald-400 text-emerald-100"
+                    : col === "emerald"
+                    ? "bg-emerald-500/25 border-emerald-400 text-emerald-100"
+                    : "bg-sky-500/25 border-sky-400 text-sky-100"
                   : "bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200"
               }`}
             >
@@ -98,6 +105,14 @@ export const WargamePanel: React.FC<Props> = ({
             </button>
           ))}
         </div>
+        {customWaypoints.length > 0 && (
+          <div className="flex items-center justify-between text-[10px] font-mono bg-sky-500/10 border border-sky-500/35 rounded px-2 py-1 text-sky-200">
+            <span>Custom Drawn Strat: {customWaypoints.length} waypoints active</span>
+            <button onClick={onClearWaypoints} className="text-rose-300 hover:underline">
+              Clear Route
+            </button>
+          </div>
+        )}
 
         {/* Target Site Selector */}
         <div className="flex items-center gap-1">

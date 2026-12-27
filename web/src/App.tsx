@@ -190,6 +190,7 @@ export default function App() {
   // v5 Counterfactual 2.5D Wargame & Spatial Stackelberg state
   const [wargameTool, setWargameTool] = useState<CounterUtilKind>("smoke");
   const [counterUtil, setCounterUtil] = useState<CounterUtilityItem[]>([]);
+  const [customWaypoints, setCustomWaypoints] = useState<Array<[number, number]>>([]);
   const [autoUtilRecs, setAutoUtilRecs] = useState<OptimizedUtilityRecommendation[]>([]);
   const [timingDeltaSec, setTimingDeltaSec] = useState<number>(0);
   const [pendingAutoOpt, setPendingAutoOpt] = useState<boolean>(false);
@@ -337,9 +338,10 @@ export default function App() {
       routeTargetSite,
       counterUtil,
       timingDeltaSec,
-      jointBelief.sitePosteriors
+      jointBelief.sitePosteriors,
+      customWaypoints
     );
-  }, [mapData, mapSection, activeLayer, panelTab, timeFilter, routeStartWorld, routeTargetSite, counterUtil, timingDeltaSec, jointBelief]);
+  }, [mapData, mapSection, activeLayer, panelTab, timeFilter, routeStartWorld, routeTargetSite, counterUtil, timingDeltaSec, jointBelief, customWaypoints]);
 
   // v5 OMWU Spatial Stackelberg-Nash Minimax Playbook
   const stackelberg = useMemo(() => {
@@ -395,6 +397,10 @@ export default function App() {
 
   const handleDropCounterUtil = (pt: [number, number]) => {
     if (!mapData) return;
+    if (wargameTool === "route") {
+      setCustomWaypoints((prev) => [...prev.slice(-7), pt]);
+      return;
+    }
     const callout = closestCallout(mapData, pt[0], pt[1]);
     const item: CounterUtilityItem = {
       id: `user-${wargameTool}-${Date.now()}`,
@@ -500,6 +506,7 @@ export default function App() {
     setRouteStartWorld(null);
     setRouteTargetSite("auto");
     setCounterUtil([]);
+    setCustomWaypoints([]);
     setAutoUtilRecs([]);
     setTimingDeltaSec(0);
   };
@@ -520,6 +527,7 @@ export default function App() {
     setRouteStartWorld(null);
     setRouteTargetSite("auto");
     setCounterUtil([]);
+    setCustomWaypoints([]);
     setAutoUtilRecs([]);
     setTimingDeltaSec(0);
     setView3D(Boolean(sc.open3D));
@@ -604,7 +612,7 @@ export default function App() {
                   Vector<span className="text-sky-400">Scout</span>
                 </h1>
                 <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">
-                  v6 3D HOLOGRAM + STACKELBERG
+                  v7 TEXTURED 3D + STACKELBERG
                 </span>
                 {index.walkforward && (
                   <button
@@ -1029,13 +1037,16 @@ export default function App() {
             </div>
           ) : (
             <>
-              {view3D && !activeReplay ? (
+              {view3D ? (
                 <Hologram3DCanvas
                   mapData={mapData}
                   mapSection={mapSection}
                   routeComparison={routeComparison}
                   wargameEval={wargameEval}
                   counterUtil={counterUtil}
+                  customWaypoints={customWaypoints}
+                  activeReplay={activeReplay}
+                  replayTime={replayTime}
                 />
               ) : (
                 <TacticalMapCanvas
@@ -1060,6 +1071,7 @@ export default function App() {
                   onSetRouteStart={setRouteStartWorld}
                   wargameEval={wargameEval}
                   counterUtil={counterUtil}
+                  customWaypoints={customWaypoints}
                   onDropCounterUtil={handleDropCounterUtil}
                   matchupAttackerSection={attackerMapSection}
                   matchupDefenderSection={mapSection}
@@ -1129,6 +1141,8 @@ export default function App() {
                 setCounterUtil([]);
                 setAutoUtilRecs([]);
               }}
+              customWaypoints={customWaypoints}
+              onClearCustomWaypoints={() => setCustomWaypoints([])}
               onAutoOptimizeUtil={handleAutoOptimizeUtil}
               autoUtilRecs={autoUtilRecs}
               timingDeltaSec={timingDeltaSec}
