@@ -31,8 +31,14 @@ Rather than shipping our first working prototype, we ran **four adversarial Shif
 
 ### Cycle 4 — Proving Out-of-Sample Generalization & Shipping 2.5D Dijkstra Anti-Strat Routing
 - **Flaw caught:** Descriptive in-sample statistics don't prove predictive power on **unseen future matches**, and raw MLE multi-signal updates overfit badly on correlated early utility.
-- **Shift-Left Ablation & Pass-1 Cache:** Added `--cache-file` so hyperparameter sweeps over all **817 series** execute in **<40 seconds**. Sweeping `(alpha, damp)` on **297 strict chronological 70/30 splits (`783` unseen future pro maps / `8,179` unseen defense rounds)** revealed a crisp convex optimum at `alpha=4.0, damp=0.30`:
-  - **Empirical Bayes Joint Model:** Brier **`0.1714`** vs Naive Prior `0.1812` (**`+5.39%` BSS**) vs Raw MLE `0.2023` (Raw MLE overfit worse than baseline!), **ECE `~2.1%`**.
-  - **Placeable Precision@3 (within 4.5m on unseen matches):** **`47.3%` (`7.29×` lift vs random)**.
+- **Shift-Left Ablation & Pass-1 Cache:** Added `--cache-file` so hyperparameter sweeps over all **817 series** execute in **<40 seconds**. Sweeping `(alpha, damp)` on **283 strict chronological 70/30 splits (`783` unseen future pro maps / `8,179` unseen defense rounds)** revealed a crisp convex optimum at `alpha=4.0, damp=0.30`:
+  - **Empirical Bayes Joint Model:** Brier **`0.1719`** vs Naive Prior `0.1816` (**`+5.36%` BSS**) vs Raw MLE `0.2039` (Raw MLE overfit worse than baseline!), **ECE `1.7%`**.
+  - **Placeable Precision@3 (within 4.5m on unseen matches):** **`47.4%` (`7.29×` lift vs random)**.
   - **Full-Presence 4D Operator Top-2 Callout Hit Rate (unseen matches):** **`35.7%` (`4.10×` lift vs uniform)**, with Full-Presence tracking lifting round coverage from **52.8% → 95.1% (+42.3pp)**.
 - **Tactical Chessboard:** Coupled the live Joint Bayesian posterior directly into a `<4ms` client-side **2.5D Dijkstra Anti-Strat Route Planner** (`web/src/utils/dijkstra.ts`) so Cloud9 coaches can click any map location and compute the mathematically lowest-risk path around opponent Sentinel traps and 4D Operator sightlines.
+
+### Cycle 5 — Auditing Live Screenshots & Fixing Riot Spawn Anchoring + H2H Risk Calibration
+- **Flaws caught by visual & spatial audit across all 13 maps:**
+  1. `discover_map_landmarks()` used noisy early-round movement medians for spawns (`14m–51m` off Riot's official spawn coordinates — on Lotus `defenderSpawn` landed `2.9m` from `B` site, overlapping the `B` marker and shifting Dijkstra's default start waypoint forward).
+  2. H2H Matchup flagged low-WR or Op-guarded sites as `EXPLOIT LANE` whenever `defTraps < 2`, ignoring 0–20s Op beam collisions and negative post-plant WR.
+- **Fix:** Anchored `discover_map_landmarks()` and all 13 map artifacts to Riot official spawn callouts, unified H2H evaluation into shared `evaluateSiteMatchup()` (`Kill-Box / Contested / Prime Exploit`), synced benchmark metrics across docs, and added 1-Click Coaching Scenarios + an in-app JetBrains × Shift-Left Provenance modal.

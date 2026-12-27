@@ -18,9 +18,9 @@
    - Coaches and IGLs toggle **multiple** `0–15s` defensive cues simultaneously as **Spotted** or **Confirmed Absent** to compute damped Empirical Bayes joint posteriors (`α=4.0, damp=0.30`) for every bomb site (`P(Weak/Solo Site | Joint Evidence)`) with live Effective Sample Size (`ESS`) and visual Prior→Posterior shift bars.
 
 3. **Chronological 70/30 Walk-Forward Out-of-Sample Backtest (Zero Leakage):**
-   - Evaluated strictly on **783 unseen future pro maps (`8,179` unseen defense rounds)** across `297` chronological team-map splits:
-     - **Weak-Site Joint Bayes:** Brier **`0.1714`** vs Naive Prior `0.1812` (**`+5.39%` Brier Skill Score**) vs unregularized Raw MLE `0.2023` (which overfits worse than baseline!) · **Expected Calibration Error `~2.1%`**.
-     - **Placeable Hotzone Precision@3 (within 4.5m on unseen matches):** **`47.3%` (`7.29×` lift vs random walkable)**.
+   - Evaluated strictly on **783 unseen future pro maps (`8,179` unseen defense rounds)** across `283` chronological team-map splits:
+     - **Weak-Site Joint Bayes:** Brier **`0.1719`** vs Naive Prior `0.1816` (**`+5.36%` Brier Skill Score**) vs unregularized Raw MLE `0.2039` (which overfits worse than baseline!) · **Expected Calibration Error `1.7%`**.
+     - **Placeable Hotzone Precision@3 (within 4.5m on unseen matches):** **`47.4%` (`7.29×` lift vs random walkable)**.
      - **Full-Presence 4D Operator Top-2 Callout Hit Rate (unseen matches):** **`35.7%` (`4.10×` lift vs uniform)**.
 
 4. **Interactive 2.5D Dijkstra Anti-Strat Route Planner & Ambush Risk Curve:**

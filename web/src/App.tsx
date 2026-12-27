@@ -13,6 +13,9 @@ import {
   Download,
   ArrowLeftRight,
   MapPin,
+  Cpu,
+  CheckCircle2,
+  Zap,
 } from "lucide-react";
 import type {
   ActiveLayer,
@@ -27,8 +30,83 @@ import type {
 import { TacticalMapCanvas } from "./components/TacticalMapCanvas";
 import { ReplayDrawer } from "./components/ReplayDrawer";
 import { EvidencePanel, type PanelTab } from "./components/EvidencePanel";
+import { WorkflowModal } from "./components/WorkflowModal";
 import { evaluateJointBelief } from "./utils/jointBayes";
 import { buildThreatField, computeAntiStratRoutes } from "./utils/dijkstra";
+
+interface PresetScenario {
+  id: string;
+  label: string;
+  hint: string;
+  mode: "opponent" | "self" | "matchup";
+  teamId: string;
+  attackerTeamId?: string;
+  mapName: string;
+  side: "defender" | "attacker";
+  layer: ActiveLayer;
+  tab: PanelTab;
+  signals?: Record<string, SignalEvidenceState>;
+}
+
+const PRESET_SCENARIOS: PresetScenario[] = [
+  {
+    id: "g2-dijkstra",
+    label: "G2 Lotus Anti-Strat",
+    hint: "2.5D Dijkstra bypasses C Main traps (-47% risk)",
+    mode: "opponent",
+    teamId: "96",
+    mapName: "lotus",
+    side: "defender",
+    layer: "route",
+    tab: "route",
+  },
+  {
+    id: "g2-bayes-live",
+    label: "Joint Bayes (2 Cues)",
+    hint: "Fade Haunt @ B Site spotted + Viper C Main absent",
+    mode: "opponent",
+    teamId: "96",
+    mapName: "lotus",
+    side: "defender",
+    layer: "tells",
+    tab: "tells",
+    signals: { "sig-haunt-b-site": "spotted", "sig-dark-cover-c-main": "absent" },
+  },
+  {
+    id: "c9-haven-op",
+    label: "C9 Haven 4D Op",
+    hint: "Cloud9 self-scout (38% DEF Op buy rate)",
+    mode: "self",
+    teamId: "79",
+    mapName: "haven",
+    side: "defender",
+    layer: "operator",
+    tab: "operator",
+  },
+  {
+    id: "c9gc-lotus",
+    label: "C9 GC Self-Scout",
+    hint: "Game Changers defensive setups & anchor leaks",
+    mode: "self",
+    teamId: "3429",
+    mapName: "lotus",
+    side: "defender",
+    layer: "setups",
+    tab: "setups",
+  },
+  {
+    id: "c9-vs-g2",
+    label: "C9 ATK vs G2 DEF",
+    hint: "Head-to-head site kill-box collision matrix",
+    mode: "matchup",
+    attackerTeamId: "79",
+    teamId: "96",
+    mapName: "lotus",
+    side: "defender",
+    layer: "matchup",
+    tab: "matchup",
+  },
+];
 
 export default function App() {
   const [index, setIndex] = useState<VectorScoutIndex | null>(null);
@@ -58,11 +136,13 @@ export default function App() {
   const [loadingTeam, setLoadingTeam] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
-  // 20-second Mini-Replay state
+  // 20-second Mini-Replay & Workflow Modal state
   const [activeReplayId, setActiveReplayId] = useState<string | null>(null);
   const [replayTime, setReplayTime] = useState<number>(0);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [replaySpeed, setReplaySpeed] = useState<number>(1);
+  const [workflowOpen, setWorkflowOpen] = useState<boolean>(false);
+  const [activeScenarioId, setActiveScenarioId] = useState<string | null>(null);
 
   useEffect(() => {
     fetch("./data/index.json")
@@ -276,6 +356,23 @@ export default function App() {
     setRouteTargetSite("auto");
   };
 
+  const handleApplyScenario = (sc: PresetScenario) => {
+    setActiveScenarioId(sc.id);
+    setActiveReplayId(null);
+    setSelectedAbility(null);
+    setSelectedSetupId(null);
+    setMode(sc.mode);
+    if (sc.attackerTeamId) setAttackerTeamId(sc.attackerTeamId);
+    setTeamId(sc.teamId);
+    setMapName(sc.mapName);
+    setSide(sc.side);
+    setActiveLayer(sc.layer);
+    setPanelTab(sc.tab);
+    setSignalEvidence(sc.signals || {});
+    setRouteStartWorld(null);
+    setRouteTargetSite("auto");
+  };
+
   const handleSwapMatchupSides = () => {
     const prevAtk = attackerTeamId;
     const prevDef = teamId;
@@ -354,8 +451,19 @@ export default function App() {
                   Vector<span className="text-sky-400">Scout</span>
                 </h1>
                 <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">
-                  v3 CAUSAL + DIJKSTRA
+                  v4 CAUSAL + DIJKSTRA
                 </span>
+                {index.walkforward && (
+                  <button
+                    onClick={() => setPanelTab("backtest")}
+                    className="hidden sm:inline-flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 rounded bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/35 transition"
+                    title="Out-of-sample verified on 783 unseen maps — click for full calibration curve"
+                  >
+                    <CheckCircle2 className="w-3 h-3 text-emerald-400" />
+                    +{index.walkforward.weakSitePrediction.brierSkillScorePct}% BSS ·{" "}
+                    {(index.walkforward.weakSitePrediction.expectedCalibrationError * 100).toFixed(1)}% ECE
+                  </button>
+                )}
               </div>
               <div className="text-[10.5px] font-mono text-slate-400">
                 {index.corpus.seriesCount} GRID series · {index.corpus.gamesCount} maps ·{" "}
@@ -490,9 +598,48 @@ export default function App() {
             >
               <Download className="w-3.5 h-3.5" /> Brief
             </button>
+
+            <button
+              onClick={() => setWorkflowOpen(true)}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/45 text-emerald-200 text-xs font-semibold transition"
+              title="Inspect JetBrains IDE + Junie + Shift-Left Physics Gates"
+            >
+              <Cpu className="w-3.5 h-3.5" /> JetBrains AI
+            </button>
+          </div>
+        </div>
+
+        {/* 1-CLICK LIVE COACHING SCENARIOS BAR */}
+        <div className="border-t border-slate-800/70 bg-slate-950/60">
+          <div className="max-w-[1640px] mx-auto px-4 py-1.5 flex items-center gap-2 overflow-x-auto">
+            <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold uppercase tracking-wider text-amber-300 shrink-0">
+              <Zap className="w-3 h-3" /> 1-Click Scenarios:
+            </span>
+            {PRESET_SCENARIOS.map((sc) => (
+              <button
+                key={sc.id}
+                onClick={() => handleApplyScenario(sc)}
+                title={sc.hint}
+                className={`px-2.5 py-1 rounded-md text-[11px] font-mono whitespace-nowrap border transition ${
+                  activeScenarioId === sc.id
+                    ? "bg-amber-500/20 border-amber-400/60 text-amber-200 font-semibold"
+                    : "bg-slate-900/80 border-slate-800 text-slate-300 hover:border-sky-500/50 hover:text-sky-200"
+                }`}
+              >
+                {sc.label}
+              </button>
+            ))}
           </div>
         </div>
       </header>
+
+      <WorkflowModal
+        open={workflowOpen}
+        onClose={() => setWorkflowOpen(false)}
+        corpus={index.corpus}
+        walkforward={index.walkforward}
+        onJumpToBacktest={() => setPanelTab("backtest")}
+      />
 
       {/* MAIN 3-COLUMN TACTICAL WAR ROOM */}
       <main className="flex-1 max-w-[1640px] w-full mx-auto px-4 py-3.5 grid grid-cols-1 lg:grid-cols-12 gap-4">

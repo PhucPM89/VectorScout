@@ -13,6 +13,7 @@ import type {
 } from "../types";
 import type { JointBeliefResult } from "../utils/jointBayes";
 import type { AntiStratComparison, ThreatField } from "../utils/dijkstra";
+import { evaluateSiteMatchup } from "../utils/matchup";
 
 interface Props {
   mapData: MapData;
@@ -302,14 +303,23 @@ export const TacticalMapCanvas: React.FC<Props> = ({
     const drawSpawn = (pt: { x: number; y: number }, label: string, color: string) => {
       const [sx, sy] = worldToCanvas(pt.x, pt.y);
       ctx.save();
-      ctx.font = "700 9.5px 'JetBrains Mono', monospace";
       ctx.fillStyle = color;
-      ctx.textAlign = "center";
-      ctx.fillText(label, sx, sy);
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - 5);
+      ctx.lineTo(sx + 5, sy);
+      ctx.lineTo(sx, sy + 5);
+      ctx.lineTo(sx - 5, sy);
+      ctx.closePath();
+      ctx.fill();
+      if (!showCallouts) {
+        ctx.font = "700 9.5px 'JetBrains Mono', monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(label, sx, sy + 12);
+      }
       ctx.restore();
     };
-    drawSpawn(defenderSpawn, "DEF SPAWN", "rgba(56, 189, 248, 0.75)");
-    drawSpawn(attackerSpawn, "ATK SPAWN", "rgba(251, 113, 133, 0.75)");
+    drawSpawn(defenderSpawn, "DEF SPAWN", "rgba(56, 189, 248, 0.85)");
+    drawSpawn(attackerSpawn, "ATK SPAWN", "rgba(251, 113, 133, 0.85)");
 
     // =========================================================================
     // MODE A: 20-SECOND 2D PROOF MINI-REPLAY
@@ -700,36 +710,54 @@ export const TacticalMapCanvas: React.FC<Props> = ({
       Object.entries(atkSites).forEach(([sname, sp]) => {
         if (sp.plants === 0) return;
         const [px, py] = worldToCanvas(sp.cx, sp.cy);
-        const collisions = defHotspots.filter((h) => Math.hypot(h.cx - sp.cx, h.cy - sp.cy) <= 2200 && h.rate >= 0.12);
-        const isDanger = collisions.length >= 2;
-        const col = isDanger ? "#f43f5e" : "#10b981";
+        const evalRes = evaluateSiteMatchup(sp, matchupDefenderSection);
+        const col =
+          evalRes.verdict === "killbox"
+            ? "#f43f5e"
+            : evalRes.verdict === "contested"
+            ? "#f59e0b"
+            : "#10b981";
+        const fillCol =
+          evalRes.verdict === "killbox"
+            ? "rgba(244, 63, 94, 0.22)"
+            : evalRes.verdict === "contested"
+            ? "rgba(245, 158, 11, 0.18)"
+            : "rgba(16, 185, 129, 0.22)";
+        const tagColor =
+          evalRes.verdict === "killbox"
+            ? "#fda4af"
+            : evalRes.verdict === "contested"
+            ? "#fcd34d"
+            : "#6ee7b7";
         const r = 18 + sp.share * 32;
 
         ctx.save();
         ctx.beginPath();
         ctx.arc(px, py, r, 0, Math.PI * 2);
-        ctx.fillStyle = isDanger ? "rgba(244, 63, 94, 0.22)" : "rgba(16, 185, 129, 0.22)";
+        ctx.fillStyle = fillCol;
         ctx.fill();
         ctx.strokeStyle = col;
         ctx.lineWidth = 2.4;
         ctx.stroke();
 
         const lbl = `${sname}: ${Math.round(sp.share * 100)}% ATK (${Math.round(sp.winRate * 100)}% WR)`;
-        const tag = isDanger ? `⚠ ${collisions.length} DEF TRAPS` : `✓ EXPLOIT LANE`;
+        const tag = evalRes.label;
         ctx.font = "700 10px 'JetBrains Mono', monospace";
         const bw = Math.max(ctx.measureText(lbl).width, ctx.measureText(tag).width) + 14;
+        const bx = Math.max(8, Math.min(632 - bw, px - bw / 2));
+        const cxMid = bx + bw / 2;
         const ly = Math.max(24, py - r - 18);
         ctx.fillStyle = "rgba(7, 11, 20, 0.92)";
-        ctx.fillRect(px - bw / 2, ly - 13, bw, 27);
+        ctx.fillRect(bx, ly - 13, bw, 27);
         ctx.strokeStyle = col;
         ctx.lineWidth = 1;
-        ctx.strokeRect(px - bw / 2, ly - 13, bw, 27);
+        ctx.strokeRect(bx, ly - 13, bw, 27);
         ctx.fillStyle = "#f8fafc";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText(lbl, px, ly - 4);
-        ctx.fillStyle = isDanger ? "#fda4af" : "#6ee7b7";
-        ctx.fillText(tag, px, ly + 8);
+        ctx.fillText(lbl, cxMid, ly - 4);
+        ctx.fillStyle = tagColor;
+        ctx.fillText(tag, cxMid, ly + 8);
         ctx.restore();
 
         targets.push({
@@ -742,9 +770,10 @@ export const TacticalMapCanvas: React.FC<Props> = ({
             title: `Matchup @ ${sname} Site: ${matchupAttackerName} ATK vs ${matchupDefenderName} DEF`,
             lines: [
               `${matchupAttackerName} plants ${sname}: ${sp.plants}× (${Math.round(sp.share * 100)}% share, ${Math.round(sp.winRate * 100)}% WR)`,
-              collisions.length > 0
-                ? `Colliding DEF utility: ${collisions.map((c) => c.label).join(", ")}`
-                : `Low DEF Sentinel density — prime exploit site!`,
+              evalRes.defTraps.length > 0
+                ? `DEF traps: ${evalRes.defTraps.map((t) => t.label).join(", ")}`
+                : "Low DEF Sentinel density",
+              `0–20s Op cones near site: ${evalRes.opExposureCount}`,
             ],
           },
         });
@@ -1248,7 +1277,10 @@ export const TacticalMapCanvas: React.FC<Props> = ({
                 <span className="h-2.5 w-2.5 rounded-full bg-rose-400" /> Kill-Box Collision
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" /> High-EV Exploit Lane
+                <span className="h-2.5 w-2.5 rounded-full bg-amber-400" /> Contested / Mixed WR
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" /> Prime Exploit Lane
               </span>
             </>
           ) : activeLayer === "setups" ? (

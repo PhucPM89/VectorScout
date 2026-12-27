@@ -24,6 +24,7 @@ import type {
 } from "../types";
 import type { JointBeliefResult } from "../utils/jointBayes";
 import type { AntiStratComparison } from "../utils/dijkstra";
+import { evaluateSiteMatchup } from "../utils/matchup";
 
 export type PanelTab = "callouts" | "tells" | "route" | "setups" | "operator" | "backtest" | "matchup";
 
@@ -713,42 +714,43 @@ export const EvidencePanel: React.FC<Props> = ({
             ) : (
               <div className="space-y-2.5">
                 {Object.entries(matchupAttackerSection.attackProfile.sites).map(([sname, sp]) => {
-                  const defTraps: Array<{ label: string; rate: number }> = [];
-                  for (const u of matchupDefenderSection.utility.defender) {
-                    if (u.category !== "placeable") continue;
-                    for (const cl of u.clusters) {
-                      if (Math.hypot(cl.cx - sp.cx, cl.cy - sp.cy) <= 2200 && cl.rate >= 0.12) {
-                        defTraps.push({ label: `${u.displayName} (${Math.round(cl.rate * 100)}%)`, rate: cl.rate });
-                      }
-                    }
-                  }
-                  const isDanger = defTraps.length >= 2;
+                  const res = evaluateSiteMatchup(sp, matchupDefenderSection);
+                  const cardCls =
+                    res.verdict === "killbox"
+                      ? "border-rose-500/40 bg-rose-500/5"
+                      : res.verdict === "contested"
+                      ? "border-amber-500/40 bg-amber-500/5"
+                      : "border-emerald-500/40 bg-emerald-500/5";
+                  const badgeCls =
+                    res.verdict === "killbox"
+                      ? "bg-rose-500/20 text-rose-300 border border-rose-500/30"
+                      : res.verdict === "contested"
+                      ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
+                      : "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30";
                   return (
-                    <div
-                      key={sname}
-                      className={`rounded-lg border p-3 ${isDanger ? "border-rose-500/40 bg-rose-500/5" : "border-emerald-500/40 bg-emerald-500/5"}`}
-                    >
+                    <div key={sname} className={`rounded-lg border p-3 ${cardCls}`}>
                       <div className="flex items-center justify-between mb-1">
                         <span className="text-xs font-bold text-slate-100">{sname} Site Matchup</span>
-                        <span
-                          className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded ${
-                            isDanger ? "bg-rose-500/20 text-rose-300 border border-rose-500/30" : "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
-                          }`}
-                        >
-                          {isDanger ? `⚠ KILL-BOX (${defTraps.length} TRAPS)` : "✓ EXPLOIT LANE"}
+                        <span className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded ${badgeCls}`}>
+                          {res.label}
                         </span>
                       </div>
                       <div className="text-[11px] font-mono text-slate-300 mb-1.5">
                         {matchupAttackerName} plants: {sp.plants}× ({Math.round(sp.share * 100)}% share) · Post-Plant WR{" "}
                         <strong className={sp.winRate >= 0.5 ? "text-emerald-400" : "text-rose-400"}>{Math.round(sp.winRate * 100)}%</strong>
+                        {res.opExposureCount > 0 && (
+                          <span className="text-rose-300"> · {res.opExposureCount} Op beam{res.opExposureCount > 1 ? "s" : ""}</span>
+                        )}
                       </div>
                       <div className="text-[11px] text-slate-300">
-                        {defTraps.length > 0 ? (
+                        {res.defTraps.length > 0 ? (
                           <span>
-                            <strong>{matchupDefenderName} DEF traps:</strong> {defTraps.slice(0, 4).map((t) => t.label).join(" · ")}
+                            <strong>{matchupDefenderName} DEF traps:</strong> {res.defTraps.slice(0, 4).map((t) => t.label).join(" · ")}
                           </span>
+                        ) : res.verdict === "exploit" ? (
+                          <span className="text-emerald-300">Low DEF trap &amp; Op hazard + ≥50% post-plant WR — prime execute target.</span>
                         ) : (
-                          <span className="text-emerald-300">No high-frequency DEF Sentinel placeables anchored within 22m — prime exploit target.</span>
+                          <span className="text-amber-300">Low Sentinel traps, but Op angles / negative post-plant WR require utility clear.</span>
                         )}
                       </div>
                     </div>

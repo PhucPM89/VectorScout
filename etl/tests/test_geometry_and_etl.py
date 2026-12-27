@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 import numpy as np
 
 from etl.backtest import fit_empirical_bayes_joint_model, predict_joint_site_posteriors
@@ -152,6 +154,11 @@ def test_official_riot_lotus_callouts_prevent_site_swap():
     assert lm.sites["C"][1] < -2000.0
     assert lm.label_point(4401.0, 4918.0) == "A Rubble"
     assert lm.site_of_point(4401.0, 4918.0) == "A"
+    # Official Riot Lotus spawns must anchor far from B Site (prevents B-site DEF SPAWN overlap)
+    b_dist = math.hypot(lm.defender_spawn[0] - lm.sites["B"][0], lm.defender_spawn[1] - lm.sites["B"][1])
+    assert b_dist > 2500.0
+    assert lm.defender_spawn[0] > 8500.0
+    assert lm.attacker_spawn[0] < 2500.0
 
 
 def test_empirical_bayes_joint_model_spotted_and_absent_updates():

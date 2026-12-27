@@ -402,6 +402,15 @@ def discover_map_landmarks(
     official_all = load_official_map_callouts()
     official = official_all.get(map_name.lower()) if map_name else None
 
+    if official and official.get("callouts"):
+        cos_by_name = {c["name"].upper(): c for c in official["callouts"]}
+        if "DEFENDER SPAWN" in cos_by_name:
+            ds_co = cos_by_name["DEFENDER SPAWN"]
+            def_spawn = (float(ds_co["x"]), float(ds_co["y"]))
+        if "ATTACKER SPAWN" in cos_by_name and map_name and map_name.lower() != "summit":
+            as_co = cos_by_name["ATTACKER SPAWN"]
+            atk_spawn = (float(as_co["x"]), float(as_co["y"]))
+
     sites: Dict[str, Tuple[float, float]] = {}
     if official and official.get("sites"):
         # Use exact official Riot site identity (prevents A/C swaps!) refined by nearest plant cluster
