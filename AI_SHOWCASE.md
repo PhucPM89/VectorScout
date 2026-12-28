@@ -55,3 +55,28 @@ npm ci
 npm test -- --run   # 20/20 Vitest tests (engines.test.ts + abstention.test.ts)
 npm run build       # tsc -b && vite build
 ```
+
+
+---
+
+## v3.0 Audit Reform — Fencing Synthetic Sandboxes, Stage Call-Sheet Export & Live Visual Proof
+
+During our hostile coach review, we identified one remaining credibility risk: the `Wargame` tab rendered our heuristic 5v5 Monte-Carlo rollout and 6-Gen Co-Evolution simulator directly beside empirical GRID metrics. In v3.0:
+1. **Strict Empirical / Synthetic Separation (`WargamePanel.tsx`):** Both heuristic simulators are now collapsed by default inside an explicitly labeled `⚠ Experimental Synthetic Sandbox` disclosure accordion, leaving the **Archived Pro Rounds Stress-Test** (exact real GRID rounds `CAUGHT` / `SAVED` with 1-click `Verify 20s` playback) and wall-occluded **LOS Hazard Index (`61 → 17`)** front-and-center.
+2. **1-Click `1600×900 .PNG` Stage Coaching Call-Sheet (`web/src/utils/scoutCard.ts`):** Coaches can export an iPad/Slack-ready stage sheet embedding the Walk-Forward stamp, top 4 empirical exploits with `LOW SAMPLE` caution tags, Operator corridors, and active Counter-Kit hazard cuts (`21/21` Vitest tests passing).
+3. **Runnable JetBrains MCP Server Verified in CI (`node mcp-server/test_mcp.mjs`):**
+   ```text
+   MCP_TESTS_OK {
+     tools: ['list_teams_and_benchmarks', 'scout_team_map', 'evaluate_joint_bayes', 'recommend_counter_utility'],
+     g2LotusAWeakPosterior: 0.1697,
+     topTrap: { action: 'CLEAR_TRAP', ability: 'Poison Cloud', zone: 'C Main', rate: 0.5, coords: [5345, -3551] }
+   }
+   ```
+
+### Live Visual Proof (Captured from Production Build)
+
+![VectorScout Walk-Forward Proof & Shift-Left 3D Ballistics Physics Gate](docs/showcase/walkforward_proof.png)
+*Figure 1: Strict chronological out-of-sample Walk-Forward verification (`783` unseen maps, `1.7%` ECE, `7.29×` placeable lift) and Shift-Left Physics Gate (`9 PASS / 10 REJECTED`).*
+
+![VectorScout Honest Counterfactual Wargame & Archived Pro Round Stress-Test](docs/showcase/wargame_empirical.png)
+*Figure 2: `LOS Hazard Index 61 → 17` backed by archived pro rounds (`SAVED`/`CAUGHT`), `Card .PNG` export, and synthetic sandboxes fenced out of view.*

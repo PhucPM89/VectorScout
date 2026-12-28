@@ -42,6 +42,7 @@ import { runAdversarial5v5MonteCarlo } from "./utils/monteCarlo5v5";
 import { runCoEvolutionArmsRace, type CoEvolutionArmsRaceResult } from "./utils/coevolution";
 import { forkRealProRound, type ForkInterventionKind, type ParallelRealityForkResult } from "./utils/timelineFork";
 import { compileTacticalCommand } from "./utils/tacticalCompiler";
+import { exportVectorScoutCardPng } from "./utils/scoutCard";
 import {
   COUNTER_UTIL_RADIUS,
   evaluateCounterfactualWargame,
@@ -918,6 +919,15 @@ export default function App() {
               title="Export 1-Click Coach Pre-Match Brief (.md)"
             >
               <Download className="w-3.5 h-3.5" />
+            </button>
+
+            <button
+              onClick={() => dossier && mapSection && exportVectorScoutCardPng(dossier, mapSection, wargameEval)}
+              disabled={!mapSection}
+              className="px-2 py-1 rounded-md bg-[#111419] hover:border-[#FF4655] border border-[#262C36] text-[11px] font-mono font-bold text-white/85 hover:text-white transition disabled:opacity-40"
+              title="Export 1600x900 Stage Coaching Call-Sheet (.PNG) for iPad / Slack"
+            >
+              Card .PNG
             </button>
 
             <button

@@ -342,7 +342,17 @@ export const WargamePanel: React.FC<Props> = ({
         </div>
       )}
 
-      {/* 4. CLOSED-LOOP 5v5 ADAPTIVE DEFENDER ROTATION MONTE-CARLO SIMULATOR (v10) */}
+      {/* 4. EXPERIMENTAL SYNTHETIC SANDBOX (COLLAPSED BY DEFAULT — STRICTLY SEPARATED FROM EMPIRICAL GRID PROOF) */}
+      <details className="pt-3 border-t border-white/10 group">
+        <summary className="cursor-pointer list-none flex items-center justify-between gap-2 px-2.5 py-2 rounded bg-amber-500/10 border border-amber-500/30 text-[11px] font-mono text-amber-200 hover:bg-amber-500/15 transition">
+          <span>⚠ Experimental Synthetic Sandbox (5v5 Monte-Carlo & 6-Gen Co-Evo)</span>
+          <span className="text-[10px] text-amber-300/80 group-open:hidden">Show ▾</span>
+          <span className="text-[10px] text-amber-300/80 hidden group-open:inline">Hide ▴</span>
+        </summary>
+        <div className="mt-2.5 px-2.5 py-1.5 rounded bg-black/40 border border-amber-500/20 text-[10px] font-mono text-amber-200/85">
+          Disclosure: The rollouts below use heuristic combat odds for tactical stress-testing — use the Walk-Forward Verified GRID metrics & archived round replays above for real match decisions.
+        </div>
+        <div className="mt-3 space-y-4">
       {monteCarlo && (
         <div className="pt-4 border-t border-white/10 space-y-3">
           <div className="flex items-center justify-between gap-2">
@@ -514,6 +524,8 @@ export const WargamePanel: React.FC<Props> = ({
           </div>
         )}
       </div>
+        </div>
+      </details>
     </div>
   );
 };
