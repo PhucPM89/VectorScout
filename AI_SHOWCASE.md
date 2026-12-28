@@ -93,3 +93,12 @@ During our hostile coach review, we identified one remaining credibility risk: t
 - **Automated JetBrains Verification Matrix (`benchmarks/jetbrains_verification.json`):** `22/22` Vitest PASS, `MCP_TESTS_OK` (4 tools verified), `0` console errors / `0` page errors across `1280×720` & `1920×1080`, zero GRID raw-data leaks.
 
 ![VectorScout v6.0 Clean Tactical Desk & Walk-Forward Trust Strip](docs/showcase/clean_desk_v6.png)
+
+
+### v7.0 Grand-Prize Elevation — 30-Second Coach TL;DR, Dynamic Player/Agent/Clock Filters & Modular Refactor (`24/24` Vitest PASS)
+- **Video Demo (JetBrains AI-Powered Workflow Story, 1080p):** https://youtu.be/dZA6u_EHAoI
+- **30-Second Coach TL;DR Card (`CoachTldrCard.tsx` + `utils/dynamicFilter.ts`):** Distills every map into 3 immediate empirical bullets (`#1 Sentinel Placeable`, `#1 Operator/Odin Timing Window`, `#1 High-Confidence Call`) with `k/n` counts before coaches dive into Bayes/Nash tabs.
+- **Dynamic Coach Filter Bar (`DynamicFilterBar.tsx`):** Filters Operator/Odin positioning by **Player**, **Agent**, and **Round-Clock Window (`All` / `0–20s` / `20–40s` / `40s+`)** — plus modular extraction of `WalkforwardBacktestTab.tsx` out of `EvidencePanel.tsx`.
+- **Judge Gate v7.0 (`benchmarks/jetbrains_verification.json`):** `24/24` Vitest PASS, `0` console/page errors across `1280×720` & `1920×1080`, zero GRID leaks.
+
+![VectorScout v7.0 30-Second Coach TL;DR & Dynamic Player/Agent/Clock Filter](docs/showcase/v7_tldr_dynamic_filter.png)

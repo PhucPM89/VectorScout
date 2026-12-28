@@ -1,14 +1,16 @@
 {
-  "generatedAt": "2026-12-28T16:58:02.070Z",
-  "vitest": "22/22 PASS",
+  "version": "v7.0",
+  "generatedAt": "2026-12-28T17:23:25.349Z",
+  "vitest": "24/24 PASS",
   "mcp": "MCP_TESTS_OK (4 tools verified)",
+  "coachFilters": "Dynamic Player/Agent/Time-Window (0-20s/20-40s/40s+) + 30s Coach TL;DR",
   "zeroGridLeak": true,
   "judgeGate": {
     "app": "VectorScout",
     "checks": [
       {
         "viewport": "1280x720",
-        "loadMs": 1093,
+        "loadMs": 2420,
         "consoleErrors": 0,
         "pageErrors": 0,
         "imagesTotal": 0,
@@ -17,7 +19,7 @@
       },
       {
         "viewport": "1920x1080",
-        "loadMs": 1394,
+        "loadMs": 1722,
         "consoleErrors": 0,
         "pageErrors": 0,
         "imagesTotal": 0,
