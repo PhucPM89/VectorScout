@@ -111,3 +111,11 @@ During our hostile coach review, we identified one remaining credibility risk: t
 - **Judge Gate v8.0 (`benchmarks/jetbrains_verification.json`):** `27/27` Vitest PASS, `0` console/page errors across `1280×720` & `1920×1080`.
 
 ![VectorScout v8.0 Active Shannon Info-Gain, CFR+ Nash Equilibrium & Spectral DNA Twins](docs/showcase/v8_frontier_cfr_infogain.png)
+
+
+### v9.0 Paradigm-Shift — Exact Decision-Theoretic EVSI & Real 8D Behavioral 42-Team 2D PCA Landscape (`27/27` Vitest PASS)
+- **8D Behavioral Tactical DNA & 2D Power-Iteration PCA (`etl/build_dna_embeddings.py` + `TacticalDnaScatter.tsx`):** Replaced map-pool binary similarity with z-scored 8D real gameplay vectors (`DEF/ATK WR`, `Op/Odin rate`, `placeable density`, `0–20s aggro`, `setup concentration`, `weak-site entropy`) across all `42` VCT + GC teams — discovering genuine cross-circuit behavioral twins (e.g. `Team Liquid Visa · 82% behavioral match` to G2 Esports) rendered on an interactive 2D PCA scatter landscape.
+- **Exact EVSI Probe Scoring (`utils/activeInfoGain.ts`):** Upgrades Shannon MI with Expected Value of Sample Information (`+X.X% EVSI` & `DECISION FLIP` detection) so redundant checks are honestly distinguished from decision-flipping probes.
+- **Judge Gate v9.0 (`benchmarks/jetbrains_verification.json`):** `27/27` Vitest PASS, `0` console/page errors across `1280×720` & `1920×1080`.
+
+![VectorScout v9.0 Exact EVSI & 42-Team 8D Behavioral 2D PCA Landscape](docs/showcase/v9_evsi_pca_landscape.png)

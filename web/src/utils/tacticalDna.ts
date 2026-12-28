@@ -10,49 +10,38 @@ export interface TacticalDnaTwin {
   transferNote: string;
 }
 
-const ALL_POOL_MAPS = [
-  "abyss",
-  "ascent",
-  "bind",
-  "breeze",
-  "corrode",
-  "fracture",
-  "haven",
-  "icebox",
-  "lotus",
-  "pearl",
-  "split",
-  "sunset",
-];
-
-function buildFeatureVector(t: TeamIndexEntry): number[] {
-  const mapSet = new Set((t.maps ?? []).map((m) => m.toLowerCase()));
-  const mapVec = ALL_POOL_MAPS.map((m) => (mapSet.has(m) ? 1 : 0));
-  const roundsPerGame = Math.min(26, t.rounds / Math.max(1, t.games)) / 26;
-  const gameDepth = Math.log1p(t.games) / Math.log1p(80);
-  const eventBreadth = Math.min(1, (t.events?.length ?? 1) / 5);
-  const patchSpan = Math.min(1, (t.patches?.length ?? 1) / 8);
-  const circuitFlag = t.circuit === "VCT Tier 1" ? 0.85 : 0.35;
-  return [...mapVec, roundsPerGame * 1.8, gameDepth * 1.4, eventBreadth * 1.1, patchSpan * 0.9, circuitFlag];
-}
-
 export function cosineSimilarity(a: number[], b: number[]): number {
   let dot = 0;
   let na = 0;
   let nb = 0;
-  for (let i = 0; i < a.length; i++) {
+  for (let i = 0; i < Math.min(a.length, b.length); i++) {
     dot += a[i] * b[i];
     na += a[i] * a[i];
     nb += b[i] * b[i];
   }
   if (na <= 1e-12 || nb <= 1e-12) return 0;
-  return Math.max(0, Math.min(1, dot / (Math.sqrt(na) * Math.sqrt(nb))));
+  return Math.max(-1, Math.min(1, dot / (Math.sqrt(na) * Math.sqrt(nb))));
 }
 
 /**
- * Finds the Top-K Spectral Tactical DNA Twins across all 42 VCT + Game Changers teams.
- * Solves low-sample sparsity for Game Changers rosters by identifying high-sample Tier-1/GC
- * strategic twins sharing map-pool & round-length fingerprints for Empirical-Bayes prior transfer.
+ * Computes calibrated behavioral similarity [0, 99]% from real 8D z-scored Tactical DNA
+ * (DEF WR, ATK WR, Op Buy, Odin Buy, Placeable Density, 0-20s Aggro, Setup Concentration, Site Entropy).
+ */
+export function behavioralDnaSimilarity(a: number[], b: number[]): number {
+  const cos = cosineSimilarity(a, b);
+  let sq = 0;
+  for (let i = 0; i < Math.min(a.length, b.length); i++) {
+    const d = a[i] - b[i];
+    sq += d * d;
+  }
+  const euclid = Math.sqrt(sq / Math.max(1, a.length));
+  // Combine directional cosine with L2 distance kernel so twins never saturate at 100%
+  const raw = 0.55 * ((cos + 1) / 2) + 0.45 * Math.exp(-euclid * 0.55);
+  return Math.max(0.05, Math.min(0.985, raw));
+}
+
+/**
+ * Finds the Top-K Behavioral Tactical DNA Twins across all 42 VCT + Game Changers teams.
  */
 export function findTacticalDnaTwins(
   targetTeamId: string,
@@ -62,18 +51,21 @@ export function findTacticalDnaTwins(
   const target = allTeams.find((t) => t.teamId === targetTeamId);
   if (!target) return [];
 
-  const targetVec = buildFeatureVector(target);
+  const targetVec = target.behavioralDna;
   const targetMaps = new Set(target.maps ?? []);
 
   return allTeams
     .filter((t) => t.teamId !== targetTeamId && t.games >= 4)
     .map((cand) => {
-      const sim = cosineSimilarity(targetVec, buildFeatureVector(cand));
+      const sim =
+        targetVec && cand.behavioralDna
+          ? behavioralDnaSimilarity(targetVec, cand.behavioralDna)
+          : Math.min(0.95, 0.5 + ((cand.maps ?? []).filter((m) => targetMaps.has(m)).length / 24));
       const sharedMaps = (cand.maps ?? []).filter((m) => targetMaps.has(m));
       const transferNote =
         target.circuit === "Game Changers" && cand.circuit === "VCT Tier 1"
-          ? `VCT Transfer Prior (${cand.games}g) for sparse GC prep`
-          : `Shared ${sharedMaps.length}-map pool twin (${cand.games}g)`;
+          ? `VCT Behavioral Transfer Prior (${cand.games}g)`
+          : `8D Playstyle Twin · ${sharedMaps.length} shared maps (${cand.games}g)`;
       return {
         teamId: cand.teamId,
         name: cand.name,

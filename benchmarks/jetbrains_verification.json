@@ -1,16 +1,16 @@
 {
-  "version": "v8.0-frontier",
-  "generatedAt": "2026-12-28T18:20:02.540Z",
+  "version": "v9.0-nuclear",
+  "generatedAt": "2026-12-28T18:40:33.468Z",
   "vitest": "27/27 PASS",
   "mcp": "MCP_TESTS_OK (4 tools verified)",
-  "frontierBreakthroughs": "Active Shannon Mutual-Information Probe + Exact 500-Iter CFR+ Nash Equilibrium + Spectral 42-Team GC DNA Twins",
+  "v9Breakthrough": "Exact Decision-Theoretic EVSI + 8D Behavioral 42-Team 2D PCA Landscape + 500-Iter CFR+ Nash",
   "zeroGridLeak": true,
   "judgeGate": {
     "app": "VectorScout",
     "checks": [
       {
         "viewport": "1280x720",
-        "loadMs": 1207,
+        "loadMs": 1120,
         "consoleErrors": 0,
         "pageErrors": 0,
         "imagesTotal": 0,
@@ -19,7 +19,7 @@
       },
       {
         "viewport": "1920x1080",
-        "loadMs": 1193,
+        "loadMs": 1127,
         "consoleErrors": 0,
         "pageErrors": 0,
         "imagesTotal": 0,

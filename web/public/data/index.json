@@ -1,1 +1,3746 @@
-{"version":"3.0","generatedAt":"2026-12-21T23:35:45.589775+00:00","corpus":{"seriesCount":817,"gamesCount":1983,"roundsCount":40595,"utilityCastsCount":1399002,"mapsCount":13,"teamsInCatalog":42,"placeableHitAudit":{"floor":59501,"range_cap":35649,"wall":56170},"physicsGateSummary":{"passed":9,"rejected":10,"minGainMeters":0.3},"topPatches":["11.00","10.11","12.07","10.07","10.05","12.09","12.08","10.04","11.07","11.04","10.01","10.09"],"topEvents":["Game Changers NA - Split 2 2025","Game Changers LATAM - Split 1 2025","Game Changers LATAM - Split 2 2025","Game Changers EMEA - Split 2 2026","Game Changers NA - Split 1 2026","Game Changers NA - Split 1 2025","VCT Americas - Stage 2 2025","VCT Americas - Stage 1 2025","Game Changers LATAM - Split 2 2026","Game Changers LATAM - Split 1 2026","VALORANT Masters - Masters Toronto","VCT Americas - Kickoff 2025"]},"walkforward":{"methodology":"Strict Chronological 70/30 Walk-Forward Split (zero future leakage)","teamMapSplitsEvaluated":283,"unseenFutureGames":783,"unseenFutureDefRounds":8179,"weakSitePrediction":{"totalSitePredictions":19516,"naivePriorBrier":0.18164,"rawMleBrier":0.20391,"empiricalBayesBrier":0.1719,"brierSkillScorePct":5.36,"naivePriorLogLoss":0.5446,"empiricalBayesLogLoss":0.5179,"top1PriorAccuracy":0.746,"top1ModelAccuracy":0.7569,"top1EvalRounds":5233,"expectedCalibrationError":0.017,"beatsNaivePrior":true,"beatsRawMle":true,"calibrationCurve":[{"bin":"0–12%","count":3035,"predictedMean":0.0841,"observedRate":0.0768},{"bin":"12–25%","count":4890,"predictedMean":0.1833,"observedRate":0.1816},{"bin":"25–37%","count":3738,"predictedMean":0.3088,"observedRate":0.2948},{"bin":"37–50%","count":2613,"predictedMean":0.4343,"observedRate":0.3812},{"bin":"50–62%","count":1728,"predictedMean":0.5635,"observedRate":0.5255},{"bin":"62–75%","count":1598,"predictedMean":0.6902,"observedRate":0.6683},{"bin":"75–87%","count":1388,"predictedMean":0.8115,"observedRate":0.8127},{"bin":"87–100%","count":526,"predictedMean":0.916,"observedRate":0.9297}]},"placeableHotzonePrecisionAt3":{"unseenCastsEvaluated":20231,"hitWithin450cm":9580,"precisionAt3":0.4735,"randomWalkableBaseline":0.065,"liftVsRandom":7.29},"operatorZoneTop2Prediction":{"unseenOpRounds":1649,"top2HitRate":0.3566,"uniformBaseline":0.0869,"liftVsUniform":4.1}},"damageCalibration":{"razorvine":{"weights":[2639.327,2947.226,-1114.485],"trainSamples":2220,"holdoutSamples":556,"holdoutMaeMeters":5.99,"holdoutMedianMeters":5.06,"baselineMaeMeters":8.05,"gainMeters":2.06,"medianDistMeters":24.76,"gatePassed":true,"rejectionReason":""},"guided-salvo":{"weights":[2843.241,8.486,-54.67],"trainSamples":2498,"holdoutSamples":625,"holdoutMaeMeters":8.54,"holdoutMedianMeters":7.77,"baselineMaeMeters":8.52,"gainMeters":-0.02,"medianDistMeters":27.87,"gatePassed":false,"rejectionReason":"Gain -0.02m < +0.30m threshold; downgraded to Aim Corridor"},"paint-shells":{"weights":[2300.56,1528.002,-980.918],"trainSamples":6431,"holdoutSamples":1608,"holdoutMaeMeters":6.66,"holdoutMedianMeters":5.68,"baselineMaeMeters":6.94,"gainMeters":0.28,"medianDistMeters":23.46,"gatePassed":false,"rejectionReason":"Gain +0.28m < +0.30m threshold; downgraded to Aim Corridor"},"showstopper":{"weights":[1971.574,-965.954,-148.188],"trainSamples":1271,"holdoutSamples":318,"holdoutMaeMeters":7.8,"holdoutMedianMeters":6.91,"baselineMaeMeters":7.84,"gainMeters":0.04,"medianDistMeters":21.29,"gatePassed":false,"rejectionReason":"Gain +0.04m < +0.30m threshold; downgraded to Aim Corridor"},"aftershock":{"weights":[2196.47,916.072,-1024.221],"trainSamples":928,"holdoutSamples":233,"holdoutMaeMeters":6.16,"holdoutMedianMeters":5.27,"baselineMaeMeters":6.27,"gainMeters":0.11,"medianDistMeters":20.32,"gatePassed":false,"rejectionReason":"Gain +0.11m < +0.30m threshold; downgraded to Aim Corridor"},"orbital-strike":{"weights":[3003.423,1144.29,-23.23],"trainSamples":1211,"holdoutSamples":303,"holdoutMaeMeters":8.26,"holdoutMedianMeters":6.67,"baselineMaeMeters":8.25,"gainMeters":-0.01,"medianDistMeters":29.01,"gatePassed":false,"rejectionReason":"Gain -0.01m < +0.30m threshold; downgraded to Aim Corridor"},"snake-bite":{"weights":[2513.283,3121.015,-1117.83],"trainSamples":57106,"holdoutSamples":14277,"holdoutMaeMeters":5.84,"holdoutMedianMeters":4.84,"baselineMaeMeters":7.38,"gainMeters":1.54,"medianDistMeters":21.22,"gatePassed":true,"rejectionReason":""},"mosh-pit":{"weights":[2136.673,2522.042,-851.106],"trainSamples":3203,"holdoutSamples":801,"holdoutMaeMeters":4.95,"holdoutMedianMeters":3.99,"baselineMaeMeters":7.48,"gainMeters":2.53,"medianDistMeters":22.38,"gatePassed":true,"rejectionReason":""},"incendiary":{"weights":[2680.116,3330.981,-1517.533],"trainSamples":30540,"holdoutSamples":7636,"holdoutMaeMeters":5.97,"holdoutMedianMeters":4.65,"baselineMaeMeters":7.95,"gainMeters":1.98,"medianDistMeters":22.87,"gatePassed":true,"rejectionReason":""},"annihilation":{"weights":[589.57,1.99,-7.034],"trainSamples":124,"holdoutSamples":32,"holdoutMaeMeters":2.51,"holdoutMedianMeters":2.81,"baselineMaeMeters":2.3,"gainMeters":-0.21,"medianDistMeters":4.84,"gatePassed":false,"rejectionReason":"Gain -0.21m < +0.30m threshold; downgraded to Aim Corridor"},"boom-bot":{"weights":[1651.937,-46.141,-115.956],"trainSamples":240,"holdoutSamples":60,"holdoutMaeMeters":5.17,"holdoutMedianMeters":5.12,"baselineMaeMeters":5.28,"gainMeters":0.11,"medianDistMeters":15.96,"gatePassed":false,"rejectionReason":"Gain +0.11m < +0.30m threshold; downgraded to Aim Corridor"},"armageddon":{"weights":[3059.544,-770.622,164.786],"trainSamples":485,"holdoutSamples":122,"holdoutMaeMeters":9.32,"holdoutMedianMeters":8.29,"baselineMaeMeters":9.18,"gainMeters":-0.14,"medianDistMeters":30.87,"gatePassed":false,"rejectionReason":"Gain -0.14m < +0.30m threshold; downgraded to Aim Corridor"},"shock-bolt":{"weights":[2312.059,2194.219,-2466.012],"trainSamples":4336,"holdoutSamples":1084,"holdoutMaeMeters":6.57,"holdoutMedianMeters":5.43,"baselineMaeMeters":7.37,"gainMeters":0.8,"medianDistMeters":21.69,"gatePassed":true,"rejectionReason":""},"hot-hands":{"weights":[2153.452,2330.421,-3401.44],"trainSamples":32096,"holdoutSamples":8024,"holdoutMaeMeters":3.98,"holdoutMedianMeters":3.29,"baselineMaeMeters":5.8,"gainMeters":1.82,"medianDistMeters":19.75,"gatePassed":true,"rejectionReason":""},"hunter's-fury":{"weights":[3896.545,590.792,-292.512],"trainSamples":2815,"holdoutSamples":704,"holdoutMaeMeters":8.42,"holdoutMedianMeters":7.78,"baselineMaeMeters":8.31,"gainMeters":-0.11,"medianDistMeters":40.66,"gatePassed":false,"rejectionReason":"Gain -0.11m < +0.30m threshold; downgraded to Aim Corridor"},"frag-ment":{"weights":[2177.047,2753.016,-762.874],"trainSamples":1131,"holdoutSamples":283,"holdoutMaeMeters":5.12,"holdoutMedianMeters":4.19,"baselineMaeMeters":6.89,"gainMeters":1.77,"medianDistMeters":19.68,"gatePassed":true,"rejectionReason":""},"nanoswarm":{"weights":[2343.664,3058.316,-1505.166],"trainSamples":27715,"holdoutSamples":6929,"holdoutMaeMeters":5.68,"holdoutMedianMeters":4.81,"baselineMaeMeters":8.17,"gainMeters":2.49,"medianDistMeters":22.55,"gatePassed":true,"rejectionReason":""},"blast-pack":{"weights":[1219.598,1087.977,7.429],"trainSamples":80,"holdoutSamples":20,"holdoutMaeMeters":2.81,"holdoutMedianMeters":2.65,"baselineMaeMeters":3.33,"gainMeters":0.52,"medianDistMeters":12.12,"gatePassed":true,"rejectionReason":""},"special-delivery":{"weights":[2121.097,1723.698,-248.03],"trainSamples":280,"holdoutSamples":70,"holdoutMaeMeters":7.14,"holdoutMedianMeters":6.45,"baselineMaeMeters":7.38,"gainMeters":0.24,"medianDistMeters":19.35,"gatePassed":false,"rejectionReason":"Gain +0.24m < +0.30m threshold; downgraded to Aim Corridor"}},"maps":["abyss","ascent","bind","breeze","corrode","fracture","haven","icebox","lotus","pearl","split","summit","sunset"],"teams":[{"teamId":"79","name":"Cloud9","isCloud9":true,"circuit":"VCT Tier 1","games":45,"rounds":961,"maps":["abyss","ascent","bind","corrode","fracture","haven","icebox","lotus","pearl","split"],"events":["VCT Americas - Stage 2 2025","VCT Americas - Stage 1 2025","VCT Americas - Kickoff 2025"],"patches":["10.00","10.05","10.06","10.07","11.00"]},{"teamId":"3429","name":"Cloud9 GC","isCloud9":true,"circuit":"Game Changers","games":21,"rounds":442,"maps":["abyss","ascent","haven","lotus","pearl","split","summit","sunset"],"events":["Game Changers NA - Split 2 2026"],"patches":["12.11","13.01","13.02","13.04","13.05"]},{"teamId":"1079","name":"Sentinels","isCloud9":false,"circuit":"VCT Tier 1","games":73,"rounds":1520,"maps":["abyss","ascent","bind","corrode","fracture","haven","icebox","lotus","pearl","split","sunset"],"events":["VCT Americas - Stage 1 2025","VCT Americas - Stage 2 2025","VCT Americas - Kickoff 2025","VALORANT Masters - Masters Toronto"],"patches":["10.01","10.05","10.06","10.07","10.10","11.00"]},{"teamId":"96","name":"G2 Esports","isCloud9":false,"circuit":"VCT Tier 1","games":72,"rounds":1534,"maps":["abyss","ascent","bind","corrode","fracture","haven","icebox","lotus","pearl","split","sunset"],"events":["VCT Americas - Stage 1 2025","VCT Americas - Stage 2 2025","VCT Americas - Kickoff 2025","VALORANT Masters - Masters Toronto"],"patches":["10.01","10.05","10.06","10.07","10.10","11.00"]},{"teamId":"81","name":"MIBR (1)","isCloud9":false,"circuit":"VCT Tier 1","games":55,"rounds":1187,"maps":["abyss","ascent","bind","corrode","haven","icebox","lotus","pearl","split","sunset"],"events":["VCT Americas - Stage 1 2025","VCT Americas - Kickoff 2025","VCT Americas - Stage 2 2025","VALORANT Masters - Masters Toronto"],"patches":["10.01","10.05","10.06","10.07","10.10","11.00"]},{"teamId":"97","name":"NRG","isCloud9":false,"circuit":"VCT Tier 1","games":49,"rounds":1026,"maps":["abyss","ascent","bind","corrode","fracture","haven","icebox","lotus","pearl","sunset"],"events":["VCT Americas - Stage 2 2025","VCT Americas - Stage 1 2025","VCT Americas - Kickoff 2025"],"patches":["10.00","10.01","10.05","10.06","10.07","11.00"]},{"teamId":"337","name":"100 Thieves","isCloud9":false,"circuit":"VCT Tier 1","games":45,"rounds":950,"maps":["ascent","bind","corrode","fracture","haven","icebox","lotus","pearl","split","sunset"],"events":["VCT Americas - Stage 1 2025","VCT Americas - Stage 2 2025","VCT Americas - Kickoff 2025"],"patches":["10.00","10.05","10.06","10.07","11.00"]},{"teamId":"48457","name":"KRÜ Esports","isCloud9":false,"circuit":"VCT Tier 1","games":45,"rounds":903,"maps":["abyss","ascent","bind","corrode","fracture","haven","icebox","lotus","pearl","split","sunset"],"events":["VCT Americas - Stage 2 2025","VCT Americas - Stage 1 2025","VCT Americas - Kickoff 2025"],"patches":["10.00","10.01","10.05","10.06","10.07","11.00"]},{"teamId":"1611","name":"Leviatán Esports","isCloud9":false,"circuit":"VCT Tier 1","games":40,"rounds":841,"maps":["ascent","bind","corrode","fracture","haven","icebox","lotus","pearl","split","sunset"],"events":["VCT Americas - Stage 2 2025","VCT Americas - Stage 1 2025","VCT Americas - Kickoff 2025"],"patches":["10.00","10.01","10.05","10.06","10.07","11.00"]},{"teamId":"281","name":"Evil Geniuses","isCloud9":false,"circuit":"VCT Tier 1","games":38,"rounds":818,"maps":["abyss","ascent","bind","corrode","fracture","haven","icebox","lotus","pearl","split","sunset"],"events":["VCT Americas - Stage 1 2025","VCT Americas - Stage 2 2025","VCT Americas - Kickoff 2025"],"patches":["10.00","10.01","10.05","10.06","10.07","11.00"]},{"teamId":"94","name":"Fnatic","isCloud9":false,"circuit":"VCT Tier 1","games":19,"rounds":419,"maps":["ascent","haven","icebox","lotus","pearl","split","sunset"],"events":["VALORANT Masters - Masters Toronto"],"patches":["10.10"]},{"teamId":"53638","name":"Made In Brazil","isCloud9":false,"circuit":"Game Changers","games":121,"rounds":2455,"maps":["abyss","ascent","bind","breeze","corrode","fracture","haven","icebox","lotus","pearl","split","sunset"],"events":["Game Changers BR - Split 2 2025","Game Changers BR - Split 1 2025","Game Changers BR - Split 1 2026","Game Changers BR - Split 2 2026"],"patches":["11.09","12.02","12.04","12.06","12.09","12.11"]},{"teamId":"53005","name":"Team Liquid Visa","isCloud9":false,"circuit":"Game Changers","games":108,"rounds":2158,"maps":["abyss","ascent","bind","breeze","corrode","fracture","haven","icebox","lotus","pearl","split","sunset"],"events":["Game Changers BR - Split 1 2026","Game Changers BR - Split 2 2026","Game Changers BR - Split 2 2025","Game Changers BR - Split 1 2025"],"patches":["12.02","12.04","12.06","12.09","12.10","12.11"]},{"teamId":"3416","name":"VISA KRÜ Blaze","isCloud9":false,"circuit":"Game Changers","games":103,"rounds":2011,"maps":["abyss","ascent","bind","breeze","corrode","fracture","haven","icebox","lotus","pearl","split","sunset"],"events":["Game Changers LATAM - Split 1 2025","Game Changers LATAM - Split 2 2025","Game Changers LATAM - Split 2 2026","Game Changers LATAM - Main Event 2025"],"patches":["12.03","12.04","12.05","12.08","12.09","13.00"]},{"teamId":"53550","name":"MYVRA","isCloud9":false,"circuit":"Game Changers","games":84,"rounds":1690,"maps":["abyss","ascent","bind","breeze","corrode","fracture","haven","icebox","lotus","pearl","split","sunset"],"events":["Game Changers LATAM - Split 1 2025","Game Changers LATAM - Split 2 2025","Game Changers LATAM - Split 1 2026","Game Changers LATAM - Main Event 2025"],"patches":["12.02","12.03","12.04","12.05","12.08","12.09"]},{"teamId":"3769","name":"Akave Esports","isCloud9":false,"circuit":"Game Changers","games":80,"rounds":1501,"maps":["abyss","ascent","bind","breeze","corrode","fracture","haven","icebox","lotus","pearl","split","sunset"],"events":["Game Changers LATAM - Split 2 2025","Game Changers LATAM - Split 2 2026","Game Changers LATAM - Split 1 2025","Game Changers LATAM - Split 1 2026"],"patches":["12.03","12.04","12.05","12.08","12.09","13.00"]},{"teamId":"4313","name":"Fusion","isCloud9":false,"circuit":"Game Changers","games":76,"rounds":1494,"maps":["abyss","ascent","bind","breeze","corrode","fracture","haven","icebox","lotus","pearl","split","sunset"],"events":["Game Changers LATAM - Split 2 2026","Game Changers LATAM - Split 1 2025","Game Changers LATAM - Split 2 2025","Game Changers LATAM - Split 1 2026"],"patches":["12.03","12.04","12.05","12.08","12.09","13.00"]},{"teamId":"53372","name":"GIANTX (2)","isCloud9":false,"circuit":"Game Changers","games":75,"rounds":1576,"maps":["abyss","ascent","bind","breeze","corrode","fracture","haven","icebox","lotus","pearl","split","sunset"],"events":["Game Changers EMEA - Split 2 2026","Game Changers EMEA - Split 2 2025","Game Changers EMEA - Split 3 2025","Game Changers EMEA - Stage 1 2026"],"patches":["10.09","11.07","11.09","12.01","12.07","12.08"]},{"teamId":"3612","name":"Ghost Gaming","isCloud9":false,"circuit":"Game Changers","games":75,"rounds":1582,"maps":["abyss","ascent","bind","breeze","corrode","fracture","haven","icebox","lotus","pearl","split","sunset"],"events":["Game Changers NA - Split 1 2026","Game Changers NA - Split 1 2025","Game Changers NA - Split 2 2025","Game Changers NA - Kickoff 2026"],"patches":["11.07","12.02","12.06","12.07","12.08","12.09"]},{"teamId":"3773","name":"Leviatan","isCloud9":false,"circuit":"Game Changers","games":72,"rounds":1495,"maps":["ascent","bind","corrode","fracture","haven","icebox","lotus","pearl","split","sunset"],"events":["Game Changers LATAM - Split 1 2025","Game Changers LATAM - Split 2 2025","Game Changers LATAM - Split 2 2026","Game Changers LATAM - Main Event 2025"],"patches":["11.00","11.04","12.04","12.08","12.09","13.00"]},{"teamId":"55258","name":"Wadadaa","isCloud9":false,"circuit":"Game Changers","games":71,"rounds":1376,"maps":["abyss","ascent","bind","breeze","corrode","fracture","haven","icebox","lotus","pearl","split","sunset"],"events":["Game Changers NA - Split 2 2025","Game Changers NA - Split 1 2025","Game Changers NA - Split 1 2026","Game Changers NA - Kickoff 2026"],"patches":["11.07","12.02","12.06","12.07","12.08","12.09"]},{"teamId":"54685","name":"Nos Sweat Blossom","isCloud9":false,"circuit":"Game Changers","games":67,"rounds":1361,"maps":["ascent","bind","breeze","corrode","fracture","haven","icebox","lotus","pearl","split","sunset"],"events":["Game Changers LATAM - Split 1 2026","Game Changers LATAM - Split 2 2026","Game Changers LATAM - Split 2 2025","Game Changers LATAM - Split 1 2025"],"patches":["12.03","12.04","12.05","12.08","12.09","13.00"]},{"teamId":"3530","name":"G2 Gozen","isCloud9":false,"circuit":"Game Changers","games":65,"rounds":1366,"maps":["abyss","ascent","bind","breeze","corrode","fracture","haven","icebox","lotus","pearl","split","sunset"],"events":["Game Changers EMEA - Split 2 2026","Game Changers EMEA - Split 3 2025","Game Changers EMEA - Stage 1 2026","Game Changers Championship - 2025"],"patches":["10.09","11.07","11.09","12.01","12.07","12.08"]},{"teamId":"52324","name":"FlyQuest Red","isCloud9":false,"circuit":"Game Changers","games":63,"rounds":1313,"maps":["abyss","ascent","bind","breeze","corrode","fracture","haven","icebox","lotus","pearl","split","sunset"],"events":["Game Changers NA - Split 1 2026","Game Changers NA - Split 1 2025","Game Changers NA - Split 2 2025","Game Changers NA - Kickoff 2026"],"patches":["11.04","12.02","12.06","12.07","12.09","12.11"]},{"teamId":"55261","name":":3","isCloud9":false,"circuit":"Game Changers","games":62,"rounds":1281,"maps":["abyss","ascent","bind","corrode","haven","icebox","lotus","pearl","split","summit","sunset"],"events":["Game Changers NA - Split 1 2025","Game Changers NA - Split 1 2026","Game Changers NA - Split 2 2025","Game Changers NA - Split 2 2026"],"patches":["11.07","12.06","12.07","12.08","12.09","13.02"]},{"teamId":"53548","name":"University War","isCloud9":false,"circuit":"Game Changers","games":62,"rounds":1224,"maps":["abyss","ascent","bind","corrode","fracture","haven","icebox","lotus","pearl","split","sunset"],"events":["Game Changers LATAM - Split 1 2025","Game Changers LATAM - Split 2 2025","Game Changers LATAM - Split 1 2026","Game Changers LATAM - Main Event 2025"],"patches":["10.07","10.11","11.00","12.02","12.03","12.04"]},{"teamId":"53866","name":"Zen Esports (2)","isCloud9":false,"circuit":"Game Changers","games":55,"rounds":1129,"maps":["ascent","bind","corrode","fracture","haven","icebox","lotus","pearl","split","sunset"],"events":["Game Changers LATAM - Split 2 2025","Game Changers LATAM - Split 1 2025","Game Changers LATAM - Main Event 2025"],"patches":["10.04","10.05","10.07","10.11","11.00","11.04"]},{"teamId":"55796","name":"SEN Otters","isCloud9":false,"circuit":"Game Changers","games":54,"rounds":1183,"maps":["abyss","ascent","bind","breeze","corrode","fracture","haven","lotus","pearl","split","summit"],"events":["Game Changers NA - Split 2 2025","Game Changers NA - Split 1 2026","Game Changers NA - Kickoff 2026","Game Changers NA - Split 2 2026"],"patches":["12.02","12.06","12.07","12.08","12.09","13.02"]},{"teamId":"53867","name":"Bon Bon Bum","isCloud9":false,"circuit":"Game Changers","games":53,"rounds":1050,"maps":["ascent","bind","breeze","corrode","haven","icebox","lotus","pearl","split","sunset"],"events":["Game Changers LATAM - Split 2 2025","Game Changers LATAM - Split 1 2025","Game Changers LATAM - Split 2 2026","Game Changers LATAM - Split 1 2026"],"patches":["11.04","12.02","12.03","12.04","12.08","12.09"]},{"teamId":"55259","name":"100 Thieves GC","isCloud9":false,"circuit":"Game Changers","games":52,"rounds":1077,"maps":["abyss","ascent","bind","breeze","corrode","haven","icebox","lotus","pearl","split","sunset"],"events":["Game Changers NA - Split 2 2025","Game Changers NA - Split 1 2025","Game Changers NA - Kickoff 2026"],"patches":["10.08","10.09","11.00","11.04","11.07","12.02"]},{"teamId":"54594","name":"SK Nebula","isCloud9":false,"circuit":"Game Changers","games":52,"rounds":1159,"maps":["ascent","breeze","corrode","fracture","haven","icebox","lotus","pearl","split","sunset"],"events":["Game Changers EMEA - Split 2 2026","Game Changers EMEA - Split 2 2025","Game Changers EMEA - Split 3 2025"],"patches":["10.09","11.07","12.07","12.08"]},{"teamId":"3427","name":"Shopify Rebellion Gold","isCloud9":false,"circuit":"Game Changers","games":52,"rounds":1077,"maps":["abyss","ascent","bind","corrode","haven","icebox","lotus","pearl","split","sunset"],"events":["Game Changers NA - Split 2 2025","Game Changers Championship - 2025","Game Changers NA - Split 1 2025"],"patches":["10.04","10.07","10.09","11.00","11.07","11.09"]},{"teamId":"54588","name":"Corinthians Esports (2)","isCloud9":false,"circuit":"Game Changers","games":51,"rounds":1053,"maps":["ascent","bind","corrode","fracture","haven","icebox","lotus","pearl","split","sunset"],"events":["Game Changers BR - Split 2 2025","Game Changers BR - Split 1 2025","Game Changers BR - Kickoff 2025","Game Changers BR - Season Finals 2025"],"patches":["10.04","10.05","10.07","10.11","11.00","11.04"]},{"teamId":"55609","name":"Polar Squad Esports","isCloud9":false,"circuit":"Game Changers","games":49,"rounds":991,"maps":["abyss","ascent","breeze","corrode","fracture","haven","icebox","lotus","pearl","split","sunset"],"events":["Game Changers LATAM - Split 1 2026","Game Changers LATAM - Split 2 2025","Game Changers LATAM - Split 2 2026"],"patches":["12.03","12.04","12.05","12.08","12.09","13.00"]},{"teamId":"55262","name":"Teevee","isCloud9":false,"circuit":"Game Changers","games":49,"rounds":1044,"maps":["abyss","ascent","bind","corrode","fracture","haven","icebox","lotus","pearl","split"],"events":["Game Changers NA - Split 1 2025","Game Changers NA - Split 2 2025","Game Changers NA - Split 1 2026","Game Changers NA - Kickoff 2026"],"patches":["11.00","11.04","12.02","12.06","12.07","12.08"]},{"teamId":"48235","name":"Karmine Corp GC","isCloud9":false,"circuit":"Game Changers","games":48,"rounds":999,"maps":["abyss","bind","breeze","corrode","fracture","haven","icebox","lotus","pearl","split","sunset"],"events":["Game Changers EMEA - Split 2 2026","Game Changers EMEA - Split 2 2025","Game Changers EMEA - Split 3 2025","Game Changers Championship - 2025"],"patches":["10.09","11.07","11.09","12.01","12.07","12.08"]},{"teamId":"54888","name":"2Game","isCloud9":false,"circuit":"Game Changers","games":44,"rounds":911,"maps":["abyss","ascent","bind","corrode","fracture","haven","icebox","lotus","pearl","split","sunset"],"events":["Game Changers BR - Split 2 2025","Game Changers BR - Split 1 2025","Game Changers BR - Season Finals 2025"],"patches":["10.05","10.07","10.11","11.00","11.04","11.07"]},{"teamId":"55626","name":"Stray Cats (2)","isCloud9":false,"circuit":"Game Changers","games":43,"rounds":819,"maps":["ascent","bind","breeze","corrode","fracture","haven","icebox","lotus","pearl","split","sunset"],"events":["Game Changers LATAM - Split 2 2026","Game Changers LATAM - Split 2 2025","Game Changers LATAM - Split 1 2026","Game Changers LATAM - Main Event 2025"],"patches":["12.02","12.03","12.04","12.08","12.09","13.00"]},{"teamId":"55610","name":"Olimpo Gold","isCloud9":false,"circuit":"Game Changers","games":41,"rounds":822,"maps":["abyss","ascent","bind","breeze","corrode","haven","icebox","lotus","pearl","split","sunset"],"events":["Game Changers LATAM - Split 2 2025","Game Changers LATAM - Split 2 2026","Game Changers LATAM - Split 1 2026","Game Changers LATAM - Main Event 2025"],"patches":["12.01","12.03","12.04","12.05","12.08","12.09"]},{"teamId":"56617","name":"Evil Geniuses (2)","isCloud9":false,"circuit":"Game Changers","games":37,"rounds":733,"maps":["abyss","bind","breeze","fracture","haven","lotus","pearl","split"],"events":["Game Changers BR - Split 1 2026","Game Changers BR - Split 2 2026","Game Changers BR - Kickoff 2026"],"patches":["12.02","12.04","12.06","12.09","12.10","12.11"]},{"teamId":"3686","name":"FENNEL HOTELAVA","isCloud9":false,"circuit":"Game Changers","games":35,"rounds":691,"maps":["abyss","ascent","bind","breeze","haven","icebox","lotus","pearl","split","sunset"],"events":["Game Changers Pacific - 2025","Game Changers JPN - Split 2 2025","Game Changers JPN - Split 1 2026","Game Changers JPN - Split 2 2026"],"patches":["10.06","10.11","11.06","12.07","12.11"]},{"teamId":"56602","name":"Looking For Laburo GC","isCloud9":false,"circuit":"Game Changers","games":32,"rounds":640,"maps":["abyss","ascent","bind","breeze","fracture","haven","lotus","pearl","split"],"events":["Game Changers LATAM - Split 2 2026","Game Changers LATAM - Split 1 2026"],"patches":["12.02","12.04","12.05","12.08","12.09","13.00"]}],"abilityTaxonomy":{"trapwire":{"displayName":"Trapwire","agent":"Cypher","role":"Sentinel","category":"placeable","maxRangeMeters":8.5,"damageCalibratable":false,"isThrownPlaceable":false},"spycam":{"displayName":"Spycam","agent":"Cypher","role":"Sentinel","category":"placeable","maxRangeMeters":10.5,"damageCalibratable":false,"isThrownPlaceable":false},"cyber-cage":{"displayName":"Cyber Cage","agent":"Cypher","role":"Sentinel","category":"placeable","maxRangeMeters":12.5,"damageCalibratable":false,"isThrownPlaceable":true},"turret":{"displayName":"Turret","agent":"Killjoy","role":"Sentinel","category":"placeable","maxRangeMeters":7.5,"damageCalibratable":false,"isThrownPlaceable":false},"alarmbot":{"displayName":"Alarmbot","agent":"Killjoy","role":"Sentinel","category":"placeable","maxRangeMeters":7.5,"damageCalibratable":false,"isThrownPlaceable":false},"nanoswarm":{"displayName":"Nanoswarm","agent":"Killjoy","role":"Sentinel","category":"molly_damage","maxRangeMeters":18.0,"damageCalibratable":true,"isThrownPlaceable":false},"lockdown":{"displayName":"Lockdown","agent":"Killjoy","role":"Sentinel","category":"placeable","maxRangeMeters":5.5,"damageCalibratable":false,"isThrownPlaceable":false},"arc-rose":{"displayName":"Arc Rose","agent":"Vyse","role":"Sentinel","category":"placeable","maxRangeMeters":11.0,"damageCalibratable":false,"isThrownPlaceable":false},"shear":{"displayName":"Shear","agent":"Vyse","role":"Sentinel","category":"placeable","maxRangeMeters":10.0,"damageCalibratable":false,"isThrownPlaceable":false},"razorvine":{"displayName":"Razorvine","agent":"Vyse","role":"Sentinel","category":"molly_damage","maxRangeMeters":16.0,"damageCalibratable":true,"isThrownPlaceable":false},"trademark":{"displayName":"Trademark","agent":"Chamber","role":"Sentinel","category":"placeable","maxRangeMeters":8.5,"damageCalibratable":false,"isThrownPlaceable":false},"rendezvous":{"displayName":"Rendezvous","agent":"Chamber","role":"Sentinel","category":"placeable","maxRangeMeters":7.0,"damageCalibratable":false,"isThrownPlaceable":false},"sonic-sensor":{"displayName":"Sonic Sensor","agent":"Deadlock","role":"Sentinel","category":"placeable","maxRangeMeters":9.0,"damageCalibratable":false,"isThrownPlaceable":false},"barrier-mesh":{"displayName":"Barrier Mesh","agent":"Deadlock","role":"Sentinel","category":"placeable","maxRangeMeters":13.0,"damageCalibratable":false,"isThrownPlaceable":true},"barrier-orb":{"displayName":"Barrier Orb","agent":"Sage","role":"Sentinel","category":"placeable","maxRangeMeters":9.5,"damageCalibratable":false,"isThrownPlaceable":false},"poison-cloud":{"displayName":"Poison Cloud","agent":"Viper","role":"Controller","category":"placeable","maxRangeMeters":13.5,"damageCalibratable":false,"isThrownPlaceable":true},"incendiary":{"displayName":"Incendiary","agent":"Brimstone","role":"Controller","category":"molly_damage","maxRangeMeters":26.0,"damageCalibratable":true,"isThrownPlaceable":false},"snake-bite":{"displayName":"Snake Bite","agent":"Viper","role":"Controller","category":"molly_damage","maxRangeMeters":24.0,"damageCalibratable":true,"isThrownPlaceable":false},"paint-shells":{"displayName":"Paint Shells","agent":"Raze","role":"Duelist","category":"molly_damage","maxRangeMeters":20.0,"damageCalibratable":true,"isThrownPlaceable":false},"boom-bot":{"displayName":"Boom Bot","agent":"Raze","role":"Duelist","category":"molly_damage","maxRangeMeters":16.0,"damageCalibratable":true,"isThrownPlaceable":false},"shock-bolt":{"displayName":"Shock Bolt","agent":"Sova","role":"Initiator","category":"molly_damage","maxRangeMeters":28.0,"damageCalibratable":true,"isThrownPlaceable":false},"guided-salvo":{"displayName":"Guided Salvo","agent":"Tejo","role":"Initiator","category":"molly_damage","maxRangeMeters":26.0,"damageCalibratable":true,"isThrownPlaceable":false},"aftershock":{"displayName":"Aftershock","agent":"Breach","role":"Initiator","category":"molly_damage","maxRangeMeters":16.0,"damageCalibratable":true,"isThrownPlaceable":false},"frag-ment":{"displayName":"FRAG/ment","agent":"KAY/O","role":"Initiator","category":"molly_damage","maxRangeMeters":20.0,"damageCalibratable":true,"isThrownPlaceable":false},"mosh-pit":{"displayName":"Mosh Pit","agent":"Gekko","role":"Initiator","category":"molly_damage","maxRangeMeters":20.0,"damageCalibratable":true,"isThrownPlaceable":false},"hot-hands":{"displayName":"Hot Hands","agent":"Phoenix","role":"Duelist","category":"molly_damage","maxRangeMeters":19.0,"damageCalibratable":true,"isThrownPlaceable":false},"special-delivery":{"displayName":"Special Delivery","agent":"Tejo","role":"Initiator","category":"molly_damage","maxRangeMeters":18.0,"damageCalibratable":true,"isThrownPlaceable":false},"recon-bolt":{"displayName":"Recon Bolt","agent":"Sova","role":"Initiator","category":"recon","maxRangeMeters":28.0,"damageCalibratable":false,"isThrownPlaceable":false},"owl-drone":{"displayName":"Owl Drone","agent":"Sova","role":"Initiator","category":"recon","maxRangeMeters":16.0,"damageCalibratable":false,"isThrownPlaceable":false},"haunt":{"displayName":"Haunt","agent":"Fade","role":"Initiator","category":"recon","maxRangeMeters":22.0,"damageCalibratable":false,"isThrownPlaceable":false},"prowler":{"displayName":"Prowler","agent":"Fade","role":"Initiator","category":"recon","maxRangeMeters":16.0,"damageCalibratable":false,"isThrownPlaceable":false},"zero-point":{"displayName":"ZERO/point","agent":"KAY/O","role":"Initiator","category":"recon","maxRangeMeters":24.0,"damageCalibratable":false,"isThrownPlaceable":false},"stealth-drone":{"displayName":"Stealth Drone","agent":"Tejo","role":"Initiator","category":"recon","maxRangeMeters":16.0,"damageCalibratable":false,"isThrownPlaceable":false},"trailblazer":{"displayName":"Trailblazer","agent":"Skye","role":"Initiator","category":"recon","maxRangeMeters":15.0,"damageCalibratable":false,"isThrownPlaceable":false},"wingman":{"displayName":"Wingman","agent":"Gekko","role":"Initiator","category":"recon","maxRangeMeters":16.0,"damageCalibratable":false,"isThrownPlaceable":false},"dark-cover":{"displayName":"Dark Cover","agent":"Omen","role":"Controller","category":"smoke","maxRangeMeters":26.0,"damageCalibratable":false,"isThrownPlaceable":false},"sky-smoke":{"displayName":"Sky Smoke","agent":"Brimstone","role":"Controller","category":"smoke","maxRangeMeters":26.0,"damageCalibratable":false,"isThrownPlaceable":false},"ruse":{"displayName":"Ruse","agent":"Clove","role":"Controller","category":"smoke","maxRangeMeters":24.0,"damageCalibratable":false,"isThrownPlaceable":false},"stars":{"displayName":"Stars","agent":"Astra","role":"Controller","category":"smoke","maxRangeMeters":25.0,"damageCalibratable":false,"isThrownPlaceable":false},"nebula-dissipate":{"displayName":"Nebula","agent":"Astra","role":"Controller","category":"smoke","maxRangeMeters":22.0,"damageCalibratable":false,"isThrownPlaceable":false},"toxic-screen":{"displayName":"Toxic Screen","agent":"Viper","role":"Controller","category":"smoke","maxRangeMeters":28.0,"damageCalibratable":false,"isThrownPlaceable":false},"high-tide":{"displayName":"High Tide","agent":"Harbor","role":"Controller","category":"smoke","maxRangeMeters":26.0,"damageCalibratable":false,"isThrownPlaceable":false},"cascade":{"displayName":"Cascade","agent":"Harbor","role":"Controller","category":"smoke","maxRangeMeters":20.0,"damageCalibratable":false,"isThrownPlaceable":false},"cove":{"displayName":"Cove","agent":"Harbor","role":"Controller","category":"smoke","maxRangeMeters":18.0,"damageCalibratable":false,"isThrownPlaceable":false},"cloudburst":{"displayName":"Cloudburst","agent":"Jett","role":"Duelist","category":"smoke","maxRangeMeters":14.0,"damageCalibratable":false,"isThrownPlaceable":false},"fast-lane":{"displayName":"Fast Lane","agent":"Neon","role":"Duelist","category":"smoke","maxRangeMeters":18.0,"damageCalibratable":false,"isThrownPlaceable":false},"blaze":{"displayName":"Blaze","agent":"Phoenix","role":"Duelist","category":"smoke","maxRangeMeters":16.0,"damageCalibratable":false,"isThrownPlaceable":false},"contingency":{"displayName":"Contingency","agent":"Iso","role":"Duelist","category":"smoke","maxRangeMeters":16.0,"damageCalibratable":false,"isThrownPlaceable":false},"flashpoint":{"displayName":"Flashpoint","agent":"Breach","role":"Initiator","category":"flash","maxRangeMeters":18.0,"damageCalibratable":false,"isThrownPlaceable":false},"paranoia":{"displayName":"Paranoia","agent":"Omen","role":"Controller","category":"flash","maxRangeMeters":22.0,"damageCalibratable":false,"isThrownPlaceable":false},"blindside":{"displayName":"Blindside","agent":"Yoru","role":"Duelist","category":"flash","maxRangeMeters":18.0,"damageCalibratable":false,"isThrownPlaceable":false},"flash-drive":{"displayName":"FLASH/drive","agent":"KAY/O","role":"Initiator","category":"flash","maxRangeMeters":18.0,"damageCalibratable":false,"isThrownPlaceable":false},"guiding-light":{"displayName":"Guiding Light","agent":"Skye","role":"Initiator","category":"flash","maxRangeMeters":20.0,"damageCalibratable":false,"isThrownPlaceable":false},"dizzy":{"displayName":"Dizzy","agent":"Gekko","role":"Initiator","category":"flash","maxRangeMeters":18.0,"damageCalibratable":false,"isThrownPlaceable":false},"curveball":{"displayName":"Curveball","agent":"Phoenix","role":"Duelist","category":"flash","maxRangeMeters":14.0,"damageCalibratable":false,"isThrownPlaceable":false},"leer":{"displayName":"Leer","agent":"Reyna","role":"Duelist","category":"flash","maxRangeMeters":16.0,"damageCalibratable":false,"isThrownPlaceable":false},"fault-line":{"displayName":"Fault Line","agent":"Breach","role":"Initiator","category":"cc","maxRangeMeters":26.0,"damageCalibratable":false,"isThrownPlaceable":false},"nova-pulse":{"displayName":"Nova Pulse","agent":"Astra","role":"Controller","category":"cc","maxRangeMeters":22.0,"damageCalibratable":false,"isThrownPlaceable":false},"gravity-well":{"displayName":"Gravity Well","agent":"Astra","role":"Controller","category":"cc","maxRangeMeters":22.0,"damageCalibratable":false,"isThrownPlaceable":false},"gravnet":{"displayName":"GravNet","agent":"Deadlock","role":"Sentinel","category":"cc","maxRangeMeters":18.0,"damageCalibratable":false,"isThrownPlaceable":false},"relay-bolt":{"displayName":"Relay Bolt","agent":"Neon","role":"Duelist","category":"cc","maxRangeMeters":18.0,"damageCalibratable":false,"isThrownPlaceable":false},"slow-orb":{"displayName":"Slow Orb","agent":"Sage","role":"Sentinel","category":"cc","maxRangeMeters":19.0,"damageCalibratable":false,"isThrownPlaceable":false},"seize":{"displayName":"Seize","agent":"Fade","role":"Initiator","category":"cc","maxRangeMeters":19.0,"damageCalibratable":false,"isThrownPlaceable":false},"meddle":{"displayName":"Meddle","agent":"Clove","role":"Controller","category":"cc","maxRangeMeters":17.0,"damageCalibratable":false,"isThrownPlaceable":false},"undercut":{"displayName":"Undercut","agent":"Iso","role":"Duelist","category":"cc","maxRangeMeters":20.0,"damageCalibratable":false,"isThrownPlaceable":false},"stim-beacon":{"displayName":"Stim Beacon","agent":"Brimstone","role":"Controller","category":"cc","maxRangeMeters":9.0,"damageCalibratable":false,"isThrownPlaceable":false},"blast-pack":{"displayName":"Blast Pack","agent":"Raze","role":"Duelist","category":"mobility","maxRangeMeters":7.0,"damageCalibratable":true,"isThrownPlaceable":false},"tailwind":{"displayName":"Tailwind","agent":"Jett","role":"Duelist","category":"mobility","maxRangeMeters":9.0,"damageCalibratable":false,"isThrownPlaceable":false},"updraft":{"displayName":"Updraft","agent":"Jett","role":"Duelist","category":"mobility","maxRangeMeters":5.0,"damageCalibratable":false,"isThrownPlaceable":false},"gatecrash":{"displayName":"Gatecrash","agent":"Yoru","role":"Duelist","category":"mobility","maxRangeMeters":20.0,"damageCalibratable":false,"isThrownPlaceable":false},"fakeout":{"displayName":"Fakeout","agent":"Yoru","role":"Duelist","category":"mobility","maxRangeMeters":15.0,"damageCalibratable":false,"isThrownPlaceable":false},"shrouded-step":{"displayName":"Shrouded Step","agent":"Omen","role":"Controller","category":"mobility","maxRangeMeters":14.0,"damageCalibratable":false,"isThrownPlaceable":false},"high-gear":{"displayName":"High Gear","agent":"Neon","role":"Duelist","category":"mobility","maxRangeMeters":9.0,"damageCalibratable":false,"isThrownPlaceable":false},"showstopper":{"displayName":"Showstopper","agent":"Raze","role":"Duelist","category":"ultimate","maxRangeMeters":22.0,"damageCalibratable":true,"isThrownPlaceable":false},"hunter's-fury":{"displayName":"Hunter's Fury","agent":"Sova","role":"Initiator","category":"ultimate","maxRangeMeters":35.0,"damageCalibratable":true,"isThrownPlaceable":false},"orbital-strike":{"displayName":"Orbital Strike","agent":"Brimstone","role":"Controller","category":"ultimate","maxRangeMeters":28.0,"damageCalibratable":true,"isThrownPlaceable":false},"armageddon":{"displayName":"Armageddon","agent":"Tejo","role":"Initiator","category":"ultimate","maxRangeMeters":28.0,"damageCalibratable":true,"isThrownPlaceable":false},"rolling-thunder":{"displayName":"Rolling Thunder","agent":"Breach","role":"Initiator","category":"ultimate","maxRangeMeters":28.0,"damageCalibratable":false,"isThrownPlaceable":false},"nightfall":{"displayName":"Nightfall","agent":"Fade","role":"Initiator","category":"ultimate","maxRangeMeters":28.0,"damageCalibratable":false,"isThrownPlaceable":false},"viper's-pit":{"displayName":"Viper's Pit","agent":"Viper","role":"Controller","category":"ultimate","maxRangeMeters":9.0,"damageCalibratable":false,"isThrownPlaceable":false},"steel-garden":{"displayName":"Steel Garden","agent":"Vyse","role":"Sentinel","category":"ultimate","maxRangeMeters":14.0,"damageCalibratable":false,"isThrownPlaceable":false},"from-the-shadows":{"displayName":"From The Shadows","agent":"Omen","role":"Controller","category":"ultimate","maxRangeMeters":25.0,"damageCalibratable":false,"isThrownPlaceable":false},"neural-theft":{"displayName":"Neural Theft","agent":"Cypher","role":"Sentinel","category":"ultimate","maxRangeMeters":9.0,"damageCalibratable":false,"isThrownPlaceable":false},"annihilation":{"displayName":"Annihilation","agent":"Deadlock","role":"Sentinel","category":"ultimate","maxRangeMeters":20.0,"damageCalibratable":true,"isThrownPlaceable":false},"seekers":{"displayName":"Seekers","agent":"Skye","role":"Initiator","category":"ultimate","maxRangeMeters":18.0,"damageCalibratable":false,"isThrownPlaceable":false},"thrash":{"displayName":"Thrash","agent":"Gekko","role":"Initiator","category":"ultimate","maxRangeMeters":16.0,"damageCalibratable":false,"isThrownPlaceable":false},"reckoning":{"displayName":"Reckoning","agent":"Harbor","role":"Controller","category":"ultimate","maxRangeMeters":20.0,"damageCalibratable":false,"isThrownPlaceable":false},"null-cmd":{"displayName":"NULL/cmd","agent":"KAY/O","role":"Initiator","category":"ultimate","maxRangeMeters":14.0,"damageCalibratable":false,"isThrownPlaceable":false},"dimensional-drift":{"displayName":"Dimensional Drift","agent":"Yoru","role":"Duelist","category":"ultimate","maxRangeMeters":12.0,"damageCalibratable":false,"isThrownPlaceable":false},"not-dead-yet":{"displayName":"Not Dead Yet","agent":"Clove","role":"Controller","category":"ultimate","maxRangeMeters":5.0,"damageCalibratable":false,"isThrownPlaceable":false},"resurrection":{"displayName":"Resurrection","agent":"Sage","role":"Sentinel","category":"ultimate","maxRangeMeters":5.0,"damageCalibratable":false,"isThrownPlaceable":false},"kill-contract":{"displayName":"Kill Contract","agent":"Iso","role":"Duelist","category":"ultimate","maxRangeMeters":22.0,"damageCalibratable":false,"isThrownPlaceable":false},"tour-de-force":{"displayName":"Tour De Force","agent":"Chamber","role":"Sentinel","category":"ultimate","maxRangeMeters":30.0,"damageCalibratable":false,"isThrownPlaceable":false},"blade-storm":{"displayName":"Blade Storm","agent":"Jett","role":"Duelist","category":"ultimate","maxRangeMeters":24.0,"damageCalibratable":false,"isThrownPlaceable":false},"overdrive":{"displayName":"Overdrive","agent":"Neon","role":"Duelist","category":"ultimate","maxRangeMeters":22.0,"damageCalibratable":false,"isThrownPlaceable":false}}}
+{
+  "version": "3.0",
+  "generatedAt": "2026-12-21T23:35:45.589775+00:00",
+  "corpus": {
+    "seriesCount": 817,
+    "gamesCount": 1983,
+    "roundsCount": 40595,
+    "utilityCastsCount": 1399002,
+    "mapsCount": 13,
+    "teamsInCatalog": 42,
+    "placeableHitAudit": {
+      "floor": 59501,
+      "range_cap": 35649,
+      "wall": 56170
+    },
+    "physicsGateSummary": {
+      "passed": 9,
+      "rejected": 10,
+      "minGainMeters": 0.3
+    },
+    "topPatches": [
+      "11.00",
+      "10.11",
+      "12.07",
+      "10.07",
+      "10.05",
+      "12.09",
+      "12.08",
+      "10.04",
+      "11.07",
+      "11.04",
+      "10.01",
+      "10.09"
+    ],
+    "topEvents": [
+      "Game Changers NA - Split 2 2025",
+      "Game Changers LATAM - Split 1 2025",
+      "Game Changers LATAM - Split 2 2025",
+      "Game Changers EMEA - Split 2 2026",
+      "Game Changers NA - Split 1 2026",
+      "Game Changers NA - Split 1 2025",
+      "VCT Americas - Stage 2 2025",
+      "VCT Americas - Stage 1 2025",
+      "Game Changers LATAM - Split 2 2026",
+      "Game Changers LATAM - Split 1 2026",
+      "VALORANT Masters - Masters Toronto",
+      "VCT Americas - Kickoff 2025"
+    ]
+  },
+  "walkforward": {
+    "methodology": "Strict Chronological 70/30 Walk-Forward Split (zero future leakage)",
+    "teamMapSplitsEvaluated": 283,
+    "unseenFutureGames": 783,
+    "unseenFutureDefRounds": 8179,
+    "weakSitePrediction": {
+      "totalSitePredictions": 19516,
+      "naivePriorBrier": 0.18164,
+      "rawMleBrier": 0.20391,
+      "empiricalBayesBrier": 0.1719,
+      "brierSkillScorePct": 5.36,
+      "naivePriorLogLoss": 0.5446,
+      "empiricalBayesLogLoss": 0.5179,
+      "top1PriorAccuracy": 0.746,
+      "top1ModelAccuracy": 0.7569,
+      "top1EvalRounds": 5233,
+      "expectedCalibrationError": 0.017,
+      "beatsNaivePrior": true,
+      "beatsRawMle": true,
+      "calibrationCurve": [
+        {
+          "bin": "0–12%",
+          "count": 3035,
+          "predictedMean": 0.0841,
+          "observedRate": 0.0768
+        },
+        {
+          "bin": "12–25%",
+          "count": 4890,
+          "predictedMean": 0.1833,
+          "observedRate": 0.1816
+        },
+        {
+          "bin": "25–37%",
+          "count": 3738,
+          "predictedMean": 0.3088,
+          "observedRate": 0.2948
+        },
+        {
+          "bin": "37–50%",
+          "count": 2613,
+          "predictedMean": 0.4343,
+          "observedRate": 0.3812
+        },
+        {
+          "bin": "50–62%",
+          "count": 1728,
+          "predictedMean": 0.5635,
+          "observedRate": 0.5255
+        },
+        {
+          "bin": "62–75%",
+          "count": 1598,
+          "predictedMean": 0.6902,
+          "observedRate": 0.6683
+        },
+        {
+          "bin": "75–87%",
+          "count": 1388,
+          "predictedMean": 0.8115,
+          "observedRate": 0.8127
+        },
+        {
+          "bin": "87–100%",
+          "count": 526,
+          "predictedMean": 0.916,
+          "observedRate": 0.9297
+        }
+      ]
+    },
+    "placeableHotzonePrecisionAt3": {
+      "unseenCastsEvaluated": 20231,
+      "hitWithin450cm": 9580,
+      "precisionAt3": 0.4735,
+      "randomWalkableBaseline": 0.065,
+      "liftVsRandom": 7.29
+    },
+    "operatorZoneTop2Prediction": {
+      "unseenOpRounds": 1649,
+      "top2HitRate": 0.3566,
+      "uniformBaseline": 0.0869,
+      "liftVsUniform": 4.1
+    }
+  },
+  "damageCalibration": {
+    "razorvine": {
+      "weights": [
+        2639.327,
+        2947.226,
+        -1114.485
+      ],
+      "trainSamples": 2220,
+      "holdoutSamples": 556,
+      "holdoutMaeMeters": 5.99,
+      "holdoutMedianMeters": 5.06,
+      "baselineMaeMeters": 8.05,
+      "gainMeters": 2.06,
+      "medianDistMeters": 24.76,
+      "gatePassed": true,
+      "rejectionReason": ""
+    },
+    "guided-salvo": {
+      "weights": [
+        2843.241,
+        8.486,
+        -54.67
+      ],
+      "trainSamples": 2498,
+      "holdoutSamples": 625,
+      "holdoutMaeMeters": 8.54,
+      "holdoutMedianMeters": 7.77,
+      "baselineMaeMeters": 8.52,
+      "gainMeters": -0.02,
+      "medianDistMeters": 27.87,
+      "gatePassed": false,
+      "rejectionReason": "Gain -0.02m < +0.30m threshold; downgraded to Aim Corridor"
+    },
+    "paint-shells": {
+      "weights": [
+        2300.56,
+        1528.002,
+        -980.918
+      ],
+      "trainSamples": 6431,
+      "holdoutSamples": 1608,
+      "holdoutMaeMeters": 6.66,
+      "holdoutMedianMeters": 5.68,
+      "baselineMaeMeters": 6.94,
+      "gainMeters": 0.28,
+      "medianDistMeters": 23.46,
+      "gatePassed": false,
+      "rejectionReason": "Gain +0.28m < +0.30m threshold; downgraded to Aim Corridor"
+    },
+    "showstopper": {
+      "weights": [
+        1971.574,
+        -965.954,
+        -148.188
+      ],
+      "trainSamples": 1271,
+      "holdoutSamples": 318,
+      "holdoutMaeMeters": 7.8,
+      "holdoutMedianMeters": 6.91,
+      "baselineMaeMeters": 7.84,
+      "gainMeters": 0.04,
+      "medianDistMeters": 21.29,
+      "gatePassed": false,
+      "rejectionReason": "Gain +0.04m < +0.30m threshold; downgraded to Aim Corridor"
+    },
+    "aftershock": {
+      "weights": [
+        2196.47,
+        916.072,
+        -1024.221
+      ],
+      "trainSamples": 928,
+      "holdoutSamples": 233,
+      "holdoutMaeMeters": 6.16,
+      "holdoutMedianMeters": 5.27,
+      "baselineMaeMeters": 6.27,
+      "gainMeters": 0.11,
+      "medianDistMeters": 20.32,
+      "gatePassed": false,
+      "rejectionReason": "Gain +0.11m < +0.30m threshold; downgraded to Aim Corridor"
+    },
+    "orbital-strike": {
+      "weights": [
+        3003.423,
+        1144.29,
+        -23.23
+      ],
+      "trainSamples": 1211,
+      "holdoutSamples": 303,
+      "holdoutMaeMeters": 8.26,
+      "holdoutMedianMeters": 6.67,
+      "baselineMaeMeters": 8.25,
+      "gainMeters": -0.01,
+      "medianDistMeters": 29.01,
+      "gatePassed": false,
+      "rejectionReason": "Gain -0.01m < +0.30m threshold; downgraded to Aim Corridor"
+    },
+    "snake-bite": {
+      "weights": [
+        2513.283,
+        3121.015,
+        -1117.83
+      ],
+      "trainSamples": 57106,
+      "holdoutSamples": 14277,
+      "holdoutMaeMeters": 5.84,
+      "holdoutMedianMeters": 4.84,
+      "baselineMaeMeters": 7.38,
+      "gainMeters": 1.54,
+      "medianDistMeters": 21.22,
+      "gatePassed": true,
+      "rejectionReason": ""
+    },
+    "mosh-pit": {
+      "weights": [
+        2136.673,
+        2522.042,
+        -851.106
+      ],
+      "trainSamples": 3203,
+      "holdoutSamples": 801,
+      "holdoutMaeMeters": 4.95,
+      "holdoutMedianMeters": 3.99,
+      "baselineMaeMeters": 7.48,
+      "gainMeters": 2.53,
+      "medianDistMeters": 22.38,
+      "gatePassed": true,
+      "rejectionReason": ""
+    },
+    "incendiary": {
+      "weights": [
+        2680.116,
+        3330.981,
+        -1517.533
+      ],
+      "trainSamples": 30540,
+      "holdoutSamples": 7636,
+      "holdoutMaeMeters": 5.97,
+      "holdoutMedianMeters": 4.65,
+      "baselineMaeMeters": 7.95,
+      "gainMeters": 1.98,
+      "medianDistMeters": 22.87,
+      "gatePassed": true,
+      "rejectionReason": ""
+    },
+    "annihilation": {
+      "weights": [
+        589.57,
+        1.99,
+        -7.034
+      ],
+      "trainSamples": 124,
+      "holdoutSamples": 32,
+      "holdoutMaeMeters": 2.51,
+      "holdoutMedianMeters": 2.81,
+      "baselineMaeMeters": 2.3,
+      "gainMeters": -0.21,
+      "medianDistMeters": 4.84,
+      "gatePassed": false,
+      "rejectionReason": "Gain -0.21m < +0.30m threshold; downgraded to Aim Corridor"
+    },
+    "boom-bot": {
+      "weights": [
+        1651.937,
+        -46.141,
+        -115.956
+      ],
+      "trainSamples": 240,
+      "holdoutSamples": 60,
+      "holdoutMaeMeters": 5.17,
+      "holdoutMedianMeters": 5.12,
+      "baselineMaeMeters": 5.28,
+      "gainMeters": 0.11,
+      "medianDistMeters": 15.96,
+      "gatePassed": false,
+      "rejectionReason": "Gain +0.11m < +0.30m threshold; downgraded to Aim Corridor"
+    },
+    "armageddon": {
+      "weights": [
+        3059.544,
+        -770.622,
+        164.786
+      ],
+      "trainSamples": 485,
+      "holdoutSamples": 122,
+      "holdoutMaeMeters": 9.32,
+      "holdoutMedianMeters": 8.29,
+      "baselineMaeMeters": 9.18,
+      "gainMeters": -0.14,
+      "medianDistMeters": 30.87,
+      "gatePassed": false,
+      "rejectionReason": "Gain -0.14m < +0.30m threshold; downgraded to Aim Corridor"
+    },
+    "shock-bolt": {
+      "weights": [
+        2312.059,
+        2194.219,
+        -2466.012
+      ],
+      "trainSamples": 4336,
+      "holdoutSamples": 1084,
+      "holdoutMaeMeters": 6.57,
+      "holdoutMedianMeters": 5.43,
+      "baselineMaeMeters": 7.37,
+      "gainMeters": 0.8,
+      "medianDistMeters": 21.69,
+      "gatePassed": true,
+      "rejectionReason": ""
+    },
+    "hot-hands": {
+      "weights": [
+        2153.452,
+        2330.421,
+        -3401.44
+      ],
+      "trainSamples": 32096,
+      "holdoutSamples": 8024,
+      "holdoutMaeMeters": 3.98,
+      "holdoutMedianMeters": 3.29,
+      "baselineMaeMeters": 5.8,
+      "gainMeters": 1.82,
+      "medianDistMeters": 19.75,
+      "gatePassed": true,
+      "rejectionReason": ""
+    },
+    "hunter's-fury": {
+      "weights": [
+        3896.545,
+        590.792,
+        -292.512
+      ],
+      "trainSamples": 2815,
+      "holdoutSamples": 704,
+      "holdoutMaeMeters": 8.42,
+      "holdoutMedianMeters": 7.78,
+      "baselineMaeMeters": 8.31,
+      "gainMeters": -0.11,
+      "medianDistMeters": 40.66,
+      "gatePassed": false,
+      "rejectionReason": "Gain -0.11m < +0.30m threshold; downgraded to Aim Corridor"
+    },
+    "frag-ment": {
+      "weights": [
+        2177.047,
+        2753.016,
+        -762.874
+      ],
+      "trainSamples": 1131,
+      "holdoutSamples": 283,
+      "holdoutMaeMeters": 5.12,
+      "holdoutMedianMeters": 4.19,
+      "baselineMaeMeters": 6.89,
+      "gainMeters": 1.77,
+      "medianDistMeters": 19.68,
+      "gatePassed": true,
+      "rejectionReason": ""
+    },
+    "nanoswarm": {
+      "weights": [
+        2343.664,
+        3058.316,
+        -1505.166
+      ],
+      "trainSamples": 27715,
+      "holdoutSamples": 6929,
+      "holdoutMaeMeters": 5.68,
+      "holdoutMedianMeters": 4.81,
+      "baselineMaeMeters": 8.17,
+      "gainMeters": 2.49,
+      "medianDistMeters": 22.55,
+      "gatePassed": true,
+      "rejectionReason": ""
+    },
+    "blast-pack": {
+      "weights": [
+        1219.598,
+        1087.977,
+        7.429
+      ],
+      "trainSamples": 80,
+      "holdoutSamples": 20,
+      "holdoutMaeMeters": 2.81,
+      "holdoutMedianMeters": 2.65,
+      "baselineMaeMeters": 3.33,
+      "gainMeters": 0.52,
+      "medianDistMeters": 12.12,
+      "gatePassed": true,
+      "rejectionReason": ""
+    },
+    "special-delivery": {
+      "weights": [
+        2121.097,
+        1723.698,
+        -248.03
+      ],
+      "trainSamples": 280,
+      "holdoutSamples": 70,
+      "holdoutMaeMeters": 7.14,
+      "holdoutMedianMeters": 6.45,
+      "baselineMaeMeters": 7.38,
+      "gainMeters": 0.24,
+      "medianDistMeters": 19.35,
+      "gatePassed": false,
+      "rejectionReason": "Gain +0.24m < +0.30m threshold; downgraded to Aim Corridor"
+    }
+  },
+  "maps": [
+    "abyss",
+    "ascent",
+    "bind",
+    "breeze",
+    "corrode",
+    "fracture",
+    "haven",
+    "icebox",
+    "lotus",
+    "pearl",
+    "split",
+    "summit",
+    "sunset"
+  ],
+  "teams": [
+    {
+      "teamId": "79",
+      "name": "Cloud9",
+      "isCloud9": true,
+      "circuit": "VCT Tier 1",
+      "games": 45,
+      "rounds": 961,
+      "maps": [
+        "abyss",
+        "ascent",
+        "bind",
+        "corrode",
+        "fracture",
+        "haven",
+        "icebox",
+        "lotus",
+        "pearl",
+        "split"
+      ],
+      "events": [
+        "VCT Americas - Stage 2 2025",
+        "VCT Americas - Stage 1 2025",
+        "VCT Americas - Kickoff 2025"
+      ],
+      "patches": [
+        "10.00",
+        "10.05",
+        "10.06",
+        "10.07",
+        "11.00"
+      ],
+      "behavioralDna": [
+        0.619,
+        0.383,
+        -0.366,
+        -0.965,
+        0.222,
+        -0.735,
+        0.474,
+        -0.801
+      ],
+      "dnaRaw": [
+        0.5301,
+        0.5412,
+        0.206,
+        0.0046,
+        2.4846,
+        0.2534,
+        0.5586,
+        0.8136
+      ],
+      "pca2d": [
+        0.164,
+        -0.254
+      ]
+    },
+    {
+      "teamId": "3429",
+      "name": "Cloud9 GC",
+      "isCloud9": true,
+      "circuit": "Game Changers",
+      "games": 21,
+      "rounds": 442,
+      "maps": [
+        "abyss",
+        "ascent",
+        "haven",
+        "lotus",
+        "pearl",
+        "split",
+        "summit",
+        "sunset"
+      ],
+      "events": [
+        "Game Changers NA - Split 2 2026"
+      ],
+      "patches": [
+        "12.11",
+        "13.01",
+        "13.02",
+        "13.04",
+        "13.05"
+      ],
+      "behavioralDna": [
+        0.58,
+        -0.803,
+        1.658,
+        0.111,
+        0.334,
+        -0.369,
+        2.683,
+        1.868
+      ],
+      "dnaRaw": [
+        0.5276,
+        0.4668,
+        0.3652,
+        0.0573,
+        2.5082,
+        0.2789,
+        0.6685,
+        1.053
+      ],
+      "pca2d": [
+        -0.176,
+        1.0
+      ]
+    },
+    {
+      "teamId": "1079",
+      "name": "Sentinels",
+      "isCloud9": false,
+      "circuit": "VCT Tier 1",
+      "games": 73,
+      "rounds": 1520,
+      "maps": [
+        "abyss",
+        "ascent",
+        "bind",
+        "corrode",
+        "fracture",
+        "haven",
+        "icebox",
+        "lotus",
+        "pearl",
+        "split",
+        "sunset"
+      ],
+      "events": [
+        "VCT Americas - Stage 1 2025",
+        "VCT Americas - Stage 2 2025",
+        "VCT Americas - Kickoff 2025",
+        "VALORANT Masters - Masters Toronto"
+      ],
+      "patches": [
+        "10.01",
+        "10.05",
+        "10.06",
+        "10.07",
+        "10.10",
+        "11.00"
+      ],
+      "behavioralDna": [
+        -0.306,
+        0.277,
+        -1.383,
+        -0.606,
+        -1.288,
+        -0.185,
+        0.588,
+        -0.507
+      ],
+      "dnaRaw": [
+        0.4716,
+        0.5346,
+        0.126,
+        0.0222,
+        2.1689,
+        0.2917,
+        0.5643,
+        0.84
+      ],
+      "pca2d": [
+        -0.11,
+        -0.444
+      ]
+    },
+    {
+      "teamId": "96",
+      "name": "G2 Esports",
+      "isCloud9": false,
+      "circuit": "VCT Tier 1",
+      "games": 72,
+      "rounds": 1534,
+      "maps": [
+        "abyss",
+        "ascent",
+        "bind",
+        "corrode",
+        "fracture",
+        "haven",
+        "icebox",
+        "lotus",
+        "pearl",
+        "split",
+        "sunset"
+      ],
+      "events": [
+        "VCT Americas - Stage 1 2025",
+        "VCT Americas - Stage 2 2025",
+        "VCT Americas - Kickoff 2025",
+        "VALORANT Masters - Masters Toronto"
+      ],
+      "patches": [
+        "10.01",
+        "10.05",
+        "10.06",
+        "10.07",
+        "10.10",
+        "11.00"
+      ],
+      "behavioralDna": [
+        1.442,
+        0.672,
+        0.843,
+        -0.512,
+        -0.125,
+        -0.599,
+        -0.668,
+        -0.714
+      ],
+      "dnaRaw": [
+        0.5821,
+        0.5594,
+        0.3011,
+        0.0268,
+        2.4122,
+        0.2629,
+        0.5018,
+        0.8214
+      ],
+      "pca2d": [
+        0.446,
+        -0.08
+      ]
+    },
+    {
+      "teamId": "81",
+      "name": "MIBR (1)",
+      "isCloud9": false,
+      "circuit": "VCT Tier 1",
+      "games": 55,
+      "rounds": 1187,
+      "maps": [
+        "abyss",
+        "ascent",
+        "bind",
+        "corrode",
+        "haven",
+        "icebox",
+        "lotus",
+        "pearl",
+        "split",
+        "sunset"
+      ],
+      "events": [
+        "VCT Americas - Stage 1 2025",
+        "VCT Americas - Kickoff 2025",
+        "VCT Americas - Stage 2 2025",
+        "VALORANT Masters - Masters Toronto"
+      ],
+      "patches": [
+        "10.01",
+        "10.05",
+        "10.06",
+        "10.07",
+        "10.10",
+        "11.00"
+      ],
+      "behavioralDna": [
+        -0.513,
+        -0.081,
+        1.911,
+        0.132,
+        0.015,
+        -0.906,
+        -0.903,
+        -0.4
+      ],
+      "dnaRaw": [
+        0.4585,
+        0.5121,
+        0.3851,
+        0.0583,
+        2.4414,
+        0.2415,
+        0.4901,
+        0.8496
+      ],
+      "pca2d": [
+        0.112,
+        0.212
+      ]
+    },
+    {
+      "teamId": "97",
+      "name": "NRG",
+      "isCloud9": false,
+      "circuit": "VCT Tier 1",
+      "games": 49,
+      "rounds": 1026,
+      "maps": [
+        "abyss",
+        "ascent",
+        "bind",
+        "corrode",
+        "fracture",
+        "haven",
+        "icebox",
+        "lotus",
+        "pearl",
+        "sunset"
+      ],
+      "events": [
+        "VCT Americas - Stage 2 2025",
+        "VCT Americas - Stage 1 2025",
+        "VCT Americas - Kickoff 2025"
+      ],
+      "patches": [
+        "10.00",
+        "10.01",
+        "10.05",
+        "10.06",
+        "10.07",
+        "11.00"
+      ],
+      "behavioralDna": [
+        0.139,
+        -0.218,
+        0.439,
+        1.809,
+        -0.26,
+        -0.393,
+        0.504,
+        -0.52
+      ],
+      "dnaRaw": [
+        0.4997,
+        0.5035,
+        0.2693,
+        0.1404,
+        2.3839,
+        0.2772,
+        0.5601,
+        0.8388
+      ],
+      "pca2d": [
+        -0.036,
+        0.367
+      ]
+    },
+    {
+      "teamId": "337",
+      "name": "100 Thieves",
+      "isCloud9": false,
+      "circuit": "VCT Tier 1",
+      "games": 45,
+      "rounds": 950,
+      "maps": [
+        "ascent",
+        "bind",
+        "corrode",
+        "fracture",
+        "haven",
+        "icebox",
+        "lotus",
+        "pearl",
+        "split",
+        "sunset"
+      ],
+      "events": [
+        "VCT Americas - Stage 1 2025",
+        "VCT Americas - Stage 2 2025",
+        "VCT Americas - Kickoff 2025"
+      ],
+      "patches": [
+        "10.00",
+        "10.05",
+        "10.06",
+        "10.07",
+        "11.00"
+      ],
+      "behavioralDna": [
+        0.018,
+        -0.016,
+        -0.204,
+        0.087,
+        -2.648,
+        -1.202,
+        -0.519,
+        -0.599
+      ],
+      "dnaRaw": [
+        0.4921,
+        0.5162,
+        0.2187,
+        0.0561,
+        1.8845,
+        0.2209,
+        0.5092,
+        0.8317
+      ],
+      "pca2d": [
+        0.041,
+        -0.266
+      ]
+    },
+    {
+      "teamId": "48457",
+      "name": "KRÜ Esports",
+      "isCloud9": false,
+      "circuit": "VCT Tier 1",
+      "games": 45,
+      "rounds": 903,
+      "maps": [
+        "abyss",
+        "ascent",
+        "bind",
+        "corrode",
+        "fracture",
+        "haven",
+        "icebox",
+        "lotus",
+        "pearl",
+        "split",
+        "sunset"
+      ],
+      "events": [
+        "VCT Americas - Stage 2 2025",
+        "VCT Americas - Stage 1 2025",
+        "VCT Americas - Kickoff 2025"
+      ],
+      "patches": [
+        "10.00",
+        "10.01",
+        "10.05",
+        "10.06",
+        "10.07",
+        "11.00"
+      ],
+      "behavioralDna": [
+        0.216,
+        -0.035,
+        -0.865,
+        -0.669,
+        1.465,
+        -1.226,
+        0.104,
+        0.239
+      ],
+      "dnaRaw": [
+        0.5046,
+        0.515,
+        0.1667,
+        0.0191,
+        2.7447,
+        0.2192,
+        0.5402,
+        0.9069
+      ],
+      "pca2d": [
+        0.079,
+        -0.061
+      ]
+    },
+    {
+      "teamId": "1611",
+      "name": "Leviatán Esports",
+      "isCloud9": false,
+      "circuit": "VCT Tier 1",
+      "games": 40,
+      "rounds": 841,
+      "maps": [
+        "ascent",
+        "bind",
+        "corrode",
+        "fracture",
+        "haven",
+        "icebox",
+        "lotus",
+        "pearl",
+        "split",
+        "sunset"
+      ],
+      "events": [
+        "VCT Americas - Stage 2 2025",
+        "VCT Americas - Stage 1 2025",
+        "VCT Americas - Kickoff 2025"
+      ],
+      "patches": [
+        "10.00",
+        "10.01",
+        "10.05",
+        "10.06",
+        "10.07",
+        "11.00"
+      ],
+      "behavioralDna": [
+        -0.069,
+        -0.874,
+        0.07,
+        1.707,
+        -0.172,
+        -0.555,
+        -1.505,
+        0.412
+      ],
+      "dnaRaw": [
+        0.4866,
+        0.4623,
+        0.2403,
+        0.1354,
+        2.4023,
+        0.2659,
+        0.4602,
+        0.9224
+      ],
+      "pca2d": [
+        -0.031,
+        0.245
+      ]
+    },
+    {
+      "teamId": "281",
+      "name": "Evil Geniuses",
+      "isCloud9": false,
+      "circuit": "VCT Tier 1",
+      "games": 38,
+      "rounds": 818,
+      "maps": [
+        "abyss",
+        "ascent",
+        "bind",
+        "corrode",
+        "fracture",
+        "haven",
+        "icebox",
+        "lotus",
+        "pearl",
+        "split",
+        "sunset"
+      ],
+      "events": [
+        "VCT Americas - Stage 1 2025",
+        "VCT Americas - Stage 2 2025",
+        "VCT Americas - Kickoff 2025"
+      ],
+      "patches": [
+        "10.00",
+        "10.01",
+        "10.05",
+        "10.06",
+        "10.07",
+        "11.00"
+      ],
+      "behavioralDna": [
+        -1.353,
+        -0.459,
+        0.527,
+        -0.297,
+        0.222,
+        -0.978,
+        0.942,
+        0.127
+      ],
+      "dnaRaw": [
+        0.4054,
+        0.4884,
+        0.2762,
+        0.0373,
+        2.4847,
+        0.2365,
+        0.5819,
+        0.8969
+      ],
+      "pca2d": [
+        -0.264,
+        0.188
+      ]
+    },
+    {
+      "teamId": "94",
+      "name": "Fnatic",
+      "isCloud9": false,
+      "circuit": "VCT Tier 1",
+      "games": 19,
+      "rounds": 419,
+      "maps": [
+        "ascent",
+        "haven",
+        "icebox",
+        "lotus",
+        "pearl",
+        "split",
+        "sunset"
+      ],
+      "events": [
+        "VALORANT Masters - Masters Toronto"
+      ],
+      "patches": [
+        "10.10"
+      ],
+      "behavioralDna": [
+        -0.409,
+        0.816,
+        0.622,
+        0.596,
+        1.199,
+        -0.366,
+        0.747,
+        2.014
+      ],
+      "dnaRaw": [
+        0.4651,
+        0.5684,
+        0.2837,
+        0.081,
+        2.6891,
+        0.2791,
+        0.5722,
+        1.0661
+      ],
+      "pca2d": [
+        0.036,
+        0.704
+      ]
+    },
+    {
+      "teamId": "53638",
+      "name": "Made In Brazil",
+      "isCloud9": false,
+      "circuit": "Game Changers",
+      "games": 121,
+      "rounds": 2455,
+      "maps": [
+        "abyss",
+        "ascent",
+        "bind",
+        "breeze",
+        "corrode",
+        "fracture",
+        "haven",
+        "icebox",
+        "lotus",
+        "pearl",
+        "split",
+        "sunset"
+      ],
+      "events": [
+        "Game Changers BR - Split 2 2025",
+        "Game Changers BR - Split 1 2025",
+        "Game Changers BR - Split 1 2026",
+        "Game Changers BR - Split 2 2026"
+      ],
+      "patches": [
+        "11.09",
+        "12.02",
+        "12.04",
+        "12.06",
+        "12.09",
+        "12.11"
+      ],
+      "behavioralDna": [
+        0.044,
+        1.377,
+        -0.037,
+        -0.224,
+        -1.386,
+        0.431,
+        -0.97,
+        1.131
+      ],
+      "dnaRaw": [
+        0.4937,
+        0.6036,
+        0.2319,
+        0.0409,
+        2.1483,
+        0.3346,
+        0.4868,
+        0.9869
+      ],
+      "pca2d": [
+        0.221,
+        -0.072
+      ]
+    },
+    {
+      "teamId": "53005",
+      "name": "Team Liquid Visa",
+      "isCloud9": false,
+      "circuit": "Game Changers",
+      "games": 108,
+      "rounds": 2158,
+      "maps": [
+        "abyss",
+        "ascent",
+        "bind",
+        "breeze",
+        "corrode",
+        "fracture",
+        "haven",
+        "icebox",
+        "lotus",
+        "pearl",
+        "split",
+        "sunset"
+      ],
+      "events": [
+        "Game Changers BR - Split 1 2026",
+        "Game Changers BR - Split 2 2026",
+        "Game Changers BR - Split 2 2025",
+        "Game Changers BR - Split 1 2025"
+      ],
+      "patches": [
+        "12.02",
+        "12.04",
+        "12.06",
+        "12.09",
+        "12.10",
+        "12.11"
+      ],
+      "behavioralDna": [
+        1.855,
+        1.859,
+        1.318,
+        -0.647,
+        -1.262,
+        -0.693,
+        -0.694,
+        0.105
+      ],
+      "dnaRaw": [
+        0.6082,
+        0.6339,
+        0.3385,
+        0.0202,
+        2.1742,
+        0.2563,
+        0.5005,
+        0.8949
+      ],
+      "pca2d": [
+        0.678,
+        0.057
+      ]
+    },
+    {
+      "teamId": "3416",
+      "name": "VISA KRÜ Blaze",
+      "isCloud9": false,
+      "circuit": "Game Changers",
+      "games": 103,
+      "rounds": 2011,
+      "maps": [
+        "abyss",
+        "ascent",
+        "bind",
+        "breeze",
+        "corrode",
+        "fracture",
+        "haven",
+        "icebox",
+        "lotus",
+        "pearl",
+        "split",
+        "sunset"
+      ],
+      "events": [
+        "Game Changers LATAM - Split 1 2025",
+        "Game Changers LATAM - Split 2 2025",
+        "Game Changers LATAM - Split 2 2026",
+        "Game Changers LATAM - Main Event 2025"
+      ],
+      "patches": [
+        "12.03",
+        "12.04",
+        "12.05",
+        "12.08",
+        "12.09",
+        "13.00"
+      ],
+      "behavioralDna": [
+        2.283,
+        1.764,
+        0.106,
+        -0.021,
+        0.194,
+        1.2,
+        -0.341,
+        -1.007
+      ],
+      "dnaRaw": [
+        0.6353,
+        0.6279,
+        0.2431,
+        0.0508,
+        2.4788,
+        0.3881,
+        0.5181,
+        0.7951
+      ],
+      "pca2d": [
+        0.595,
+        -0.201
+      ]
+    },
+    {
+      "teamId": "53550",
+      "name": "MYVRA",
+      "isCloud9": false,
+      "circuit": "Game Changers",
+      "games": 84,
+      "rounds": 1690,
+      "maps": [
+        "abyss",
+        "ascent",
+        "bind",
+        "breeze",
+        "corrode",
+        "fracture",
+        "haven",
+        "icebox",
+        "lotus",
+        "pearl",
+        "split",
+        "sunset"
+      ],
+      "events": [
+        "Game Changers LATAM - Split 1 2025",
+        "Game Changers LATAM - Split 2 2025",
+        "Game Changers LATAM - Split 1 2026",
+        "Game Changers LATAM - Main Event 2025"
+      ],
+      "patches": [
+        "12.02",
+        "12.03",
+        "12.04",
+        "12.05",
+        "12.08",
+        "12.09"
+      ],
+      "behavioralDna": [
+        0.078,
+        0.854,
+        -1.994,
+        -0.873,
+        1.375,
+        -0.249,
+        -0.385,
+        -1.017
+      ],
+      "dnaRaw": [
+        0.4959,
+        0.5708,
+        0.0779,
+        0.0091,
+        2.7259,
+        0.2872,
+        0.5159,
+        0.7942
+      ],
+      "pca2d": [
+        0.155,
+        -0.64
+      ]
+    },
+    {
+      "teamId": "3769",
+      "name": "Akave Esports",
+      "isCloud9": false,
+      "circuit": "Game Changers",
+      "games": 80,
+      "rounds": 1501,
+      "maps": [
+        "abyss",
+        "ascent",
+        "bind",
+        "breeze",
+        "corrode",
+        "fracture",
+        "haven",
+        "icebox",
+        "lotus",
+        "pearl",
+        "split",
+        "sunset"
+      ],
+      "events": [
+        "Game Changers LATAM - Split 2 2025",
+        "Game Changers LATAM - Split 2 2026",
+        "Game Changers LATAM - Split 1 2025",
+        "Game Changers LATAM - Split 1 2026"
+      ],
+      "patches": [
+        "12.03",
+        "12.04",
+        "12.05",
+        "12.08",
+        "12.09",
+        "13.00"
+      ],
+      "behavioralDna": [
+        3.095,
+        3.156,
+        -1.085,
+        0.23,
+        0.377,
+        -0.232,
+        -1.376,
+        0.507
+      ],
+      "dnaRaw": [
+        0.6866,
+        0.7153,
+        0.1494,
+        0.0631,
+        2.5172,
+        0.2884,
+        0.4666,
+        0.9309
+      ],
+      "pca2d": [
+        1.0,
+        -0.121
+      ]
+    },
+    {
+      "teamId": "4313",
+      "name": "Fusion",
+      "isCloud9": false,
+      "circuit": "Game Changers",
+      "games": 76,
+      "rounds": 1494,
+      "maps": [
+        "abyss",
+        "ascent",
+        "bind",
+        "breeze",
+        "corrode",
+        "fracture",
+        "haven",
+        "icebox",
+        "lotus",
+        "pearl",
+        "split",
+        "sunset"
+      ],
+      "events": [
+        "Game Changers LATAM - Split 2 2026",
+        "Game Changers LATAM - Split 1 2025",
+        "Game Changers LATAM - Split 2 2025",
+        "Game Changers LATAM - Split 1 2026"
+      ],
+      "patches": [
+        "12.03",
+        "12.04",
+        "12.05",
+        "12.08",
+        "12.09",
+        "13.00"
+      ],
+      "behavioralDna": [
+        -0.777,
+        -0.438,
+        -0.938,
+        -0.92,
+        0.498,
+        2.249,
+        -0.083,
+        -0.413
+      ],
+      "dnaRaw": [
+        0.4418,
+        0.4897,
+        0.161,
+        0.0068,
+        2.5424,
+        0.4611,
+        0.5309,
+        0.8484
+      ],
+      "pca2d": [
+        -0.294,
+        -0.51
+      ]
+    },
+    {
+      "teamId": "53372",
+      "name": "GIANTX (2)",
+      "isCloud9": false,
+      "circuit": "Game Changers",
+      "games": 75,
+      "rounds": 1576,
+      "maps": [
+        "abyss",
+        "ascent",
+        "bind",
+        "breeze",
+        "corrode",
+        "fracture",
+        "haven",
+        "icebox",
+        "lotus",
+        "pearl",
+        "split",
+        "sunset"
+      ],
+      "events": [
+        "Game Changers EMEA - Split 2 2026",
+        "Game Changers EMEA - Split 2 2025",
+        "Game Changers EMEA - Split 3 2025",
+        "Game Changers EMEA - Stage 1 2026"
+      ],
+      "patches": [
+        "10.09",
+        "11.07",
+        "11.09",
+        "12.01",
+        "12.07",
+        "12.08"
+      ],
+      "behavioralDna": [
+        -0.467,
+        -0.443,
+        0.186,
+        0.998,
+        0.417,
+        -1.222,
+        0.106,
+        0.696
+      ],
+      "dnaRaw": [
+        0.4614,
+        0.4894,
+        0.2494,
+        0.1007,
+        2.5254,
+        0.2195,
+        0.5403,
+        0.9479
+      ],
+      "pca2d": [
+        -0.092,
+        0.415
+      ]
+    },
+    {
+      "teamId": "3612",
+      "name": "Ghost Gaming",
+      "isCloud9": false,
+      "circuit": "Game Changers",
+      "games": 75,
+      "rounds": 1582,
+      "maps": [
+        "abyss",
+        "ascent",
+        "bind",
+        "breeze",
+        "corrode",
+        "fracture",
+        "haven",
+        "icebox",
+        "lotus",
+        "pearl",
+        "split",
+        "sunset"
+      ],
+      "events": [
+        "Game Changers NA - Split 1 2026",
+        "Game Changers NA - Split 1 2025",
+        "Game Changers NA - Split 2 2025",
+        "Game Changers NA - Kickoff 2026"
+      ],
+      "patches": [
+        "11.07",
+        "12.02",
+        "12.06",
+        "12.07",
+        "12.08",
+        "12.09"
+      ],
+      "behavioralDna": [
+        -0.681,
+        -1.155,
+        -0.883,
+        0.201,
+        -0.161,
+        0.847,
+        0.076,
+        0.911
+      ],
+      "dnaRaw": [
+        0.4479,
+        0.4447,
+        0.1653,
+        0.0617,
+        2.4045,
+        0.3635,
+        0.5388,
+        0.9672
+      ],
+      "pca2d": [
+        -0.38,
+        -0.005
+      ]
+    },
+    {
+      "teamId": "3773",
+      "name": "Leviatan",
+      "isCloud9": false,
+      "circuit": "Game Changers",
+      "games": 72,
+      "rounds": 1495,
+      "maps": [
+        "ascent",
+        "bind",
+        "corrode",
+        "fracture",
+        "haven",
+        "icebox",
+        "lotus",
+        "pearl",
+        "split",
+        "sunset"
+      ],
+      "events": [
+        "Game Changers LATAM - Split 1 2025",
+        "Game Changers LATAM - Split 2 2025",
+        "Game Changers LATAM - Split 2 2026",
+        "Game Changers LATAM - Main Event 2025"
+      ],
+      "patches": [
+        "11.00",
+        "11.04",
+        "12.04",
+        "12.08",
+        "12.09",
+        "13.00"
+      ],
+      "behavioralDna": [
+        0.257,
+        0.317,
+        -0.71,
+        0.636,
+        2.2,
+        0.809,
+        -0.948,
+        0.809
+      ],
+      "dnaRaw": [
+        0.5072,
+        0.5371,
+        0.1789,
+        0.083,
+        2.8984,
+        0.3609,
+        0.4879,
+        0.958
+      ],
+      "pca2d": [
+        0.114,
+        0.109
+      ]
+    },
+    {
+      "teamId": "55258",
+      "name": "Wadadaa",
+      "isCloud9": false,
+      "circuit": "Game Changers",
+      "games": 71,
+      "rounds": 1376,
+      "maps": [
+        "abyss",
+        "ascent",
+        "bind",
+        "breeze",
+        "corrode",
+        "fracture",
+        "haven",
+        "icebox",
+        "lotus",
+        "pearl",
+        "split",
+        "sunset"
+      ],
+      "events": [
+        "Game Changers NA - Split 2 2025",
+        "Game Changers NA - Split 1 2025",
+        "Game Changers NA - Split 1 2026",
+        "Game Changers NA - Kickoff 2026"
+      ],
+      "patches": [
+        "11.07",
+        "12.02",
+        "12.06",
+        "12.07",
+        "12.08",
+        "12.09"
+      ],
+      "behavioralDna": [
+        0.461,
+        0.902,
+        2.351,
+        0.824,
+        2.026,
+        -0.79,
+        -0.109,
+        -1.937
+      ],
+      "dnaRaw": [
+        0.5201,
+        0.5738,
+        0.4197,
+        0.0922,
+        2.862,
+        0.2496,
+        0.5296,
+        0.7117
+      ],
+      "pca2d": [
+        0.414,
+        0.347
+      ]
+    },
+    {
+      "teamId": "54685",
+      "name": "Nos Sweat Blossom",
+      "isCloud9": false,
+      "circuit": "Game Changers",
+      "games": 67,
+      "rounds": 1361,
+      "maps": [
+        "ascent",
+        "bind",
+        "breeze",
+        "corrode",
+        "fracture",
+        "haven",
+        "icebox",
+        "lotus",
+        "pearl",
+        "split",
+        "sunset"
+      ],
+      "events": [
+        "Game Changers LATAM - Split 1 2026",
+        "Game Changers LATAM - Split 2 2026",
+        "Game Changers LATAM - Split 2 2025",
+        "Game Changers LATAM - Split 1 2025"
+      ],
+      "patches": [
+        "12.03",
+        "12.04",
+        "12.05",
+        "12.08",
+        "12.09",
+        "13.00"
+      ],
+      "behavioralDna": [
+        -0.578,
+        -0.419,
+        -0.403,
+        -0.021,
+        0.812,
+        0.913,
+        -1.444,
+        -0.788
+      ],
+      "dnaRaw": [
+        0.4544,
+        0.4909,
+        0.2031,
+        0.0508,
+        2.6082,
+        0.3681,
+        0.4632,
+        0.8148
+      ],
+      "pca2d": [
+        -0.07,
+        -0.386
+      ]
+    },
+    {
+      "teamId": "3530",
+      "name": "G2 Gozen",
+      "isCloud9": false,
+      "circuit": "Game Changers",
+      "games": 65,
+      "rounds": 1366,
+      "maps": [
+        "abyss",
+        "ascent",
+        "bind",
+        "breeze",
+        "corrode",
+        "fracture",
+        "haven",
+        "icebox",
+        "lotus",
+        "pearl",
+        "split",
+        "sunset"
+      ],
+      "events": [
+        "Game Changers EMEA - Split 2 2026",
+        "Game Changers EMEA - Split 3 2025",
+        "Game Changers EMEA - Stage 1 2026",
+        "Game Changers Championship - 2025"
+      ],
+      "patches": [
+        "10.09",
+        "11.07",
+        "11.09",
+        "12.01",
+        "12.07",
+        "12.08"
+      ],
+      "behavioralDna": [
+        0.347,
+        0.66,
+        -0.276,
+        -0.455,
+        0.216,
+        -0.147,
+        -0.403,
+        0.018
+      ],
+      "dnaRaw": [
+        0.5129,
+        0.5586,
+        0.2131,
+        0.0296,
+        2.4835,
+        0.2943,
+        0.515,
+        0.8871
+      ],
+      "pca2d": [
+        0.188,
+        -0.147
+      ]
+    },
+    {
+      "teamId": "52324",
+      "name": "FlyQuest Red",
+      "isCloud9": false,
+      "circuit": "Game Changers",
+      "games": 63,
+      "rounds": 1313,
+      "maps": [
+        "abyss",
+        "ascent",
+        "bind",
+        "breeze",
+        "corrode",
+        "fracture",
+        "haven",
+        "icebox",
+        "lotus",
+        "pearl",
+        "split",
+        "sunset"
+      ],
+      "events": [
+        "Game Changers NA - Split 1 2026",
+        "Game Changers NA - Split 1 2025",
+        "Game Changers NA - Split 2 2025",
+        "Game Changers NA - Kickoff 2026"
+      ],
+      "patches": [
+        "11.04",
+        "12.02",
+        "12.06",
+        "12.07",
+        "12.09",
+        "12.11"
+      ],
+      "behavioralDna": [
+        -0.173,
+        0.319,
+        -0.092,
+        -0.849,
+        -0.464,
+        0.042,
+        0.301,
+        -0.201
+      ],
+      "dnaRaw": [
+        0.48,
+        0.5372,
+        0.2275,
+        0.0103,
+        2.3412,
+        0.3075,
+        0.55,
+        0.8674
+      ],
+      "pca2d": [
+        -0.001,
+        -0.204
+      ]
+    },
+    {
+      "teamId": "55261",
+      "name": ":3",
+      "isCloud9": false,
+      "circuit": "Game Changers",
+      "games": 62,
+      "rounds": 1281,
+      "maps": [
+        "abyss",
+        "ascent",
+        "bind",
+        "corrode",
+        "haven",
+        "icebox",
+        "lotus",
+        "pearl",
+        "split",
+        "summit",
+        "sunset"
+      ],
+      "events": [
+        "Game Changers NA - Split 1 2025",
+        "Game Changers NA - Split 1 2026",
+        "Game Changers NA - Split 2 2025",
+        "Game Changers NA - Split 2 2026"
+      ],
+      "patches": [
+        "11.07",
+        "12.06",
+        "12.07",
+        "12.08",
+        "12.09",
+        "13.02"
+      ],
+      "behavioralDna": [
+        0.134,
+        0.126,
+        -0.67,
+        0.001,
+        1.51,
+        2.344,
+        0.247,
+        1.181
+      ],
+      "dnaRaw": [
+        0.4994,
+        0.5251,
+        0.1821,
+        0.0519,
+        2.7542,
+        0.4677,
+        0.5473,
+        0.9914
+      ],
+      "pca2d": [
+        -0.109,
+        0.086
+      ]
+    },
+    {
+      "teamId": "53548",
+      "name": "University War",
+      "isCloud9": false,
+      "circuit": "Game Changers",
+      "games": 62,
+      "rounds": 1224,
+      "maps": [
+        "abyss",
+        "ascent",
+        "bind",
+        "corrode",
+        "fracture",
+        "haven",
+        "icebox",
+        "lotus",
+        "pearl",
+        "split",
+        "sunset"
+      ],
+      "events": [
+        "Game Changers LATAM - Split 1 2025",
+        "Game Changers LATAM - Split 2 2025",
+        "Game Changers LATAM - Split 1 2026",
+        "Game Changers LATAM - Main Event 2025"
+      ],
+      "patches": [
+        "10.07",
+        "10.11",
+        "11.00",
+        "12.02",
+        "12.03",
+        "12.04"
+      ],
+      "behavioralDna": [
+        -0.066,
+        -0.78,
+        -0.99,
+        -0.978,
+        -0.278,
+        2.091,
+        -0.471,
+        -0.272
+      ],
+      "dnaRaw": [
+        0.4868,
+        0.4682,
+        0.1569,
+        0.004,
+        2.3801,
+        0.4501,
+        0.5116,
+        0.8611
+      ],
+      "pca2d": [
+        -0.224,
+        -0.551
+      ]
+    },
+    {
+      "teamId": "53866",
+      "name": "Zen Esports (2)",
+      "isCloud9": false,
+      "circuit": "Game Changers",
+      "games": 55,
+      "rounds": 1129,
+      "maps": [
+        "ascent",
+        "bind",
+        "corrode",
+        "fracture",
+        "haven",
+        "icebox",
+        "lotus",
+        "pearl",
+        "split",
+        "sunset"
+      ],
+      "events": [
+        "Game Changers LATAM - Split 2 2025",
+        "Game Changers LATAM - Split 1 2025",
+        "Game Changers LATAM - Main Event 2025"
+      ],
+      "patches": [
+        "10.04",
+        "10.05",
+        "10.07",
+        "10.11",
+        "11.00",
+        "11.04"
+      ],
+      "behavioralDna": [
+        -0.108,
+        -0.594,
+        -0.901,
+        -0.549,
+        -0.0,
+        -0.703,
+        -1.207,
+        -1.894
+      ],
+      "dnaRaw": [
+        0.4841,
+        0.4799,
+        0.1639,
+        0.025,
+        2.4382,
+        0.2556,
+        0.475,
+        0.7156
+      ],
+      "pca2d": [
+        0.02,
+        -0.675
+      ]
+    },
+    {
+      "teamId": "55796",
+      "name": "SEN Otters",
+      "isCloud9": false,
+      "circuit": "Game Changers",
+      "games": 54,
+      "rounds": 1183,
+      "maps": [
+        "abyss",
+        "ascent",
+        "bind",
+        "breeze",
+        "corrode",
+        "fracture",
+        "haven",
+        "lotus",
+        "pearl",
+        "split",
+        "summit"
+      ],
+      "events": [
+        "Game Changers NA - Split 2 2025",
+        "Game Changers NA - Split 1 2026",
+        "Game Changers NA - Kickoff 2026",
+        "Game Changers NA - Split 2 2026"
+      ],
+      "patches": [
+        "12.02",
+        "12.06",
+        "12.07",
+        "12.08",
+        "12.09",
+        "13.02"
+      ],
+      "behavioralDna": [
+        -0.556,
+        -0.406,
+        0.078,
+        2.343,
+        -0.347,
+        0.373,
+        -0.172,
+        0.977
+      ],
+      "dnaRaw": [
+        0.4558,
+        0.4917,
+        0.2409,
+        0.1665,
+        2.3657,
+        0.3305,
+        0.5265,
+        0.9731
+      ],
+      "pca2d": [
+        -0.201,
+        0.522
+      ]
+    },
+    {
+      "teamId": "53867",
+      "name": "Bon Bon Bum",
+      "isCloud9": false,
+      "circuit": "Game Changers",
+      "games": 53,
+      "rounds": 1050,
+      "maps": [
+        "ascent",
+        "bind",
+        "breeze",
+        "corrode",
+        "haven",
+        "icebox",
+        "lotus",
+        "pearl",
+        "split",
+        "sunset"
+      ],
+      "events": [
+        "Game Changers LATAM - Split 2 2025",
+        "Game Changers LATAM - Split 1 2025",
+        "Game Changers LATAM - Split 2 2026",
+        "Game Changers LATAM - Split 1 2026"
+      ],
+      "patches": [
+        "11.04",
+        "12.02",
+        "12.03",
+        "12.04",
+        "12.08",
+        "12.09"
+      ],
+      "behavioralDna": [
+        -0.731,
+        -1.43,
+        0.848,
+        -0.663,
+        0.534,
+        0.341,
+        -0.97,
+        0.357
+      ],
+      "dnaRaw": [
+        0.4447,
+        0.4274,
+        0.3015,
+        0.0194,
+        2.55,
+        0.3283,
+        0.4868,
+        0.9175
+      ],
+      "pca2d": [
+        -0.215,
+        -0.003
+      ]
+    },
+    {
+      "teamId": "55259",
+      "name": "100 Thieves GC",
+      "isCloud9": false,
+      "circuit": "Game Changers",
+      "games": 52,
+      "rounds": 1077,
+      "maps": [
+        "abyss",
+        "ascent",
+        "bind",
+        "breeze",
+        "corrode",
+        "haven",
+        "icebox",
+        "lotus",
+        "pearl",
+        "split",
+        "sunset"
+      ],
+      "events": [
+        "Game Changers NA - Split 2 2025",
+        "Game Changers NA - Split 1 2025",
+        "Game Changers NA - Kickoff 2026"
+      ],
+      "patches": [
+        "10.08",
+        "10.09",
+        "11.00",
+        "11.04",
+        "11.07",
+        "12.02"
+      ],
+      "behavioralDna": [
+        0.268,
+        0.136,
+        0.722,
+        0.328,
+        -0.728,
+        -0.054,
+        -0.584,
+        -0.051
+      ],
+      "dnaRaw": [
+        0.5079,
+        0.5257,
+        0.2916,
+        0.0679,
+        2.286,
+        0.3008,
+        0.506,
+        0.8809
+      ],
+      "pca2d": [
+        0.119,
+        0.078
+      ]
+    },
+    {
+      "teamId": "54594",
+      "name": "SK Nebula",
+      "isCloud9": false,
+      "circuit": "Game Changers",
+      "games": 52,
+      "rounds": 1159,
+      "maps": [
+        "ascent",
+        "breeze",
+        "corrode",
+        "fracture",
+        "haven",
+        "icebox",
+        "lotus",
+        "pearl",
+        "split",
+        "sunset"
+      ],
+      "events": [
+        "Game Changers EMEA - Split 2 2026",
+        "Game Changers EMEA - Split 2 2025",
+        "Game Changers EMEA - Split 3 2025"
+      ],
+      "patches": [
+        "10.09",
+        "11.07",
+        "12.07",
+        "12.08"
+      ],
+      "behavioralDna": [
+        -0.23,
+        -0.103,
+        1.799,
+        -0.373,
+        0.081,
+        -1.335,
+        -0.505,
+        -0.24
+      ],
+      "dnaRaw": [
+        0.4764,
+        0.5107,
+        0.3763,
+        0.0336,
+        2.4551,
+        0.2116,
+        0.5099,
+        0.8639
+      ],
+      "pca2d": [
+        0.142,
+        0.213
+      ]
+    },
+    {
+      "teamId": "3427",
+      "name": "Shopify Rebellion Gold",
+      "isCloud9": false,
+      "circuit": "Game Changers",
+      "games": 52,
+      "rounds": 1077,
+      "maps": [
+        "abyss",
+        "ascent",
+        "bind",
+        "corrode",
+        "haven",
+        "icebox",
+        "lotus",
+        "pearl",
+        "split",
+        "sunset"
+      ],
+      "events": [
+        "Game Changers NA - Split 2 2025",
+        "Game Changers Championship - 2025",
+        "Game Changers NA - Split 1 2025"
+      ],
+      "patches": [
+        "10.04",
+        "10.07",
+        "10.09",
+        "11.00",
+        "11.07",
+        "11.09"
+      ],
+      "behavioralDna": [
+        1.336,
+        0.652,
+        1.875,
+        1.48,
+        1.042,
+        -0.428,
+        -0.043,
+        0.431
+      ],
+      "dnaRaw": [
+        0.5754,
+        0.5581,
+        0.3823,
+        0.1243,
+        2.6562,
+        0.2748,
+        0.5329,
+        0.9241
+      ],
+      "pca2d": [
+        0.394,
+        0.765
+      ]
+    },
+    {
+      "teamId": "54588",
+      "name": "Corinthians Esports (2)",
+      "isCloud9": false,
+      "circuit": "Game Changers",
+      "games": 51,
+      "rounds": 1053,
+      "maps": [
+        "ascent",
+        "bind",
+        "corrode",
+        "fracture",
+        "haven",
+        "icebox",
+        "lotus",
+        "pearl",
+        "split",
+        "sunset"
+      ],
+      "events": [
+        "Game Changers BR - Split 2 2025",
+        "Game Changers BR - Split 1 2025",
+        "Game Changers BR - Kickoff 2025",
+        "Game Changers BR - Season Finals 2025"
+      ],
+      "patches": [
+        "10.04",
+        "10.05",
+        "10.07",
+        "10.11",
+        "11.00",
+        "11.04"
+      ],
+      "behavioralDna": [
+        -0.67,
+        -0.744,
+        -1.511,
+        -0.393,
+        0.288,
+        -0.814,
+        -1.096,
+        -0.093
+      ],
+      "dnaRaw": [
+        0.4486,
+        0.4705,
+        0.1159,
+        0.0326,
+        2.4985,
+        0.2479,
+        0.4805,
+        0.8771
+      ],
+      "pca2d": [
+        -0.139,
+        -0.42
+      ]
+    },
+    {
+      "teamId": "55609",
+      "name": "Polar Squad Esports",
+      "isCloud9": false,
+      "circuit": "Game Changers",
+      "games": 49,
+      "rounds": 991,
+      "maps": [
+        "abyss",
+        "ascent",
+        "breeze",
+        "corrode",
+        "fracture",
+        "haven",
+        "icebox",
+        "lotus",
+        "pearl",
+        "split",
+        "sunset"
+      ],
+      "events": [
+        "Game Changers LATAM - Split 1 2026",
+        "Game Changers LATAM - Split 2 2025",
+        "Game Changers LATAM - Split 2 2026"
+      ],
+      "patches": [
+        "12.03",
+        "12.04",
+        "12.05",
+        "12.08",
+        "12.09",
+        "13.00"
+      ],
+      "behavioralDna": [
+        -1.574,
+        -1.373,
+        0.302,
+        -0.922,
+        0.618,
+        0.2,
+        0.072,
+        -0.043
+      ],
+      "dnaRaw": [
+        0.3914,
+        0.431,
+        0.2585,
+        0.0067,
+        2.5675,
+        0.3185,
+        0.5386,
+        0.8816
+      ],
+      "pca2d": [
+        -0.415,
+        -0.116
+      ]
+    },
+    {
+      "teamId": "55262",
+      "name": "Teevee",
+      "isCloud9": false,
+      "circuit": "Game Changers",
+      "games": 49,
+      "rounds": 1044,
+      "maps": [
+        "abyss",
+        "ascent",
+        "bind",
+        "corrode",
+        "fracture",
+        "haven",
+        "icebox",
+        "lotus",
+        "pearl",
+        "split"
+      ],
+      "events": [
+        "Game Changers NA - Split 1 2025",
+        "Game Changers NA - Split 2 2025",
+        "Game Changers NA - Split 1 2026",
+        "Game Changers NA - Kickoff 2026"
+      ],
+      "patches": [
+        "11.00",
+        "11.04",
+        "12.02",
+        "12.06",
+        "12.07",
+        "12.08"
+      ],
+      "behavioralDna": [
+        -0.602,
+        -0.932,
+        -0.073,
+        0.634,
+        -0.142,
+        2.467,
+        2.444,
+        0.495
+      ],
+      "dnaRaw": [
+        0.4529,
+        0.4587,
+        0.229,
+        0.0829,
+        2.4085,
+        0.4763,
+        0.6566,
+        0.9299
+      ],
+      "pca2d": [
+        -0.56,
+        0.315
+      ]
+    },
+    {
+      "teamId": "48235",
+      "name": "Karmine Corp GC",
+      "isCloud9": false,
+      "circuit": "Game Changers",
+      "games": 48,
+      "rounds": 999,
+      "maps": [
+        "abyss",
+        "bind",
+        "breeze",
+        "corrode",
+        "fracture",
+        "haven",
+        "icebox",
+        "lotus",
+        "pearl",
+        "split",
+        "sunset"
+      ],
+      "events": [
+        "Game Changers EMEA - Split 2 2026",
+        "Game Changers EMEA - Split 2 2025",
+        "Game Changers EMEA - Split 3 2025",
+        "Game Changers Championship - 2025"
+      ],
+      "patches": [
+        "10.09",
+        "11.07",
+        "11.09",
+        "12.01",
+        "12.07",
+        "12.08"
+      ],
+      "behavioralDna": [
+        -0.451,
+        -0.352,
+        0.552,
+        -1.01,
+        -0.363,
+        -0.672,
+        -0.035,
+        1.184
+      ],
+      "dnaRaw": [
+        0.4624,
+        0.4951,
+        0.2782,
+        0.0024,
+        2.3624,
+        0.2578,
+        0.5333,
+        0.9917
+      ],
+      "pca2d": [
+        -0.073,
+        0.129
+      ]
+    },
+    {
+      "teamId": "54888",
+      "name": "2Game",
+      "isCloud9": false,
+      "circuit": "Game Changers",
+      "games": 44,
+      "rounds": 911,
+      "maps": [
+        "abyss",
+        "ascent",
+        "bind",
+        "corrode",
+        "fracture",
+        "haven",
+        "icebox",
+        "lotus",
+        "pearl",
+        "split",
+        "sunset"
+      ],
+      "events": [
+        "Game Changers BR - Split 2 2025",
+        "Game Changers BR - Split 1 2025",
+        "Game Changers BR - Season Finals 2025"
+      ],
+      "patches": [
+        "10.05",
+        "10.07",
+        "10.11",
+        "11.00",
+        "11.04",
+        "11.07"
+      ],
+      "behavioralDna": [
+        -0.621,
+        -0.189,
+        -0.267,
+        -0.661,
+        -0.364,
+        -1.268,
+        0.771,
+        -2.739
+      ],
+      "dnaRaw": [
+        0.4517,
+        0.5053,
+        0.2138,
+        0.0195,
+        2.3622,
+        0.2163,
+        0.5734,
+        0.6398
+      ],
+      "pca2d": [
+        -0.084,
+        -0.531
+      ]
+    },
+    {
+      "teamId": "55626",
+      "name": "Stray Cats (2)",
+      "isCloud9": false,
+      "circuit": "Game Changers",
+      "games": 43,
+      "rounds": 819,
+      "maps": [
+        "ascent",
+        "bind",
+        "breeze",
+        "corrode",
+        "fracture",
+        "haven",
+        "icebox",
+        "lotus",
+        "pearl",
+        "split",
+        "sunset"
+      ],
+      "events": [
+        "Game Changers LATAM - Split 2 2026",
+        "Game Changers LATAM - Split 2 2025",
+        "Game Changers LATAM - Split 1 2026",
+        "Game Changers LATAM - Main Event 2025"
+      ],
+      "patches": [
+        "12.02",
+        "12.03",
+        "12.04",
+        "12.08",
+        "12.09",
+        "13.00"
+      ],
+      "behavioralDna": [
+        -2.609,
+        -1.411,
+        -0.924,
+        -0.485,
+        -0.864,
+        0.245,
+        1.081,
+        -1.521
+      ],
+      "dnaRaw": [
+        0.326,
+        0.4286,
+        0.1621,
+        0.0281,
+        2.2576,
+        0.3216,
+        0.5888,
+        0.749
+      ],
+      "pca2d": [
+        -0.72,
+        -0.519
+      ]
+    },
+    {
+      "teamId": "55610",
+      "name": "Olimpo Gold",
+      "isCloud9": false,
+      "circuit": "Game Changers",
+      "games": 41,
+      "rounds": 822,
+      "maps": [
+        "abyss",
+        "ascent",
+        "bind",
+        "breeze",
+        "corrode",
+        "haven",
+        "icebox",
+        "lotus",
+        "pearl",
+        "split",
+        "sunset"
+      ],
+      "events": [
+        "Game Changers LATAM - Split 2 2025",
+        "Game Changers LATAM - Split 2 2026",
+        "Game Changers LATAM - Split 1 2026",
+        "Game Changers LATAM - Main Event 2025"
+      ],
+      "patches": [
+        "12.01",
+        "12.03",
+        "12.04",
+        "12.05",
+        "12.08",
+        "12.09"
+      ],
+      "behavioralDna": [
+        -1.165,
+        -1.284,
+        -1.092,
+        3.613,
+        -0.121,
+        -0.573,
+        1.201,
+        0.342
+      ],
+      "dnaRaw": [
+        0.4173,
+        0.4366,
+        0.1489,
+        0.2287,
+        2.413,
+        0.2647,
+        0.5948,
+        0.9161
+      ],
+      "pca2d": [
+        -0.535,
+        0.634
+      ]
+    },
+    {
+      "teamId": "56617",
+      "name": "Evil Geniuses (2)",
+      "isCloud9": false,
+      "circuit": "Game Changers",
+      "games": 37,
+      "rounds": 733,
+      "maps": [
+        "abyss",
+        "bind",
+        "breeze",
+        "fracture",
+        "haven",
+        "lotus",
+        "pearl",
+        "split"
+      ],
+      "events": [
+        "Game Changers BR - Split 1 2026",
+        "Game Changers BR - Split 2 2026",
+        "Game Changers BR - Kickoff 2026"
+      ],
+      "patches": [
+        "12.02",
+        "12.04",
+        "12.06",
+        "12.09",
+        "12.10",
+        "12.11"
+      ],
+      "behavioralDna": [
+        -0.11,
+        -0.902,
+        -0.056,
+        -0.714,
+        -1.95,
+        1.355,
+        -0.69,
+        -0.293
+      ],
+      "dnaRaw": [
+        0.484,
+        0.4606,
+        0.2304,
+        0.0169,
+        2.0304,
+        0.3989,
+        0.5007,
+        0.8592
+      ],
+      "pca2d": [
+        -0.195,
+        -0.426
+      ]
+    },
+    {
+      "teamId": "3686",
+      "name": "FENNEL HOTELAVA",
+      "isCloud9": false,
+      "circuit": "Game Changers",
+      "games": 35,
+      "rounds": 691,
+      "maps": [
+        "abyss",
+        "ascent",
+        "bind",
+        "breeze",
+        "haven",
+        "icebox",
+        "lotus",
+        "pearl",
+        "split",
+        "sunset"
+      ],
+      "events": [
+        "Game Changers Pacific - 2025",
+        "Game Changers JPN - Split 2 2025",
+        "Game Changers JPN - Split 1 2026",
+        "Game Changers JPN - Split 2 2026"
+      ],
+      "patches": [
+        "10.06",
+        "10.11",
+        "11.06",
+        "12.07",
+        "12.11"
+      ],
+      "behavioralDna": [
+        0.441,
+        2.041,
+        -1.004,
+        -0.935,
+        -1.12,
+        0.49,
+        1.366,
+        0.324
+      ],
+      "dnaRaw": [
+        0.5188,
+        0.6453,
+        0.1558,
+        0.0061,
+        2.2041,
+        0.3387,
+        0.603,
+        0.9145
+      ],
+      "pca2d": [
+        0.186,
+        -0.231
+      ]
+    },
+    {
+      "teamId": "56602",
+      "name": "Looking For Laburo GC",
+      "isCloud9": false,
+      "circuit": "Game Changers",
+      "games": 32,
+      "rounds": 640,
+      "maps": [
+        "abyss",
+        "ascent",
+        "bind",
+        "breeze",
+        "fracture",
+        "haven",
+        "lotus",
+        "pearl",
+        "split"
+      ],
+      "events": [
+        "Game Changers LATAM - Split 2 2026",
+        "Game Changers LATAM - Split 1 2026"
+      ],
+      "patches": [
+        "12.02",
+        "12.04",
+        "12.05",
+        "12.08",
+        "12.09",
+        "13.00"
+      ],
+      "behavioralDna": [
+        1.206,
+        -0.868,
+        0.515,
+        -0.99,
+        -1.604,
+        0.298,
+        2.416,
+        1.925
+      ],
+      "dnaRaw": [
+        0.5672,
+        0.4627,
+        0.2753,
+        0.0034,
+        2.1028,
+        0.3253,
+        0.6552,
+        1.0581
+      ],
+      "pca2d": [
+        -0.181,
+        0.476
+      ]
+    }
+  ],
+  "abilityTaxonomy": {
+    "trapwire": {
+      "displayName": "Trapwire",
+      "agent": "Cypher",
+      "role": "Sentinel",
+      "category": "placeable",
+      "maxRangeMeters": 8.5,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "spycam": {
+      "displayName": "Spycam",
+      "agent": "Cypher",
+      "role": "Sentinel",
+      "category": "placeable",
+      "maxRangeMeters": 10.5,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "cyber-cage": {
+      "displayName": "Cyber Cage",
+      "agent": "Cypher",
+      "role": "Sentinel",
+      "category": "placeable",
+      "maxRangeMeters": 12.5,
+      "damageCalibratable": false,
+      "isThrownPlaceable": true
+    },
+    "turret": {
+      "displayName": "Turret",
+      "agent": "Killjoy",
+      "role": "Sentinel",
+      "category": "placeable",
+      "maxRangeMeters": 7.5,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "alarmbot": {
+      "displayName": "Alarmbot",
+      "agent": "Killjoy",
+      "role": "Sentinel",
+      "category": "placeable",
+      "maxRangeMeters": 7.5,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "nanoswarm": {
+      "displayName": "Nanoswarm",
+      "agent": "Killjoy",
+      "role": "Sentinel",
+      "category": "molly_damage",
+      "maxRangeMeters": 18.0,
+      "damageCalibratable": true,
+      "isThrownPlaceable": false
+    },
+    "lockdown": {
+      "displayName": "Lockdown",
+      "agent": "Killjoy",
+      "role": "Sentinel",
+      "category": "placeable",
+      "maxRangeMeters": 5.5,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "arc-rose": {
+      "displayName": "Arc Rose",
+      "agent": "Vyse",
+      "role": "Sentinel",
+      "category": "placeable",
+      "maxRangeMeters": 11.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "shear": {
+      "displayName": "Shear",
+      "agent": "Vyse",
+      "role": "Sentinel",
+      "category": "placeable",
+      "maxRangeMeters": 10.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "razorvine": {
+      "displayName": "Razorvine",
+      "agent": "Vyse",
+      "role": "Sentinel",
+      "category": "molly_damage",
+      "maxRangeMeters": 16.0,
+      "damageCalibratable": true,
+      "isThrownPlaceable": false
+    },
+    "trademark": {
+      "displayName": "Trademark",
+      "agent": "Chamber",
+      "role": "Sentinel",
+      "category": "placeable",
+      "maxRangeMeters": 8.5,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "rendezvous": {
+      "displayName": "Rendezvous",
+      "agent": "Chamber",
+      "role": "Sentinel",
+      "category": "placeable",
+      "maxRangeMeters": 7.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "sonic-sensor": {
+      "displayName": "Sonic Sensor",
+      "agent": "Deadlock",
+      "role": "Sentinel",
+      "category": "placeable",
+      "maxRangeMeters": 9.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "barrier-mesh": {
+      "displayName": "Barrier Mesh",
+      "agent": "Deadlock",
+      "role": "Sentinel",
+      "category": "placeable",
+      "maxRangeMeters": 13.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": true
+    },
+    "barrier-orb": {
+      "displayName": "Barrier Orb",
+      "agent": "Sage",
+      "role": "Sentinel",
+      "category": "placeable",
+      "maxRangeMeters": 9.5,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "poison-cloud": {
+      "displayName": "Poison Cloud",
+      "agent": "Viper",
+      "role": "Controller",
+      "category": "placeable",
+      "maxRangeMeters": 13.5,
+      "damageCalibratable": false,
+      "isThrownPlaceable": true
+    },
+    "incendiary": {
+      "displayName": "Incendiary",
+      "agent": "Brimstone",
+      "role": "Controller",
+      "category": "molly_damage",
+      "maxRangeMeters": 26.0,
+      "damageCalibratable": true,
+      "isThrownPlaceable": false
+    },
+    "snake-bite": {
+      "displayName": "Snake Bite",
+      "agent": "Viper",
+      "role": "Controller",
+      "category": "molly_damage",
+      "maxRangeMeters": 24.0,
+      "damageCalibratable": true,
+      "isThrownPlaceable": false
+    },
+    "paint-shells": {
+      "displayName": "Paint Shells",
+      "agent": "Raze",
+      "role": "Duelist",
+      "category": "molly_damage",
+      "maxRangeMeters": 20.0,
+      "damageCalibratable": true,
+      "isThrownPlaceable": false
+    },
+    "boom-bot": {
+      "displayName": "Boom Bot",
+      "agent": "Raze",
+      "role": "Duelist",
+      "category": "molly_damage",
+      "maxRangeMeters": 16.0,
+      "damageCalibratable": true,
+      "isThrownPlaceable": false
+    },
+    "shock-bolt": {
+      "displayName": "Shock Bolt",
+      "agent": "Sova",
+      "role": "Initiator",
+      "category": "molly_damage",
+      "maxRangeMeters": 28.0,
+      "damageCalibratable": true,
+      "isThrownPlaceable": false
+    },
+    "guided-salvo": {
+      "displayName": "Guided Salvo",
+      "agent": "Tejo",
+      "role": "Initiator",
+      "category": "molly_damage",
+      "maxRangeMeters": 26.0,
+      "damageCalibratable": true,
+      "isThrownPlaceable": false
+    },
+    "aftershock": {
+      "displayName": "Aftershock",
+      "agent": "Breach",
+      "role": "Initiator",
+      "category": "molly_damage",
+      "maxRangeMeters": 16.0,
+      "damageCalibratable": true,
+      "isThrownPlaceable": false
+    },
+    "frag-ment": {
+      "displayName": "FRAG/ment",
+      "agent": "KAY/O",
+      "role": "Initiator",
+      "category": "molly_damage",
+      "maxRangeMeters": 20.0,
+      "damageCalibratable": true,
+      "isThrownPlaceable": false
+    },
+    "mosh-pit": {
+      "displayName": "Mosh Pit",
+      "agent": "Gekko",
+      "role": "Initiator",
+      "category": "molly_damage",
+      "maxRangeMeters": 20.0,
+      "damageCalibratable": true,
+      "isThrownPlaceable": false
+    },
+    "hot-hands": {
+      "displayName": "Hot Hands",
+      "agent": "Phoenix",
+      "role": "Duelist",
+      "category": "molly_damage",
+      "maxRangeMeters": 19.0,
+      "damageCalibratable": true,
+      "isThrownPlaceable": false
+    },
+    "special-delivery": {
+      "displayName": "Special Delivery",
+      "agent": "Tejo",
+      "role": "Initiator",
+      "category": "molly_damage",
+      "maxRangeMeters": 18.0,
+      "damageCalibratable": true,
+      "isThrownPlaceable": false
+    },
+    "recon-bolt": {
+      "displayName": "Recon Bolt",
+      "agent": "Sova",
+      "role": "Initiator",
+      "category": "recon",
+      "maxRangeMeters": 28.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "owl-drone": {
+      "displayName": "Owl Drone",
+      "agent": "Sova",
+      "role": "Initiator",
+      "category": "recon",
+      "maxRangeMeters": 16.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "haunt": {
+      "displayName": "Haunt",
+      "agent": "Fade",
+      "role": "Initiator",
+      "category": "recon",
+      "maxRangeMeters": 22.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "prowler": {
+      "displayName": "Prowler",
+      "agent": "Fade",
+      "role": "Initiator",
+      "category": "recon",
+      "maxRangeMeters": 16.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "zero-point": {
+      "displayName": "ZERO/point",
+      "agent": "KAY/O",
+      "role": "Initiator",
+      "category": "recon",
+      "maxRangeMeters": 24.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "stealth-drone": {
+      "displayName": "Stealth Drone",
+      "agent": "Tejo",
+      "role": "Initiator",
+      "category": "recon",
+      "maxRangeMeters": 16.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "trailblazer": {
+      "displayName": "Trailblazer",
+      "agent": "Skye",
+      "role": "Initiator",
+      "category": "recon",
+      "maxRangeMeters": 15.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "wingman": {
+      "displayName": "Wingman",
+      "agent": "Gekko",
+      "role": "Initiator",
+      "category": "recon",
+      "maxRangeMeters": 16.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "dark-cover": {
+      "displayName": "Dark Cover",
+      "agent": "Omen",
+      "role": "Controller",
+      "category": "smoke",
+      "maxRangeMeters": 26.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "sky-smoke": {
+      "displayName": "Sky Smoke",
+      "agent": "Brimstone",
+      "role": "Controller",
+      "category": "smoke",
+      "maxRangeMeters": 26.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "ruse": {
+      "displayName": "Ruse",
+      "agent": "Clove",
+      "role": "Controller",
+      "category": "smoke",
+      "maxRangeMeters": 24.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "stars": {
+      "displayName": "Stars",
+      "agent": "Astra",
+      "role": "Controller",
+      "category": "smoke",
+      "maxRangeMeters": 25.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "nebula-dissipate": {
+      "displayName": "Nebula",
+      "agent": "Astra",
+      "role": "Controller",
+      "category": "smoke",
+      "maxRangeMeters": 22.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "toxic-screen": {
+      "displayName": "Toxic Screen",
+      "agent": "Viper",
+      "role": "Controller",
+      "category": "smoke",
+      "maxRangeMeters": 28.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "high-tide": {
+      "displayName": "High Tide",
+      "agent": "Harbor",
+      "role": "Controller",
+      "category": "smoke",
+      "maxRangeMeters": 26.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "cascade": {
+      "displayName": "Cascade",
+      "agent": "Harbor",
+      "role": "Controller",
+      "category": "smoke",
+      "maxRangeMeters": 20.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "cove": {
+      "displayName": "Cove",
+      "agent": "Harbor",
+      "role": "Controller",
+      "category": "smoke",
+      "maxRangeMeters": 18.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "cloudburst": {
+      "displayName": "Cloudburst",
+      "agent": "Jett",
+      "role": "Duelist",
+      "category": "smoke",
+      "maxRangeMeters": 14.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "fast-lane": {
+      "displayName": "Fast Lane",
+      "agent": "Neon",
+      "role": "Duelist",
+      "category": "smoke",
+      "maxRangeMeters": 18.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "blaze": {
+      "displayName": "Blaze",
+      "agent": "Phoenix",
+      "role": "Duelist",
+      "category": "smoke",
+      "maxRangeMeters": 16.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "contingency": {
+      "displayName": "Contingency",
+      "agent": "Iso",
+      "role": "Duelist",
+      "category": "smoke",
+      "maxRangeMeters": 16.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "flashpoint": {
+      "displayName": "Flashpoint",
+      "agent": "Breach",
+      "role": "Initiator",
+      "category": "flash",
+      "maxRangeMeters": 18.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "paranoia": {
+      "displayName": "Paranoia",
+      "agent": "Omen",
+      "role": "Controller",
+      "category": "flash",
+      "maxRangeMeters": 22.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "blindside": {
+      "displayName": "Blindside",
+      "agent": "Yoru",
+      "role": "Duelist",
+      "category": "flash",
+      "maxRangeMeters": 18.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "flash-drive": {
+      "displayName": "FLASH/drive",
+      "agent": "KAY/O",
+      "role": "Initiator",
+      "category": "flash",
+      "maxRangeMeters": 18.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "guiding-light": {
+      "displayName": "Guiding Light",
+      "agent": "Skye",
+      "role": "Initiator",
+      "category": "flash",
+      "maxRangeMeters": 20.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "dizzy": {
+      "displayName": "Dizzy",
+      "agent": "Gekko",
+      "role": "Initiator",
+      "category": "flash",
+      "maxRangeMeters": 18.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "curveball": {
+      "displayName": "Curveball",
+      "agent": "Phoenix",
+      "role": "Duelist",
+      "category": "flash",
+      "maxRangeMeters": 14.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "leer": {
+      "displayName": "Leer",
+      "agent": "Reyna",
+      "role": "Duelist",
+      "category": "flash",
+      "maxRangeMeters": 16.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "fault-line": {
+      "displayName": "Fault Line",
+      "agent": "Breach",
+      "role": "Initiator",
+      "category": "cc",
+      "maxRangeMeters": 26.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "nova-pulse": {
+      "displayName": "Nova Pulse",
+      "agent": "Astra",
+      "role": "Controller",
+      "category": "cc",
+      "maxRangeMeters": 22.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "gravity-well": {
+      "displayName": "Gravity Well",
+      "agent": "Astra",
+      "role": "Controller",
+      "category": "cc",
+      "maxRangeMeters": 22.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "gravnet": {
+      "displayName": "GravNet",
+      "agent": "Deadlock",
+      "role": "Sentinel",
+      "category": "cc",
+      "maxRangeMeters": 18.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "relay-bolt": {
+      "displayName": "Relay Bolt",
+      "agent": "Neon",
+      "role": "Duelist",
+      "category": "cc",
+      "maxRangeMeters": 18.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "slow-orb": {
+      "displayName": "Slow Orb",
+      "agent": "Sage",
+      "role": "Sentinel",
+      "category": "cc",
+      "maxRangeMeters": 19.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "seize": {
+      "displayName": "Seize",
+      "agent": "Fade",
+      "role": "Initiator",
+      "category": "cc",
+      "maxRangeMeters": 19.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "meddle": {
+      "displayName": "Meddle",
+      "agent": "Clove",
+      "role": "Controller",
+      "category": "cc",
+      "maxRangeMeters": 17.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "undercut": {
+      "displayName": "Undercut",
+      "agent": "Iso",
+      "role": "Duelist",
+      "category": "cc",
+      "maxRangeMeters": 20.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "stim-beacon": {
+      "displayName": "Stim Beacon",
+      "agent": "Brimstone",
+      "role": "Controller",
+      "category": "cc",
+      "maxRangeMeters": 9.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "blast-pack": {
+      "displayName": "Blast Pack",
+      "agent": "Raze",
+      "role": "Duelist",
+      "category": "mobility",
+      "maxRangeMeters": 7.0,
+      "damageCalibratable": true,
+      "isThrownPlaceable": false
+    },
+    "tailwind": {
+      "displayName": "Tailwind",
+      "agent": "Jett",
+      "role": "Duelist",
+      "category": "mobility",
+      "maxRangeMeters": 9.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "updraft": {
+      "displayName": "Updraft",
+      "agent": "Jett",
+      "role": "Duelist",
+      "category": "mobility",
+      "maxRangeMeters": 5.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "gatecrash": {
+      "displayName": "Gatecrash",
+      "agent": "Yoru",
+      "role": "Duelist",
+      "category": "mobility",
+      "maxRangeMeters": 20.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "fakeout": {
+      "displayName": "Fakeout",
+      "agent": "Yoru",
+      "role": "Duelist",
+      "category": "mobility",
+      "maxRangeMeters": 15.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "shrouded-step": {
+      "displayName": "Shrouded Step",
+      "agent": "Omen",
+      "role": "Controller",
+      "category": "mobility",
+      "maxRangeMeters": 14.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "high-gear": {
+      "displayName": "High Gear",
+      "agent": "Neon",
+      "role": "Duelist",
+      "category": "mobility",
+      "maxRangeMeters": 9.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "showstopper": {
+      "displayName": "Showstopper",
+      "agent": "Raze",
+      "role": "Duelist",
+      "category": "ultimate",
+      "maxRangeMeters": 22.0,
+      "damageCalibratable": true,
+      "isThrownPlaceable": false
+    },
+    "hunter's-fury": {
+      "displayName": "Hunter's Fury",
+      "agent": "Sova",
+      "role": "Initiator",
+      "category": "ultimate",
+      "maxRangeMeters": 35.0,
+      "damageCalibratable": true,
+      "isThrownPlaceable": false
+    },
+    "orbital-strike": {
+      "displayName": "Orbital Strike",
+      "agent": "Brimstone",
+      "role": "Controller",
+      "category": "ultimate",
+      "maxRangeMeters": 28.0,
+      "damageCalibratable": true,
+      "isThrownPlaceable": false
+    },
+    "armageddon": {
+      "displayName": "Armageddon",
+      "agent": "Tejo",
+      "role": "Initiator",
+      "category": "ultimate",
+      "maxRangeMeters": 28.0,
+      "damageCalibratable": true,
+      "isThrownPlaceable": false
+    },
+    "rolling-thunder": {
+      "displayName": "Rolling Thunder",
+      "agent": "Breach",
+      "role": "Initiator",
+      "category": "ultimate",
+      "maxRangeMeters": 28.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "nightfall": {
+      "displayName": "Nightfall",
+      "agent": "Fade",
+      "role": "Initiator",
+      "category": "ultimate",
+      "maxRangeMeters": 28.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "viper's-pit": {
+      "displayName": "Viper's Pit",
+      "agent": "Viper",
+      "role": "Controller",
+      "category": "ultimate",
+      "maxRangeMeters": 9.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "steel-garden": {
+      "displayName": "Steel Garden",
+      "agent": "Vyse",
+      "role": "Sentinel",
+      "category": "ultimate",
+      "maxRangeMeters": 14.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "from-the-shadows": {
+      "displayName": "From The Shadows",
+      "agent": "Omen",
+      "role": "Controller",
+      "category": "ultimate",
+      "maxRangeMeters": 25.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "neural-theft": {
+      "displayName": "Neural Theft",
+      "agent": "Cypher",
+      "role": "Sentinel",
+      "category": "ultimate",
+      "maxRangeMeters": 9.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "annihilation": {
+      "displayName": "Annihilation",
+      "agent": "Deadlock",
+      "role": "Sentinel",
+      "category": "ultimate",
+      "maxRangeMeters": 20.0,
+      "damageCalibratable": true,
+      "isThrownPlaceable": false
+    },
+    "seekers": {
+      "displayName": "Seekers",
+      "agent": "Skye",
+      "role": "Initiator",
+      "category": "ultimate",
+      "maxRangeMeters": 18.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "thrash": {
+      "displayName": "Thrash",
+      "agent": "Gekko",
+      "role": "Initiator",
+      "category": "ultimate",
+      "maxRangeMeters": 16.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "reckoning": {
+      "displayName": "Reckoning",
+      "agent": "Harbor",
+      "role": "Controller",
+      "category": "ultimate",
+      "maxRangeMeters": 20.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "null-cmd": {
+      "displayName": "NULL/cmd",
+      "agent": "KAY/O",
+      "role": "Initiator",
+      "category": "ultimate",
+      "maxRangeMeters": 14.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "dimensional-drift": {
+      "displayName": "Dimensional Drift",
+      "agent": "Yoru",
+      "role": "Duelist",
+      "category": "ultimate",
+      "maxRangeMeters": 12.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "not-dead-yet": {
+      "displayName": "Not Dead Yet",
+      "agent": "Clove",
+      "role": "Controller",
+      "category": "ultimate",
+      "maxRangeMeters": 5.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "resurrection": {
+      "displayName": "Resurrection",
+      "agent": "Sage",
+      "role": "Sentinel",
+      "category": "ultimate",
+      "maxRangeMeters": 5.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "kill-contract": {
+      "displayName": "Kill Contract",
+      "agent": "Iso",
+      "role": "Duelist",
+      "category": "ultimate",
+      "maxRangeMeters": 22.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "tour-de-force": {
+      "displayName": "Tour De Force",
+      "agent": "Chamber",
+      "role": "Sentinel",
+      "category": "ultimate",
+      "maxRangeMeters": 30.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "blade-storm": {
+      "displayName": "Blade Storm",
+      "agent": "Jett",
+      "role": "Duelist",
+      "category": "ultimate",
+      "maxRangeMeters": 24.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    },
+    "overdrive": {
+      "displayName": "Overdrive",
+      "agent": "Neon",
+      "role": "Duelist",
+      "category": "ultimate",
+      "maxRangeMeters": 22.0,
+      "damageCalibratable": false,
+      "isThrownPlaceable": false
+    }
+  }
+}

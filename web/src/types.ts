@@ -77,6 +77,9 @@ export interface TeamIndexEntry {
   maps: string[];
   events: string[];
   patches: string[];
+  behavioralDna?: number[];
+  dnaRaw?: number[];
+  pca2d?: [number, number];
 }
 
 export interface AbilityTaxonomyEntry {

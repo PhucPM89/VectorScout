@@ -4,6 +4,7 @@ import type { SignalEvidenceState, TeamIndexEntry, TeamMapSection } from "../typ
 import { rankActiveInfoProbes } from "../utils/activeInfoGain";
 import { buildMapCfrNashPlaybook } from "../utils/nashCfr";
 import { findTacticalDnaTwins } from "../utils/tacticalDna";
+import { TacticalDnaScatter } from "./TacticalDnaScatter";
 
 interface Props {
   teamId: string;
@@ -15,10 +16,10 @@ interface Props {
 }
 
 /**
- * VectorScout v8.0 Frontier Lab:
- * 1) Active Information-Theoretic Probe Optimizer (Shannon Mutual Information I(Setup; Probe | E))
+ * VectorScout v9.0 Frontier Lab:
+ * 1) Exact Decision-Theoretic EVSI + Shannon Mutual Information Probe Optimizer
  * 2) Exact 500-Iteration CFR+ Unexploitable Mixed-Strategy Nash Playbook + Exploitability Curve
- * 3) Spectral Tactical DNA Twin Transfer for sparse Game Changers / Tier-1 rosters
+ * 3) Real 8D Behavioral Tactical DNA Twins + Interactive 2D PCA Landscape (42 VCT + GC Teams)
  */
 export const FrontierLabPanel: React.FC<Props> = ({
   teamId,
@@ -40,29 +41,36 @@ export const FrontierLabPanel: React.FC<Props> = ({
 
   return (
     <div className="space-y-3">
-      {/* 1. ACTIVE SHANNON INFORMATION-GAIN PROBE */}
+      {/* 1. EXACT DECISION-THEORETIC EVSI + SHANNON MI PROBE */}
       <div className="rounded-lg border border-cyan-400/40 bg-cyan-500/[0.06] p-3 space-y-2">
         <div className="flex items-center justify-between text-[10.5px] font-mono font-bold text-cyan-300">
           <span className="inline-flex items-center gap-1.5">
-            <Radio className="w-3.5 h-3.5" /> ACTIVE INFO-GAIN PROBE (SHANNON MI)
+            <Radio className="w-3.5 h-3.5" /> ACTIVE PROBE VALUE (EVSI + SHANNON MI)
           </span>
-          <span className="text-emerald-300">I(Setup; Probe | E)</span>
+          <span className="text-emerald-300">DECISION VALUE</span>
         </div>
         {topProbe ? (
           <>
             <div className="rounded bg-slate-950/80 border border-cyan-500/30 p-2.5 space-y-1">
               <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="font-bold text-white">
-                  #1 Probe: {topProbe.zone} ({topProbe.agent} {topProbe.displayName})
+                <span className="font-bold text-white inline-flex items-center gap-1.5 flex-wrap">
+                  <span>
+                    #1 Probe: {topProbe.zone} ({topProbe.agent} {topProbe.displayName})
+                  </span>
+                  {topProbe.flipsDecision && (
+                    <span className="px-1.5 py-0.5 rounded bg-emerald-500/25 border border-emerald-400/60 text-emerald-200 text-[9px] font-mono">
+                      DECISION FLIP
+                    </span>
+                  )}
                 </span>
                 <span className="font-mono font-bold text-cyan-300 shrink-0">
-                  +{topProbe.infoGainBits.toFixed(3)} bits
+                  +{topProbe.evsiWinRatePct.toFixed(1)}% EVSI
                 </span>
               </div>
               <div className="text-[10.5px] font-mono text-slate-300">{topProbe.coachPrompt}</div>
               <div className="text-[10px] font-mono text-emerald-300/90">
-                Cuts site uncertainty {topProbe.entropyReductionPct}% ({topProbe.currentEntropyBits}b →{" "}
-                {topProbe.expectedPostEntropyBits}b)
+                MI +{topProbe.infoGainBits.toFixed(3)}b · Entropy {topProbe.currentEntropyBits}b →{" "}
+                {topProbe.expectedPostEntropyBits}b (-{topProbe.entropyReductionPct}%)
               </div>
             </div>
             {probes.slice(1, 3).map((p) => (
@@ -71,9 +79,11 @@ export const FrontierLabPanel: React.FC<Props> = ({
                 className="flex items-center justify-between text-[10px] font-mono px-2 py-1 rounded bg-slate-900/70 border border-slate-800 text-slate-300"
               >
                 <span className="truncate">
-                  {p.zone} · {p.agent} {p.displayName}
+                  {p.zone} · {p.agent} {p.displayName} {p.flipsDecision ? "(FLIP)" : ""}
                 </span>
-                <span className="text-cyan-300 font-bold shrink-0 ml-2">+{p.infoGainBits.toFixed(3)}b</span>
+                <span className="text-cyan-300 font-bold shrink-0 ml-2">
+                  +{p.evsiWinRatePct.toFixed(1)}% EVSI
+                </span>
               </div>
             ))}
           </>
@@ -136,14 +146,22 @@ export const FrontierLabPanel: React.FC<Props> = ({
         </div>
       </div>
 
-      {/* 3. SPECTRAL TACTICAL DNA TWIN TRANSFER (SOLVES GC SPARSITY) */}
+      {/* 3. 8D BEHAVIORAL TACTICAL DNA + 2D PCA LANDSCAPE */}
       <div className="rounded-lg border border-emerald-400/35 bg-emerald-500/[0.05] p-3 space-y-2">
         <div className="flex items-center justify-between text-[10.5px] font-mono font-bold text-emerald-300">
           <span className="inline-flex items-center gap-1.5">
-            <Dna className="w-3.5 h-3.5" /> SPECTRAL TACTICAL DNA TWINS ({teamName})
+            <Dna className="w-3.5 h-3.5" /> 8D BEHAVIORAL DNA TWINS ({teamName})
           </span>
-          <span className="text-slate-400">42-TEAM EMBEDDING</span>
+          <span className="text-slate-400">PCA + COSINE-L2</span>
         </div>
+
+        <TacticalDnaScatter
+          activeTeamId={teamId}
+          allTeams={allTeams}
+          twins={twins}
+          onSelectTeam={onSelectTwinTeam}
+        />
+
         <div className="space-y-1.5">
           {twins.map((tw) => (
             <div
@@ -152,7 +170,7 @@ export const FrontierLabPanel: React.FC<Props> = ({
             >
               <div className="min-w-0">
                 <div className="text-white font-bold truncate">
-                  {tw.name} <span className="text-emerald-300">({tw.similarityPct}% cosine match)</span>
+                  {tw.name} <span className="text-emerald-300">({tw.similarityPct}% behavioral match)</span>
                 </div>
                 <div className="text-[9.5px] text-slate-400 truncate">
                   {tw.circuit} · {tw.transferNote}
@@ -171,7 +189,7 @@ export const FrontierLabPanel: React.FC<Props> = ({
         </div>
         <div className="flex items-center gap-1.5 text-[9.5px] font-mono text-slate-400">
           <ShieldCheck className="w-3 h-3 text-emerald-400 shrink-0" />
-          Prevents cold-start blindness on low-sample Game Changers rosters via Empirical-Bayes Twin Priors.
+          8D telemetry embedding (DEF/ATK WR, Op/Odin rate, placeables, 0–20s aggro, setup focus, entropy).
         </div>
       </div>
     </div>

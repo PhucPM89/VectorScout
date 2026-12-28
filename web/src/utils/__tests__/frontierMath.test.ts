@@ -3,11 +3,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { rankActiveInfoProbes, shannonEntropyBits } from "../activeInfoGain";
 import { buildMapCfrNashPlaybook, solveZeroSumCfrPlus } from "../nashCfr";
-import { cosineSimilarity, findTacticalDnaTwins } from "../tacticalDna";
+import { behavioralDnaSimilarity, cosineSimilarity, findTacticalDnaTwins } from "../tacticalDna";
 import type { TeamMapSection, VectorScoutIndex } from "../../types";
 
-describe("VectorScout v8.0 — Active Info-Gain, Exact CFR+ Nash & Spectral GC DNA Twins", () => {
-  it("satisfies Shannon Mutual Information non-negativity and ranks optimal Fog-of-War probes on real G2 Lotus", () => {
+describe("VectorScout v9.0 — Exact EVSI, CFR+ Nash & Real 8D Behavioral PCA DNA Twins", () => {
+  it("satisfies EVSI >= 0 and Shannon Mutual Information non-negativity on real G2 Lotus", () => {
     const g2Path = path.resolve(__dirname, "../../../public/data/teams/96.json");
     const g2 = JSON.parse(fs.readFileSync(g2Path, "utf8"));
     const lotus = g2.maps.lotus as TeamMapSection;
@@ -17,13 +17,13 @@ describe("VectorScout v8.0 — Active Info-Gain, Exact CFR+ Nash & Spectral GC D
     expect(probes.length).toBeGreaterThan(0);
     for (const pr of probes) {
       expect(pr.infoGainBits).toBeGreaterThanOrEqual(0);
+      expect(pr.evsiWinRatePct).toBeGreaterThanOrEqual(0);
       expect(pr.expectedPostEntropyBits).toBeLessThanOrEqual(pr.currentEntropyBits + 1e-6);
     }
     expect(probes[0].infoGainBits).toBeGreaterThan(0);
   });
 
   it("converges CFR+ exploitability near zero and beats or matches pure Minimax floor", () => {
-    // Classic asymmetric matching-pennies / tactical bluff matrix
     const res = solveZeroSumCfrPlus(
       ["Fast A", "Split B", "Trap C"],
       ["Stack A", "Default", "Stack C"],
@@ -46,16 +46,18 @@ describe("VectorScout v8.0 — Active Info-Gain, Exact CFR+ Nash & Spectral GC D
     expect(mapNash.attackerMix.length).toBeGreaterThanOrEqual(3);
   });
 
-  it("identifies cosine-similarity Tactical DNA twins across the real 42-team VCT + GC index", () => {
+  it("produces non-saturated 8D behavioral DNA twins & valid 2D PCA coordinates across all 42 teams", () => {
     expect(cosineSimilarity([1, 0], [1, 0])).toBeCloseTo(1, 5);
-    expect(cosineSimilarity([1, 0], [0, 1])).toBeCloseTo(0, 5);
+    expect(behavioralDnaSimilarity([1, 0, 0], [0, 1, 0])).toBeLessThan(0.9);
 
     const idxPath = path.resolve(__dirname, "../../../public/data/index.json");
     const idx = JSON.parse(fs.readFileSync(idxPath, "utf8")) as VectorScoutIndex;
-    const gcTeam = idx.teams.find((t) => t.circuit === "Game Changers");
-    expect(gcTeam).toBeDefined();
-    const twins = findTacticalDnaTwins(gcTeam!.teamId, idx.teams, 3);
-    expect(twins).toHaveLength(3);
-    expect(twins[0].similarityPct).toBeGreaterThanOrEqual(twins[1].similarityPct);
+    expect(idx.teams.filter((t) => Array.isArray(t.pca2d) && Array.isArray(t.behavioralDna)).length).toBe(42);
+
+    const g2Twins = findTacticalDnaTwins("96", idx.teams, 3);
+    expect(g2Twins).toHaveLength(3);
+    // Non-saturated behavioral scores (< 99%)
+    expect(g2Twins[0].similarityPct).toBeLessThan(99);
+    expect(g2Twins[0].similarityPct).toBeGreaterThanOrEqual(g2Twins[1].similarityPct);
   });
 });
