@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { rankActiveInfoProbes, shannonEntropyBits } from "../activeInfoGain";
+import { rankActiveInfoProbes, rankTwoStepProbePairs, shannonEntropyBits } from "../activeInfoGain";
 import { buildMapCfrNashPlaybook, solveZeroSumCfrPlus } from "../nashCfr";
 import { behavioralDnaSimilarity, cosineSimilarity, findTacticalDnaTwins } from "../tacticalDna";
 import type { TeamMapSection, VectorScoutIndex } from "../../types";
@@ -59,5 +59,44 @@ describe("VectorScout v9.0 — Exact EVSI, CFR+ Nash & Real 8D Behavioral PCA DN
     // Non-saturated behavioral scores (< 99%)
     expect(g2Twins[0].similarityPct).toBeLessThan(99);
     expect(g2Twins[0].similarityPct).toBeGreaterThanOrEqual(g2Twins[1].similarityPct);
+  });
+});
+
+describe("VectorScout v10.0 — 2-Step Joint Probe Information Monotonicity", () => {
+  it("proves 2-probe Joint Mutual Information dominates single-probe MI on real G2 Lotus", () => {
+    const g2Path = path.resolve(__dirname, "../../../public/data/teams/96.json");
+    const g2 = JSON.parse(fs.readFileSync(g2Path, "utf8"));
+    const lotus = g2.maps.lotus as TeamMapSection;
+
+    const singles = rankActiveInfoProbes(lotus.jointBayes, {});
+    const pairs = rankTwoStepProbePairs(lotus.jointBayes, {}, 2);
+    expect(pairs.length).toBeGreaterThanOrEqual(1);
+    expect(pairs[0].jointInfoGainBits).toBeGreaterThanOrEqual(singles[0].infoGainBits - 1e-6);
+    expect(pairs[0].jointEvsiPct).toBeGreaterThanOrEqual(0);
+  });
+
+  it("maintains strict simplex & finite bounds on CFR+ across multiple maps", () => {
+    const g2Path = path.resolve(__dirname, "../../../public/data/teams/96.json");
+    const g2 = JSON.parse(fs.readFileSync(g2Path, "utf8"));
+    for (const sec of Object.values(g2.maps).slice(0, 3) as TeamMapSection[]) {
+      const res = buildMapCfrNashPlaybook(sec);
+      expect(res.exploitability).toBeLessThan(0.02);
+      const sumA = res.attackerMix.reduce((s, x) => s + x.prob, 0);
+      const sumD = res.defenderMix.reduce((s, x) => s + x.prob, 0);
+      expect(sumA).toBeCloseTo(1, 2);
+      expect(sumD).toBeCloseTo(1, 2);
+    }
+  });
+
+  it("ensures every team in 42-team index has bounded 2D PCA coordinates in [-1, 1]", () => {
+    const idxPath = path.resolve(__dirname, "../../../public/data/index.json");
+    const idx = JSON.parse(fs.readFileSync(idxPath, "utf8")) as VectorScoutIndex;
+    for (const t of idx.teams) {
+      expect(t.pca2d).toBeDefined();
+      expect(t.pca2d![0]).toBeGreaterThanOrEqual(-1.001);
+      expect(t.pca2d![0]).toBeLessThanOrEqual(1.001);
+      expect(t.pca2d![1]).toBeGreaterThanOrEqual(-1.001);
+      expect(t.pca2d![1]).toBeLessThanOrEqual(1.001);
+    }
   });
 });

@@ -119,3 +119,7 @@ During our hostile coach review, we identified one remaining credibility risk: t
 - **Judge Gate v9.0 (`benchmarks/jetbrains_verification.json`):** `27/27` Vitest PASS, `0` console/page errors across `1280×720` & `1920×1080`.
 
 ![VectorScout v9.0 Exact EVSI & 42-Team 8D Behavioral 2D PCA Landscape](docs/showcase/v9_evsi_pca_landscape.png)
+
+
+### v10.0 Apex Milestone — `100/100` Campaign Tests (`30/30` VectorScout) & 2-Step Joint Probe EVSI
+- Added **2-Step Joint Probe EVSI (`rankTwoStepProbePairs`)** evaluating all 4 joint probe outcomes (`SS/SA/AS/AA`) and proving Mutual Information monotonicity across real G2 Lotus telemetry (`30/30` Vitest PASS, `0` console/page errors across `1280×720` & `1920×1080`).

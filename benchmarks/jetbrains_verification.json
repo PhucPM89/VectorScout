@@ -1,16 +1,17 @@
 {
-  "version": "v9.0-nuclear",
-  "generatedAt": "2026-12-28T18:40:33.468Z",
-  "vitest": "27/27 PASS",
+  "version": "v10.0-apex",
+  "generatedAt": "2026-12-28T18:54:07.139Z",
+  "vitest": "30/30 PASS",
+  "campaignTotalTests": "100/100 PASS",
   "mcp": "MCP_TESTS_OK (4 tools verified)",
-  "v9Breakthrough": "Exact Decision-Theoretic EVSI + 8D Behavioral 42-Team 2D PCA Landscape + 500-Iter CFR+ Nash",
+  "v10Highlights": "2-Step Joint Probe EVSI + Exact 500-Iter CFR+ Nash + 8D Behavioral 42-Team 2D PCA Landscape",
   "zeroGridLeak": true,
   "judgeGate": {
     "app": "VectorScout",
     "checks": [
       {
         "viewport": "1280x720",
-        "loadMs": 1120,
+        "loadMs": 1138,
         "consoleErrors": 0,
         "pageErrors": 0,
         "imagesTotal": 0,
@@ -19,7 +20,7 @@
       },
       {
         "viewport": "1920x1080",
-        "loadMs": 1127,
+        "loadMs": 1209,
         "consoleErrors": 0,
         "pageErrors": 0,
         "imagesTotal": 0,

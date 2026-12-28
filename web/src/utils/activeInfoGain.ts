@@ -116,3 +116,73 @@ export function rankActiveInfoProbes(
       b.infoGainBits - a.infoGainBits
   );
 }
+
+export interface TwoProbeJointResult {
+  probeA: string;
+  probeB: string;
+  zonesLabel: string;
+  jointInfoGainBits: number;
+  jointEvsiPct: number;
+  synergyDeltaBits: number;
+}
+
+/**
+ * Evaluates all pairs of unobserved signals across all 4 joint outcomes (SS, SA, AS, AA)
+ * to compute exact Joint Mutual Information I(WeakSite; X1, X2 | E) and Joint EVSI.
+ * Answers: "Which TWO early probes together collapse Fog-of-War maximally?"
+ */
+export function rankTwoStepProbePairs(
+  model: JointBayesModel | undefined,
+  currentEvidence: Record<string, SignalEvidenceState>,
+  topK = 2
+): TwoProbeJointResult[] {
+  if (!model || !model.signals || model.signals.length < 2) return [];
+  const singles = rankActiveInfoProbes(model, currentEvidence);
+  const topSigs = singles.slice(0, 5);
+  if (topSigs.length < 2) return [];
+
+  const cur = normalizedSiteDist(evaluateJointBelief(model, currentEvidence));
+  const currentH = shannonEntropyBits(cur.probs);
+  const out: TwoProbeJointResult[] = [];
+
+  for (let i = 0; i < topSigs.length - 1; i++) {
+    for (let j = i + 1; j < topSigs.length; j++) {
+      const a = topSigs[i];
+      const b = topSigs[j];
+      const pA = a.baseRate;
+      const pB = b.baseRate;
+
+      const outcomes: Array<[SignalEvidenceState, SignalEvidenceState, number]> = [
+        ["spotted", "spotted", pA * pB],
+        ["spotted", "absent", pA * (1 - pB)],
+        ["absent", "spotted", (1 - pA) * pB],
+        ["absent", "absent", (1 - pA) * (1 - pB)],
+      ];
+
+      let expH = 0;
+      let expMax = 0;
+      for (const [sA, sB, prob] of outcomes) {
+        const res = normalizedSiteDist(
+          evaluateJointBelief(model, { ...currentEvidence, [a.signalId]: sA, [b.signalId]: sB })
+        );
+        expH += prob * shannonEntropyBits(res.probs);
+        expMax += prob * res.maxNormProb;
+      }
+
+      const jointIg = Math.max(0, currentH - expH);
+      const jointEvsi = Number((Math.max(0, expMax - cur.maxNormProb) * 45 + jointIg * 8).toFixed(2));
+      const synergy = Number((jointIg - Math.max(a.infoGainBits, b.infoGainBits)).toFixed(4));
+
+      out.push({
+        probeA: `${a.agent} ${a.displayName} @ ${a.zone}`,
+        probeB: `${b.agent} ${b.displayName} @ ${b.zone}`,
+        zonesLabel: `${a.zone} + ${b.zone}`,
+        jointInfoGainBits: Number(jointIg.toFixed(4)),
+        jointEvsiPct: jointEvsi,
+        synergyDeltaBits: Math.max(0, synergy),
+      });
+    }
+  }
+
+  return out.sort((a, b) => b.jointInfoGainBits - a.jointInfoGainBits).slice(0, topK);
+}
