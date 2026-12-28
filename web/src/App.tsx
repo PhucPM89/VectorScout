@@ -43,6 +43,8 @@ import { runCoEvolutionArmsRace, type CoEvolutionArmsRaceResult } from "./utils/
 import { forkRealProRound, type ForkInterventionKind, type ParallelRealityForkResult } from "./utils/timelineFork";
 import { compileTacticalCommand } from "./utils/tacticalCompiler";
 import { exportVectorScoutCardPng } from "./utils/scoutCard";
+import { computeBo3VetoPlan } from "./utils/seriesVeto";
+import { Bo3VetoDrawer } from "./components/Bo3VetoDrawer";
 import {
   COUNTER_UTIL_RADIUS,
   evaluateCounterfactualWargame,
@@ -208,6 +210,7 @@ export default function App() {
   // v6 3D Hologram War-Table & 60-Second Stage Timeout Commander state
   const [view3D, setView3D] = useState<boolean>(false);
   const [timeoutOpen, setTimeoutOpen] = useState<boolean>(false);
+  const [vetoOpen, setVetoOpen] = useState<boolean>(false);
   const [enemyEconomy, setEnemyEconomy] = useState<EnemyEconomy>("full");
   const [scoreline, setScoreline] = useState<string>("7-9");
 
@@ -268,7 +271,7 @@ export default function App() {
   }, [teamId]);
 
   useEffect(() => {
-    if (mode === "matchup" && attackerTeamId) {
+    if (attackerTeamId) {
       loadTeamDossier(attackerTeamId).catch((err) => console.error("Attacker load error:", err));
     }
   }, [mode, attackerTeamId]);
@@ -931,6 +934,15 @@ export default function App() {
             </button>
 
             <button
+              onClick={() => setVetoOpen(true)}
+              disabled={!dossier || !attackerDossier}
+              className="px-2.5 py-1 rounded-md bg-[#00AEFF]/15 hover:bg-[#00AEFF]/25 border border-[#00AEFF]/50 text-[11px] font-mono font-bold text-[#7AD6FF] hover:text-white transition disabled:opacity-40"
+              title="Open Multi-Map Bo3 Series Veto & Ban/Pick Advisor (Cloud9 vs Opponent)"
+            >
+              Bo3 Veto
+            </button>
+
+            <button
               onClick={() => setBriefChapter((c) => (c > 0 ? 0 : 1))}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-mono font-bold transition ${
                 briefChapter > 0
@@ -1343,6 +1355,18 @@ export default function App() {
           )}
         </aside>
       </main>
+      {vetoOpen && attackerDossier && dossier && (
+        <Bo3VetoDrawer
+          plan={computeBo3VetoPlan(attackerDossier, dossier)}
+          onSelectMap={(m) => {
+            if (dossier.maps[m]) {
+              setMapName(m);
+              setPanelTab("callouts");
+            }
+          }}
+          onClose={() => setVetoOpen(false)}
+        />
+      )}
     </div>
   );
 }

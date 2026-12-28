@@ -80,3 +80,9 @@ During our hostile coach review, we identified one remaining credibility risk: t
 
 ![VectorScout Honest Counterfactual Wargame & Archived Pro Round Stress-Test](docs/showcase/wargame_empirical.png)
 *Figure 2: `LOS Hazard Index 61 → 17` backed by archived pro rounds (`SAVED`/`CAUGHT`), `Card .PNG` export, and synthetic sandboxes fenced out of view.*
+
+
+### v4.0 Elevation — Multi-Map Bo3 Series Veto & Ban/Pick Planner (`22/22` Vitest PASS)
+- Added `web/src/utils/seriesVeto.ts` & `Bo3VetoDrawer.tsx`: Empirical-Bayes shrunk round WR edge across all archived maps for Cloud9 vs any opponent, recommending 4-step Bo3 Ban/Pick order with automatic `LOW SAMPLE (<2 maps)` abstention and 1-click `Scout →` jump.
+
+![VectorScout Multi-Map Bo3 Series Veto Planner](docs/showcase/bo3_veto_planner.png)
