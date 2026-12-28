@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import { Cpu, Dna, Radio, ShieldCheck } from "lucide-react";
 import type { SignalEvidenceState, TeamIndexEntry, TeamMapSection } from "../types";
-import { rankActiveInfoProbes, rankTwoStepProbePairs } from "../utils/activeInfoGain";
+import { rankActiveInfoProbes, rankTwoStepProbePairs, solveAdaptiveTwoStepPolicy } from "../utils/activeInfoGain";
 import { buildMapCfrNashPlaybook } from "../utils/nashCfr";
 import { estimateHierarchicalDefPrior, findTacticalDnaTwins } from "../utils/tacticalDna";
 import { TacticalDnaScatter } from "./TacticalDnaScatter";
@@ -35,6 +35,10 @@ export const FrontierLabPanel: React.FC<Props> = ({
   );
   const jointPairs = useMemo(
     () => rankTwoStepProbePairs(mapSection.jointBayes, signalEvidence, 2),
+    [mapSection.jointBayes, signalEvidence]
+  );
+  const adaptivePolicy = useMemo(
+    () => solveAdaptiveTwoStepPolicy(mapSection.jointBayes, signalEvidence),
     [mapSection.jointBayes, signalEvidence]
   );
   const cfr = useMemo(() => buildMapCfrNashPlaybook(mapSection), [mapSection]);
@@ -94,15 +98,29 @@ export const FrontierLabPanel: React.FC<Props> = ({
                 </span>
               </div>
             ))}
-            {jointPairs[0] && (
-              <div className="px-2.5 py-1.5 rounded bg-cyan-950/50 border border-cyan-400/35 text-[10px] font-mono flex items-center justify-between gap-2">
-                <span className="text-cyan-100 truncate">
-                  <strong>2-Probe Combo:</strong> {jointPairs[0].zonesLabel}
-                </span>
-                <span className="text-emerald-300 font-bold shrink-0">
-                  +{jointPairs[0].jointInfoGainBits.toFixed(3)}b (+{jointPairs[0].jointEvsiPct.toFixed(1)}% EVSI)
-                </span>
+            {adaptivePolicy ? (
+              <div className="px-2.5 py-1.5 rounded bg-cyan-950/50 border border-cyan-400/35 text-[10px] font-mono space-y-0.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-cyan-100 font-bold truncate">
+                    Adaptive 2-Step Policy Tree (Bellman VOI)
+                  </span>
+                  <span className="text-emerald-300 font-bold shrink-0">
+                    +{adaptivePolicy.adaptiveEvsiPct.toFixed(2)}% EVSI
+                  </span>
+                </div>
+                <div className="text-[9.5px] text-slate-300">{adaptivePolicy.policySummary}</div>
               </div>
+            ) : (
+              jointPairs[0] && (
+                <div className="px-2.5 py-1.5 rounded bg-cyan-950/50 border border-cyan-400/35 text-[10px] font-mono flex items-center justify-between gap-2">
+                  <span className="text-cyan-100 truncate">
+                    <strong>2-Probe Combo:</strong> {jointPairs[0].zonesLabel}
+                  </span>
+                  <span className="text-emerald-300 font-bold shrink-0">
+                    +{jointPairs[0].jointInfoGainBits.toFixed(3)}b (+{jointPairs[0].jointEvsiPct.toFixed(2)}% EVSI)
+                  </span>
+                </div>
+              )
             )}
           </>
         ) : (
