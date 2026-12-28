@@ -19,6 +19,7 @@ import type {
   CorpusMeta,
   DamageCalibEntry,
   SignalEvidenceState,
+  TeamIndexEntry,
   TeamMapSection,
   WalkforwardReport,
 } from "../types";
@@ -34,6 +35,7 @@ import { auditCalloutSample } from "../utils/abstention";
 import { CoachTldrCard } from "./CoachTldrCard";
 import { DynamicFilterBar } from "./DynamicFilterBar";
 import { WalkforwardBacktestTab } from "./WalkforwardBacktestTab";
+import { FrontierLabPanel } from "./FrontierLabPanel";
 import {
   buildCoachTldr,
   extractFilterOptions,
@@ -41,12 +43,15 @@ import {
   type TimeBucketFilter,
 } from "../utils/dynamicFilter";
 
-export type PanelTab = "callouts" | "tells" | "route" | "wargame" | "setups" | "operator" | "backtest" | "matchup";
+export type PanelTab = "callouts" | "frontier" | "tells" | "route" | "wargame" | "setups" | "operator" | "backtest" | "matchup";
 
 interface Props {
   tab: PanelTab;
   onTabChange: (t: PanelTab) => void;
+  teamId: string;
   teamName: string;
+  allTeams: TeamIndexEntry[];
+  onSelectTwinTeam?: (teamId: string) => void;
   isSelfScout: boolean;
   mapSection: TeamMapSection;
   side: "defender" | "attacker";
@@ -99,7 +104,10 @@ interface Props {
 export const EvidencePanel: React.FC<Props> = ({
   tab,
   onTabChange,
+  teamId,
   teamName,
+  allTeams,
+  onSelectTwinTeam,
   isSelfScout,
   mapSection,
   side,
@@ -167,10 +175,11 @@ export const EvidencePanel: React.FC<Props> = ({
   return (
     <div className="flex flex-col h-full bg-[#0C0F15] overflow-hidden">
       {/* Crisp Editorial 7-Tab Navigation */}
-      <div className="grid grid-cols-7 border-b border-white/10 bg-[#0A0D12] text-[10.5px] font-mono font-semibold">
+      <div className="grid grid-cols-8 border-b border-white/10 bg-[#0A0D12] text-[10px] font-mono font-semibold">
         {(
           [
             ["callouts", "Brief"],
+            ["frontier", "Frontier"],
             ["wargame", "Wargame"],
             ["tells", "Bayes"],
             ["route", "Dijkstra"],
@@ -219,6 +228,17 @@ export const EvidencePanel: React.FC<Props> = ({
             onRunCoEvo={onRunCoEvo}
             onPlayCoEvoSurvivor={onPlayCoEvoSurvivor}
             onOpenReplay={onOpenReplay}
+          />
+        )}
+        {/* ==================== 0. FRONTIER LAB (INFO-GAIN + CFR+ NASH + GC DNA) ==================== */}
+        {tab === "frontier" && (
+          <FrontierLabPanel
+            teamId={teamId}
+            teamName={teamName}
+            allTeams={allTeams}
+            mapSection={mapSection}
+            signalEvidence={signalEvidence}
+            onSelectTwinTeam={onSelectTwinTeam}
           />
         )}
         {/* ==================== 1. COACH BRIEF ==================== */}

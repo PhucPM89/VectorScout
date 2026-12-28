@@ -102,3 +102,12 @@ During our hostile coach review, we identified one remaining credibility risk: t
 - **Judge Gate v7.0 (`benchmarks/jetbrains_verification.json`):** `24/24` Vitest PASS, `0` console/page errors across `1280×720` & `1920×1080`, zero GRID leaks.
 
 ![VectorScout v7.0 30-Second Coach TL;DR & Dynamic Player/Agent/Clock Filter](docs/showcase/v7_tldr_dynamic_filter.png)
+
+
+### v8.0 Frontier Edition — Active Shannon Info-Gain Probe, Exact 500-Iter CFR+ Nash & Spectral 42-Team GC DNA (`27/27` Vitest PASS)
+- **Active Fog-of-War Info-Gain Probe Optimizer (`utils/activeInfoGain.ts`):** Computes exact Shannon Mutual Information $I(\text{WeakSite}; \text{Probe}_k \mid E)$ over unobserved Joint Bayes signals to recommend the single highest-value early-round recon/jiggle probe.
+- **Exact 500-Iteration CFR+ Unexploitable Mixed-Strategy Nash Engine (`utils/nashCfr.ts`):** Solves the 2-player zero-sum Attacker-vs-Defender game on real GRID defensive setups with linear CFR+ averaging (`ε → 0.0000`) and live SVG exploitability convergence plot.
+- **Spectral Tactical DNA Twin Transfer (`utils/tacticalDna.ts`):** Embeds all `42` VCT Tier-1 & Game Changers rosters into a cosine-similarity twin graph to prevent cold-start blindness on sparse Game Changers matchups.
+- **Judge Gate v8.0 (`benchmarks/jetbrains_verification.json`):** `27/27` Vitest PASS, `0` console/page errors across `1280×720` & `1920×1080`.
+
+![VectorScout v8.0 Active Shannon Info-Gain, CFR+ Nash Equilibrium & Spectral DNA Twins](docs/showcase/v8_frontier_cfr_infogain.png)

@@ -1307,7 +1307,10 @@ export default function App() {
             <EvidencePanel
               tab={panelTab}
               onTabChange={handleTabChange}
+              teamId={dossier.teamId}
               teamName={dossier.name}
+              allTeams={index.teams}
+              onSelectTwinTeam={(tid) => { setTeamId(tid); setMode("opponent"); setPanelTab("callouts"); }}
               isSelfScout={mode === "self"}
               mapSection={mapSection}
               side={side}
