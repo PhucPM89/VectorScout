@@ -17,6 +17,9 @@ export interface CompiledTacticalPlan {
       | "AUTO_OPTIMIZE_KIT"
       | "RUN_COEVO"
       | "OPEN_TIMEOUT"
+      | "OPEN_VETO"
+      | "OPEN_PROOF"
+      | "EXPORT_CARD"
       | "FORK_FIRST_REPLAY"
       | "PLAY_5V5_SIM";
     value?: string;
@@ -86,6 +89,21 @@ export function compileTacticalCommand(
     actions.push({ type: "SET_MODE", value: "self" });
   } else if (q.includes("h2h") || q.includes("matchup") || q.includes("vs ")) {
     actions.push({ type: "SET_MODE", value: "matchup" });
+  }
+
+  if (q.includes("veto") || q.includes("map pool") || q.includes("bo3")) {
+    actions.push({ type: "OPEN_VETO" });
+    citations.push(`Multi-Map Bo3 Series Veto Planner (Empirical-Bayes)`);
+  }
+
+  if (q.includes("proof") || q.includes("walk-forward") || q.includes("walkforward") || q.includes("backtest") || q.includes("physics gate")) {
+    actions.push({ type: "OPEN_PROOF" });
+    citations.push(`Walk-Forward Unseen Backtest (783 maps · ECE 1.7% · Physics Gate)`);
+  }
+
+  if (q.includes("export") || q.includes("card") || q.includes("png") || q.includes("sheet")) {
+    actions.push({ type: "EXPORT_CARD" });
+    citations.push(`1600x900 Stage Coaching Call-Sheet (.PNG)`);
   }
 
   if (q.includes("timeout") || q.includes("60s") || q.includes("eco") || q.includes("force")) {

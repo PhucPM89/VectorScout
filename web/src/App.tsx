@@ -554,6 +554,12 @@ export default function App() {
         setActiveLayer("wargame");
         setPanelTab("wargame");
         window.setTimeout(() => handleOpenReplay("sim-5v5-live"), 80);
+      } else if (act.type === "OPEN_VETO") {
+        setVetoOpen(true);
+      } else if (act.type === "OPEN_PROOF") {
+        setPanelTab("backtest");
+      } else if (act.type === "EXPORT_CARD") {
+        if (dossier && mapSection) exportVectorScoutCardPng(dossier, mapSection, wargameEval);
       } else if (act.type === "OPEN_TIMEOUT") {
         if (act.economy) setEnemyEconomy(act.economy);
         setTimeoutOpen(true);
@@ -993,7 +999,7 @@ export default function App() {
               <input
                 value={cmdInput}
                 onChange={(e) => setCmdInput(e.target.value)}
-                placeholder="Ask Coach AI (e.g. Counter G2 Lotus + 6-gen co-evo 3D)..."
+                placeholder="Command Desk (e.g. Bo3 veto vs G2 · Walk-forward proof · Counter Lotus)"
                 className="w-64 lg:w-80 bg-[#080A0F] border border-[#262C36] focus:border-[#FF4655] rounded px-2.5 py-0.5 text-[11px] font-mono text-white placeholder-white/35 outline-none"
               />
               <button
