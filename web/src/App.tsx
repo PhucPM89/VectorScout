@@ -975,7 +975,7 @@ export default function App() {
             <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#6B7280] shrink-0">
               Presets
             </span>
-            {PRESET_SCENARIOS.map((sc) => (
+            {PRESET_SCENARIOS.slice(0, 3).map((sc) => (
               <button
                 key={sc.id}
                 onClick={() => handleApplyScenario(sc)}
@@ -989,6 +989,20 @@ export default function App() {
                 {sc.label}
               </button>
             ))}
+            <select
+              aria-label="More scouting scenarios"
+              value={PRESET_SCENARIOS.slice(3).some((sc) => sc.id === activeScenarioId) ? (activeScenarioId ?? "") : ""}
+              onChange={(e) => {
+                const sc = PRESET_SCENARIOS.find((x) => x.id === e.target.value);
+                if (sc) handleApplyScenario(sc);
+              }}
+              className="px-2 py-0.5 rounded bg-[#080A0F] border border-[#262C36] text-[11px] font-mono text-[#9CA3AF] hover:text-white outline-none"
+            >
+              <option value="">More Scenarios ▾</option>
+              {PRESET_SCENARIOS.slice(3).map((sc) => (
+                <option key={sc.id} value={sc.id}>{sc.label}</option>
+              ))}
+            </select>
             <form
               onSubmit={(e) => {
                 e.preventDefault();

@@ -86,3 +86,10 @@ During our hostile coach review, we identified one remaining credibility risk: t
 - Added `web/src/utils/seriesVeto.ts` & `Bo3VetoDrawer.tsx`: Empirical-Bayes shrunk round WR edge across all archived maps for Cloud9 vs any opponent, recommending 4-step Bo3 Ban/Pick order with automatic `LOW SAMPLE (<2 maps)` abstention and 1-click `Scout →` jump.
 
 ![VectorScout Multi-Map Bo3 Series Veto Planner](docs/showcase/bo3_veto_planner.png)
+
+
+### v6.0 Elevation — Focused 3-Preset Tactical Desk & Zero-Defect Judge Gate (`22/22` Vitest PASS)
+- **Decluttered Tactical Top Bar (`App.tsx`):** Consolidated 7 preset chips into 3 primary entry points (`3D War-Table`, `Wargame + Nash`, `G2 Lotus Anti-Strat`) plus a compact `More Scenarios ▾` dropdown so first-time coaches and judges immediately see the Walk-Forward Trust Strip (`783` unseen maps, `ECE 1.7%`) and 3D War-Table without header clutter.
+- **Automated JetBrains Verification Matrix (`benchmarks/jetbrains_verification.json`):** `22/22` Vitest PASS, `MCP_TESTS_OK` (4 tools verified), `0` console errors / `0` page errors across `1280×720` & `1920×1080`, zero GRID raw-data leaks.
+
+![VectorScout v6.0 Clean Tactical Desk & Walk-Forward Trust Strip](docs/showcase/clean_desk_v6.png)

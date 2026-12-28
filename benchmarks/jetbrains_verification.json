@@ -1,0 +1,30 @@
+{
+  "generatedAt": "2026-12-28T16:58:02.070Z",
+  "vitest": "22/22 PASS",
+  "mcp": "MCP_TESTS_OK (4 tools verified)",
+  "zeroGridLeak": true,
+  "judgeGate": {
+    "app": "VectorScout",
+    "checks": [
+      {
+        "viewport": "1280x720",
+        "loadMs": 1093,
+        "consoleErrors": 0,
+        "pageErrors": 0,
+        "imagesTotal": 0,
+        "brokenImages": 0,
+        "pass": true
+      },
+      {
+        "viewport": "1920x1080",
+        "loadMs": 1394,
+        "consoleErrors": 0,
+        "pageErrors": 0,
+        "imagesTotal": 0,
+        "brokenImages": 0,
+        "pass": true
+      }
+    ],
+    "allPassed": true
+  }
+}
