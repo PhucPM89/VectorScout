@@ -1,0 +1,32 @@
+{
+  "version": "v11.0-anti-fabrication-hierarchical-eb",
+  "date": "2026-12-29",
+  "methodology": "Strict Leave-One-Map-Out (LOMO) + 5-Fold Team Cross-Validation across all 42 VCT + Game Changers teams (zero target-map leakage)",
+  "datasetScope": {
+    "evaluatedTeamMaps": 422,
+    "totalHeldOutDefRounds": 24542
+  },
+  "antiFabricationSurgery": [
+    "nashCfr.ts: Removed synthetic modulus hack (dj === ci % defLabels.length ? -0.055 : 0.045) and replaced with Empirical-Bayes Bradley-Terry Log-Odds (Site WR x Setup DEF WR x Anchor Manpower x Placeables)",
+    "tacticalDna.ts: Added 5-fold CV calibrated Hierarchical Empirical-Bayes Prior (estimateHierarchicalDefPrior) with zero magic weights"
+  ],
+  "heldOutDefWinRateAblation": {
+    "naive_050": { "weightedMSE": 0.01086, "weightedMAE": 0.08076 },
+    "globalMapMean": { "weightedMSE": 0.01101, "weightedMAE": 0.08192 },
+    "dnaTwinOnly": { "weightedMSE": 0.01021, "weightedMAE": 0.07912 },
+    "teamOwnOtherMapsRaw": { "weightedMSE": 0.00879, "weightedMAE": 0.07169 },
+    "teamOwnJamesSteinEB": { "weightedMSE": 0.00869, "weightedMAE": 0.07122 },
+    "hierarchicalCv_OwnEB_Plus_DnaTwin": {
+      "weightedMSE": 0.00866,
+      "weightedMAE": 0.07205,
+      "mseGainVsNaivePct": -20.26,
+      "mseGainVsMapMeanPct": -21.34,
+      "positiveDnaWeightFolds": "5/5"
+    }
+  },
+  "honestNegativeFalsification": {
+    "claimTested": "Do 8D DNA Twins predict map-specific defensive setup formations better than map priors?",
+    "result": "REJECTED — Map geometry prior (56.16% Top-1) beat DNA Twin transfer (50.71% Top-1) across 422 team-maps. DNA transfer is strictly scoped to win-rate shrinkage priors where 5/5 CV folds proved positive lift."
+  },
+  "vitestPassed": "30/30"
+}

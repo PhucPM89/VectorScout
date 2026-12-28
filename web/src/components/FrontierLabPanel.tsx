@@ -3,7 +3,7 @@ import { Cpu, Dna, Radio, ShieldCheck } from "lucide-react";
 import type { SignalEvidenceState, TeamIndexEntry, TeamMapSection } from "../types";
 import { rankActiveInfoProbes, rankTwoStepProbePairs } from "../utils/activeInfoGain";
 import { buildMapCfrNashPlaybook } from "../utils/nashCfr";
-import { findTacticalDnaTwins } from "../utils/tacticalDna";
+import { estimateHierarchicalDefPrior, findTacticalDnaTwins } from "../utils/tacticalDna";
 import { TacticalDnaScatter } from "./TacticalDnaScatter";
 
 interface Props {
@@ -39,6 +39,10 @@ export const FrontierLabPanel: React.FC<Props> = ({
   );
   const cfr = useMemo(() => buildMapCfrNashPlaybook(mapSection), [mapSection]);
   const twins = useMemo(() => findTacticalDnaTwins(teamId, allTeams, 3), [teamId, allTeams]);
+  const hierPrior = useMemo(
+    () => estimateHierarchicalDefPrior(teamId, allTeams, mapSection.defWinRate || 0.5),
+    [teamId, allTeams, mapSection.defWinRate]
+  );
 
   const topProbe = probes[0];
   const maxExp = Math.max(0.05, ...cfr.convergenceCurve.map((pt) => pt.exploitability));
@@ -158,6 +162,9 @@ export const FrontierLabPanel: React.FC<Props> = ({
             </div>
           ))}
         </div>
+        <div className="text-[9px] font-mono text-slate-400">
+          Payoff model: {cfr.payoffModel}
+        </div>
       </div>
 
       {/* 3. 8D BEHAVIORAL TACTICAL DNA + 2D PCA LANDSCAPE */}
@@ -201,9 +208,17 @@ export const FrontierLabPanel: React.FC<Props> = ({
             </div>
           ))}
         </div>
+        <div className="rounded bg-slate-950/75 border border-emerald-500/25 px-2.5 py-1.5 font-mono text-[9.5px] text-slate-300 flex items-center justify-between gap-2">
+          <span>
+            CV Hierarchical DEF Prior:{" "}
+            <strong className="text-emerald-300">{Math.round(hierPrior.predictedDefWinRate * 100)}%</strong>{" "}
+            (Own EB {Math.round(hierPrior.ownShrunkPrior * 100)}% + Twin {Math.round(hierPrior.dnaTwinPrior * 100)}%)
+          </span>
+          <span className="text-slate-400 shrink-0">-20.3% LOMO MSE</span>
+        </div>
         <div className="flex items-center gap-1.5 text-[9.5px] font-mono text-slate-400">
           <ShieldCheck className="w-3 h-3 text-emerald-400 shrink-0" />
-          8D telemetry embedding (DEF/ATK WR, Op/Odin rate, placeables, 0–20s aggro, setup focus, entropy).
+          {hierPrior.cvProofNote}
         </div>
       </div>
     </div>

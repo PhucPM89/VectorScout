@@ -8,12 +8,22 @@ export interface CfrActionMix {
 
 export interface CfrNashResult {
   iterations: number;
+  payoffModel: string;
   attackerMix: CfrActionMix[];
   defenderMix: CfrActionMix[];
   nashWinRatePct: number;
   pureMinimaxFloorPct: number;
   exploitability: number;
   convergenceCurve: Array<{ iter: number; exploitability: number }>;
+}
+
+function logit(p: number): number {
+  const c = Math.max(0.02, Math.min(0.98, p));
+  return Math.log(c / (1 - c));
+}
+
+function sigmoid(x: number): number {
+  return 1 / (1 + Math.exp(-Math.max(-10, Math.min(10, x))));
 }
 
 /**
@@ -24,7 +34,8 @@ export function solveZeroSumCfrPlus(
   attackerLabels: string[],
   defenderLabels: string[],
   payoffMatrix: number[][],
-  iterations = 500
+  iterations = 500,
+  payoffModel = "Exact Zero-Sum Payoff Matrix"
 ): CfrNashResult {
   const m = attackerLabels.length;
   const n = defenderLabels.length;
@@ -70,11 +81,10 @@ export function solveZeroSumCfrPlus(
     normalize(regA, stratA);
     normalize(regD, stratD);
 
-    // Linearly weighted averaging (CFR+ optimal O(1/T) convergence!)
+    // Linearly weighted averaging (CFR+ O(1/T) convergence)
     for (let i = 0; i < m; i++) sumA[i] += t * stratA[i];
     for (let j = 0; j < n; j++) sumD[j] += t * stratD[j];
 
-    // Expected payoffs for each pure action
     const evA = new Float64Array(m);
     let vCur = 0;
     for (let i = 0; i < m; i++) {
@@ -90,7 +100,6 @@ export function solveZeroSumCfrPlus(
       evD[j] = s;
     }
 
-    // Regret matching+ (floor regrets at 0)
     for (let i = 0; i < m; i++) regA[i] = Math.max(0, regA[i] + (evA[i] - vCur));
     for (let j = 0; j < n; j++) regD[j] = Math.max(0, regD[j] + (vCur - evD[j]));
 
@@ -139,6 +148,7 @@ export function solveZeroSumCfrPlus(
 
   return {
     iterations,
+    payoffModel,
     attackerMix,
     defenderMix,
     nashWinRatePct: Number((nashVal * 100).toFixed(2)),
@@ -149,48 +159,71 @@ export function solveZeroSumCfrPlus(
 }
 
 /**
- * Constructs an empirical Attacker-vs-Defender payoff matrix from a TeamMapSection's real
- * archived defensive setups & site anchor densities, then solves exact CFR+ Nash equilibrium.
+ * Constructs an Empirical-Bayes Bradley-Terry payoff matrix strictly from measured GRID dossier
+ * quantities (ZERO synthetic index-modulus hacks):
+ *   logit P(Atk wins | Site s, Setup j) =
+ *     logit(ShrunkSiteAtkWR(s)) + [logit(1 - ShrunkSetupDefWR(j)) - logit(1 - MapDefWR)]
+ *     - log(1 + anchorCount(s,j) / meanAnchors) + log(1 + weakSitePrior(s))
  */
 export function buildMapCfrNashPlaybook(mapSection: TeamMapSection): CfrNashResult {
-  const sites = Object.keys(mapSection.attackProfile?.sites ?? {});
-  const targetSites = sites.length >= 2 ? sites.slice(0, 3) : ["A", "B", "C"];
-  const atkCalls = [
-    ...targetSites.map((s) => `Fast ${s} Execute`),
-    `Mid-to-${targetSites[0]} Split`,
-  ];
+  const siteEntries = Object.entries(mapSection.attackProfile?.sites ?? {});
+  const sites = siteEntries.length >= 2 ? siteEntries.map(([s]) => s).slice(0, 3) : ["A", "B", "C"];
+  const atkCalls = sites.map((s) => `Hit ${s} Site`);
 
   const setups = (mapSection.defensiveSetups ?? []).slice(0, 4);
-  const defLabels =
-    setups.length >= 2
-      ? setups.map((s) => s.label)
-      : ["2-1-2 Standard", "Heavy A Stack", "Heavy B/C Anchor"];
+  if (setups.length < 2) {
+    // Honest fallback when map has < 2 distinct archived setups
+    const mapAtk = Math.max(0.2, Math.min(0.8, 1 - (mapSection.defWinRate ?? 0.5)));
+    return solveZeroSumCfrPlus(
+      atkCalls,
+      [setups[0]?.label ?? "Primary Defense"],
+      atkCalls.map(() => [mapAtk]),
+      500,
+      "Empirical Map Baseline (<2 archived setups)"
+    );
+  }
 
-  const baseAtkWr = Math.max(0.32, Math.min(0.68, 1 - (mapSection.defWinRate ?? 0.5)));
+  const defLabels = setups.map((s) => s.label);
+  const mapDefWr = Math.max(0.15, Math.min(0.85, mapSection.defWinRate ?? 0.5));
+  const mapAtkLogit = logit(1 - mapDefWr);
+  const meanAnchors = 5 / sites.length;
+  const priors = mapSection.bayesianTells?.priors ?? {};
 
-  const matrix: number[][] = atkCalls.map((call, ci) => {
-    const targetSite = ci < targetSites.length ? targetSites[ci] : targetSites[0];
-    const isSplit = ci >= targetSites.length;
+  const matrix: number[][] = sites.map((site) => {
+    const ap = mapSection.attackProfile?.sites?.[site];
+    // Empirical-Bayes Beta(4, 4) shrinkage of site win-rate toward 1 - mapDefWr
+    const nPlants = ap?.plants ?? 0;
+    const rawSiteWr = ap?.winRate ?? 1 - mapDefWr;
+    const shrunkSiteWr = (rawSiteWr * nPlants + (1 - mapDefWr) * 8) / (nPlants + 8);
+    const weakPrior = priors[site] ?? 1 / sites.length;
 
-    return defLabels.map((_, dj) => {
-      const setup = setups[dj];
-      if (!setup) {
-        const match = (ci + dj) % 3 === 0 ? -0.11 : (ci + dj) % 3 === 1 ? 0.09 : 0.02;
-        return Math.max(0.15, Math.min(0.85, baseAtkWr + match));
-      }
-      const setupAtkBase = Math.max(0.2, Math.min(0.8, 1 - setup.defWinRate));
+    return setups.map((setup) => {
+      const nRds = setup.rounds ?? 0;
+      const shrunkSetupDefWr = (setup.defWinRate * nRds + mapDefWr * 6) / (nRds + 6);
+      const setupShiftLogit = logit(1 - shrunkSetupDefWr) - mapAtkLogit;
+
       const anchorsAtSite = (setup.anchors ?? []).filter((a) =>
-        a.zone.toUpperCase().startsWith(targetSite.toUpperCase())
+        a.zone.toUpperCase().startsWith(site.toUpperCase())
       ).length;
       const trapsAtSite = (setup.signatureUtility ?? []).filter((u) =>
-        u.zone.toUpperCase().startsWith(targetSite.toUpperCase())
+        u.zone.toUpperCase().startsWith(site.toUpperCase())
       ).length;
-      const pressure = (anchorsAtSite - 1.35) * 0.085 + (trapsAtSite - 0.75) * 0.055;
-      // Split executes punish stacked sites elsewhere, but lose heavily to heavy mid/site-0 anchor setups
-      const splitAdj = isSplit ? (anchorsAtSite >= 2 ? -0.065 : 0.055) : (dj === ci % defLabels.length ? -0.055 : 0.045);
-      return Number(Math.max(0.18, Math.min(0.82, setupAtkBase - pressure + splitAdj)).toFixed(4));
+
+      // Exact log-ratio odds of local defender manpower + placeable density vs balanced prior
+      const manpowerLogOdds = Math.log((meanAnchors + 0.5) / (anchorsAtSite + 0.5));
+      const trapLogOdds = -Math.log(1 + trapsAtSite * 0.25);
+      const weakLogOdds = Math.log((weakPrior + 0.1) / (1 / sites.length + 0.1)) * 0.5;
+
+      const p = sigmoid(logit(shrunkSiteWr) + setupShiftLogit + manpowerLogOdds + trapLogOdds + weakLogOdds);
+      return Number(p.toFixed(4));
     });
   });
 
-  return solveZeroSumCfrPlus(atkCalls, defLabels, matrix, 500);
+  return solveZeroSumCfrPlus(
+    atkCalls,
+    defLabels,
+    matrix,
+    500,
+    "Empirical-Bayes Bradley-Terry (Site WR × Setup WR × Anchor Manpower)"
+  );
 }

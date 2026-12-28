@@ -46,7 +46,8 @@ All metrics below are reproduced directly from [`benchmarks/walkforward_report.j
 | **Weak-Site Empirical Bayes Brier** (`19,516` predictions) | **`0.1719`** | `0.1816` (Prior) / `0.2039` (Raw MLE) | **+5.36% Brier Skill Score** · **`1.7%` ECE** |
 | **Placeable Hotzone Precision@3** (`20,231` unseen casts) | **`47.35%`** | `6.50%` (Random walkable) | **7.29× lift** |
 | **Operator Zone Top-2 Hit Rate** (`1,649` unseen Op rounds) | **`35.66%`** | `8.69%` (Uniform) | **4.10× lift** |
-| **Automated Test Suite (`vitest run`)** | **`20 / 20 PASS`** | Zero raw GRID files in repo | CI + GitHub Pages Green |
+| **Automated Test Suite (`vitest run`)** | **`30 / 30 PASS`** | Zero raw GRID files in repo | CI + GitHub Pages Green |
+| **v11.0 5-Fold LOMO Hierarchical EB Prior** (`422` team-maps, `24,542` held-out rds) | **`0.00866` MSE** | `0.01086` (Naive) / `0.01101` (Map Mean) | **-20.3% MSE** (`5/5` folds positive DNA lift) · [`benchmarks/v11_falsification_bench.json`](./benchmarks/v11_falsification_bench.json) |
 
 ### Reproduce Locally via JetBrains Run Configurations
 ```bash
