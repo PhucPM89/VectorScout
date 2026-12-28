@@ -1,0 +1,19 @@
+{
+  "version": "v12.0-exact-asymmetric-bo3-spne",
+  "date": "2026-12-29",
+  "algorithm": "Exact 7-Map Backward-Induction Subgame-Perfect Nash Equilibrium (SPNE) over real VCT DEF/ATK starting-side asymmetry (974 memoized states, 0.22ms avg solve)",
+  "ablationVsGreedyAcrossAll41RealOpponents": {
+    "opponentsEvaluated": 41,
+    "opponentsWhereSpneStrictlyBeatsGreedy": 9,
+    "triggerRatePct": 21.95,
+    "avgBo3WinProbLiftWhenTriggeredPct": 1.223,
+    "maxBo3WinProbLiftPct": 2.031,
+    "bestExample": {
+      "opponent": "G2 Gozen",
+      "greedyBo3WinProbPct": 56.22,
+      "spneBo3WinProbPct": 58.25,
+      "liftPct": "+2.03%"
+    }
+  },
+  "vitestPassed": "30/30"
+}

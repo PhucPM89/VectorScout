@@ -33,6 +33,25 @@ export const Bo3VetoDrawer: React.FC<Props> = ({ plan, onSelectMap, onClose }) =
         </div>
 
         <div className="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
+          {/* Exact 7-Map Side-Choice Backward-Induction SPNE Strip */}
+          {plan.spneStatesEvaluated > 0 && (
+            <div className="rounded-lg border border-[#00AEFF]/40 bg-[#00AEFF]/[0.07] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
+              <div>
+                <span className="text-[#7AD6FF] font-bold">
+                  EXACT 7-MAP SPNE BO3 WIN PROB: {plan.spneWinProbPct.toFixed(1)}%
+                </span>
+                <span className="text-white/50 ml-2">
+                  ({plan.spneStatesEvaluated} backward-induction states · real VCT DEF/ATK starting-side asymmetry)
+                </span>
+              </div>
+              <div className={plan.spneLiftOverGreedyPct > 0 ? "text-emerald-300 font-bold" : "text-white/60"}>
+                {plan.spneLiftOverGreedyPct > 0
+                  ? `+${plan.spneLiftOverGreedyPct.toFixed(2)}% vs Greedy Veto (${plan.greedyWinProbPct.toFixed(1)}%)`
+                  : `Matches Greedy Floor (${plan.greedyWinProbPct.toFixed(1)}%)`}
+              </div>
+            </div>
+          )}
+
           {/* 4-Step Recommended Bo3 Veto Sequence */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/35">
