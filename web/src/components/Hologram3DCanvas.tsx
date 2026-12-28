@@ -715,9 +715,9 @@ export const Hologram3DCanvas: React.FC<Props> = ({
                 ? "bg-[#FF4655] border-[#FF4655] text-white"
                 : "bg-black/60 border-white/15 hover:border-white/40 text-white/85"
             }`}
-            title="Step inside the real Riot VALORANT map in 1st-Person Pro POV!"
+            title="Experimental 3D geometric Line-of-Sight check (Beta) — verify smoke occlusion vs 4D Op lasers"
           >
-            {proPovMode ? "Pro POV ON" : "Pro POV"}
+            {proPovMode ? "LOS Check ON" : "LOS Check (Beta)"}
           </button>
           {activeReplay && (
             <button

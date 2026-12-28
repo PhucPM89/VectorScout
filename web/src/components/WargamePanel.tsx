@@ -189,12 +189,12 @@ export const WargamePanel: React.FC<Props> = ({
         <div className="pt-4 border-t border-white/10 space-y-4">
           <div className="grid grid-cols-3 gap-3">
             <div>
-              <div className="text-[10px] font-mono text-white/45 uppercase">Direct Risk</div>
+              <div className="text-[10px] font-mono text-white/45 uppercase">LOS Hazard Index</div>
               <div className="font-display text-2xl font-black text-white leading-tight">
                 {wargameEval.baselineRoute.directRoute.compositeScore} →{" "}
                 <span className="text-[#10B981]">{wargameEval.counterfactualRoute.directRoute.compositeScore}</span>
               </div>
-              <div className="text-[10.5px] font-mono text-[#10B981]">-{wargameEval.riskSavedByUtil} pts cut</div>
+              <div className="text-[10.5px] font-mono text-[#10B981]">-{wargameEval.riskSavedByUtil} geometric hazard</div>
             </div>
             <div>
               <div className="text-[10px] font-mono text-white/45 uppercase">Occluded</div>

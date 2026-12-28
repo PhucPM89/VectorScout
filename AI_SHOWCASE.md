@@ -1,17 +1,57 @@
 # AI-Powered Workflow Story — Building VectorScout with JetBrains
 
 > **"See the round before it happens."**
+> Forensic engineering log of how we built, audited, and reformed **VectorScout** using **JetBrains PyCharm, WebStorm, Air, and Junie** — including real bugs where AI got it wrong and how our tests and hostile audits caught them.
 
-## Which JetBrains Tools We Used & What Each One Did
+---
 
-- **JetBrains PyCharm + Run Configurations (`.idea/runConfigurations/`):** Built and debugged the streaming Python pipeline that turns 817 pro VALORANT series (40,600+ rounds) into compact team scouting summaries without ever touching raw files in Git.
-- **JetBrains WebStorm:** Authored, type-checked, and refactored the TypeScript/React war-room UI, 3D holographic table, and custom WebGL2 first-person shader (`webglMapPov.ts`).
-- **JetBrains Air & AI Coding Agent Junie (`.junie/guidelines.md`):** Guided rapid feature iterations using strict repo rules in `.junie/guidelines.md` — enforcing zero raw-data commits, deterministic unit tests, and instant build checks on every change.
+## 1. JetBrains Environment & Verifiable Repo Artifacts
 
-## How AI Accelerated Our Hardest Challenges
+| JetBrains Tool | Role in VectorScout | Committed Proof in Repo |
+| :--- | :--- | :--- |
+| **JetBrains PyCharm** | Local streaming Python ETL over 817 VCT & Game Changers GRID series (`40,600+` rounds), 2.5D raycast grounding, and chronological 70/30 walk-forward validation (`benchmarks/walkforward_report.json`). | [`.idea/runConfigurations/ETL_Pipeline.xml`](./.idea/runConfigurations/ETL_Pipeline.xml), [`.idea/runConfigurations/Pytest_Suite.xml`](./.idea/runConfigurations/Pytest_Suite.xml) |
+| **JetBrains WebStorm** | TypeScript/React tactical war-room, 2.5D counterfactual wargame, 20s 2D pro replay proof drawer, 3D isometric war-table, and WebGL2 LOS checker. | [`.idea/runConfigurations/Web_Dev_Server.xml`](./.idea/runConfigurations/Web_Dev_Server.xml), [`web/src/`](./web/src/) |
+| **JetBrains Air + Junie** | Agentic iteration governed by strict repo invariants (zero raw GRID file commits, sample-size discipline, mandatory `vitest` + `tsc -b` verification before every push). | [`.junie/guidelines.md`](./.junie/guidelines.md), [`.idea/runConfigurations/MCP_Server.xml`](./.idea/runConfigurations/MCP_Server.xml) |
 
-1. **Turning Raw Logs into Instant Visual Insight:** Instead of writing one-off scripts, we used Junie inside JetBrains to generate clean, tested aggregation steps and verify every single team stat against real pro rounds (`17/17` Vitest tests passing).
-2. **From 2D Minimap to Live 3D First-Person POV:** Iterating on WebGL2 raytracing shaders usually takes days of trial and error. Paired with WebStorm's live inspection and Air/Junie agent loops, we went from a flat map to an interactive first-person 3D walkthrough with live volumetric smokes and Operator lasers in a single sprint.
-3. **Zero-Leak Safety by Design:** Every AI-assisted edit ran through our automated CI guard (`Zero-GRID-Leak Guard`) and automated Playwright visual checks so zero raw GRID files or UI bugs ever shipped.
+---
 
-*Full JetBrains project evidence is committed in [`.idea/`](./.idea/) and [`.junie/guidelines.md`](./.junie/guidelines.md).*
+## 2. Three Real Engineering Failures AI Made — And How Our Workflow Caught & Fixed Them
+
+### Case 1 — Rejecting Hallucinated 3D Ballistics via a Shift-Left Physics Gate
+- **The Challenge:** GRID VALORANT telemetry provides the caster's `(x, y, z)` coordinates and aim vector at cast time, *not* the final utility landing point.
+- **Where AI Initially Failed:** Early projectile trajectories overfit noisy throw angles and produced inaccurate landing predictions on several abilities.
+- **How PyCharm + Physics Gate Caught It:** Inside [`etl/extract_val.py`](./etl/extract_val.py) and [`etl/backtest.py`](./etl/backtest.py), we built a strict chronological holdout gate comparing 3D ballistic MAE (in meters) against a simple baseline. Any ability whose holdout MAE failed to beat baseline was **automatically rejected and downgraded** — and the UI's `Proof` tab explicitly displays both `PASSED` and `REJECTED BY PHYSICS GATE` models rather than hiding failures.
+
+### Case 2 — `WASD` Free-Roam Camera Snap-Back in WebGL2 (`5cb7eec`)
+- **Where AI Initially Failed:** In commit `28a9a9d`, the first WebGL2 first-person LOS viewer (`web/src/components/Hologram3DCanvas.tsx`) re-seeded the observer's `(x, y)` coordinates from the route start point whenever keys were released, snapping the camera backward mid-walk.
+- **How WebStorm + Visual Audit Caught It:** Automated Playwright frame audits exposed the snap-back immediately. In commit `5cb7eec`, we decoupled persistent camera coordinates into a dedicated ref (`povPosRef`), widened volumetric smoke/laser occlusion beams in `web/src/utils/webglMapPov.ts`, and verified smooth multi-second free-roam.
+
+### Case 3 — Honest Small-Sample Abstention & Killing Hype Labels (v2.0 Reform)
+- **Where Our Earlier Iteration Failed:** A hostile coaching review exposed two credibility gaps:
+  1. Thin tendencies (`n < 15` rounds) appeared alongside high-sample tendencies without an explicit "do not overfit" warning.
+  2. The geometric route-risk reduction (`61 → 17`) was labeled simply `"Direct Risk"` (risking confusion with a true win-rate), and our real chronological walk-forward proof (`783` unseen future maps, `ECE 1.7%`) was buried in the last tab.
+- **The Fix (Verified by 3 New Unit Tests):**
+  - Added [`web/src/utils/abstention.ts`](./web/src/utils/abstention.ts) (`auditCalloutSample`) + [`abstention.test.ts`](./web/src/utils/__tests__/abstention.test.ts) enforcing an explicit **`LOW SAMPLE — VERIFY VOD`** amber abstention badge whenever `n < 15`.
+  - Promoted a 1-click **Walk-Forward Verification Trust Strip** (`783 unseen maps · ECE 1.7% · 7.29× lift`) directly to the top of the Opponent Brief in [`EvidencePanel.tsx`](./web/src/components/EvidencePanel.tsx).
+  - Relabeled `"Direct Risk"` honestly as **`LOS Hazard Index`** in [`WargamePanel.tsx`](./web/src/components/WargamePanel.tsx) and `"Pro POV"` as **`LOS Check (Beta)`** in [`Hologram3DCanvas.tsx`](./web/src/components/Hologram3DCanvas.tsx).
+
+---
+
+## 3. Reproducible Verification Numbers (Strict Out-of-Sample, Zero Leakage)
+
+All metrics below are reproduced directly from [`benchmarks/walkforward_report.json`](./benchmarks/walkforward_report.json) (strict chronological 70/30 split across `283` team-map histories, `783` unseen future games, `8,179` unseen defense rounds):
+
+| Metric (Strictly Unseen Future Games) | VectorScout | Baseline | Result |
+| :--- | :---: | :---: | :--- |
+| **Weak-Site Empirical Bayes Brier** (`19,516` predictions) | **`0.1719`** | `0.1816` (Prior) / `0.2039` (Raw MLE) | **+5.36% Brier Skill Score** · **`1.7%` ECE** |
+| **Placeable Hotzone Precision@3** (`20,231` unseen casts) | **`47.35%`** | `6.50%` (Random walkable) | **7.29× lift** |
+| **Operator Zone Top-2 Hit Rate** (`1,649` unseen Op rounds) | **`35.66%`** | `8.69%` (Uniform) | **4.10× lift** |
+| **Automated Test Suite (`vitest run`)** | **`20 / 20 PASS`** | Zero raw GRID files in repo | CI + GitHub Pages Green |
+
+### Reproduce Locally via JetBrains Run Configurations
+```bash
+cd web
+npm ci
+npm test -- --run   # 20/20 Vitest tests (engines.test.ts + abstention.test.ts)
+npm run build       # tsc -b && vite build
+```

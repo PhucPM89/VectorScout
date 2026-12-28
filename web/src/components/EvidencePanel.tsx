@@ -30,6 +30,7 @@ import type { OptimizedUtilityRecommendation, StackelbergPlaybookResult } from "
 import type { MonteCarlo5v5Result } from "../utils/monteCarlo5v5";
 import type { CoEvolutionArmsRaceResult } from "../utils/coevolution";
 import { WargamePanel } from "./WargamePanel";
+import { auditCalloutSample } from "../utils/abstention";
 
 export type PanelTab = "callouts" | "tells" | "route" | "wargame" | "setups" | "operator" | "backtest" | "matchup";
 
@@ -221,24 +222,46 @@ export const EvidencePanel: React.FC<Props> = ({
               </p>
             </div>
 
-            {mapSection.callouts.map((c) => (
+            {walkforward && (
+              <button
+                onClick={() => onTabChange("backtest")}
+                className="w-full text-left rounded-lg border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/15 px-3 py-2 transition flex items-center justify-between gap-2 text-[10.5px] font-mono"
+              >
+                <span className="text-emerald-300 font-bold inline-flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                  WALK-FORWARD VERIFIED ({walkforward.unseenFutureGames} unseen maps · ECE {(walkforward.weakSitePrediction.expectedCalibrationError * 100).toFixed(1)}% · {walkforward.placeableHotzonePrecisionAt3.liftVsRandom}× lift)
+                </span>
+                <span className="text-emerald-200 underline shrink-0">Proof →</span>
+              </button>
+            )}
+
+            {mapSection.callouts.map((c) => {
+              const sampleAudit = auditCalloutSample(c.evidence, mapSection.defRounds + mapSection.atkRounds, 15);
+              return (
               <div
                 key={c.id}
                 onClick={() => onJumpFocus(c.focus)}
                 className="group cursor-pointer rounded-lg border border-slate-800/90 hover:border-sky-500/50 bg-slate-900/55 hover:bg-slate-900/90 p-3 transition"
               >
-                <div className="flex items-center justify-between gap-2 mb-1.5">
-                  <span
-                    className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded ${
-                      c.tag.includes("BAYESIAN")
-                        ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/35"
-                        : c.severity === "high"
-                        ? "bg-rose-500/15 text-rose-300 border border-rose-500/30"
-                        : "bg-amber-500/15 text-amber-300 border border-amber-500/30"
-                    }`}
-                  >
-                    {c.tag}
-                  </span>
+                <div className="flex items-center justify-between gap-2 mb-1.5 flex-wrap">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span
+                      className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded ${
+                        c.tag.includes("BAYESIAN")
+                          ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/35"
+                          : c.severity === "high"
+                          ? "bg-rose-500/15 text-rose-300 border border-rose-500/30"
+                          : "bg-amber-500/15 text-amber-300 border border-amber-500/30"
+                      }`}
+                    >
+                      {c.tag}
+                    </span>
+                    {sampleAudit.lowSample && (
+                      <span className="text-[9.5px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/45 inline-flex items-center gap-1">
+                        <AlertTriangle className="w-2.5 h-2.5" /> {sampleAudit.label}
+                      </span>
+                    )}
+                  </div>
                   {c.replayId && (
                     <button
                       onClick={(e) => {
@@ -262,7 +285,8 @@ export const EvidencePanel: React.FC<Props> = ({
                     : c.counter}
                 </div>
               </div>
-            ))}
+              );
+            })}
           </>
         )}
 
