@@ -157,7 +157,7 @@ export function runCoEvolutionArmsRace(
   const primarySite = siteKeys[0] || "A";
 
   // 1. Evaluate Naive Gen-1 Strat against static GRID Setup Alpha
-  const naiveStatic = runAdversarial5v5MonteCarlo(mapData, defSection, initialPath, initialKit, 48);
+  const naiveStatic = runAdversarial5v5MonteCarlo(mapData, defSection, initialPath, initialKit, 48, true);
   const naiveGen1PeakWinRate = naiveStatic.attackWinRate;
 
   // Determine which site initialPath attacks so Red can hard-counter it!
@@ -178,6 +178,11 @@ export function runCoEvolutionArmsRace(
     buildBlueGenome(mapData, sk, rng, `${sk}1`),
     buildBlueGenome(mapData, sk, rng, `${sk}2`),
   ]);
+
+  // Precompute invariant static GRID defense scores ONCE (eliminates 5x redundant recomputation across 6 gens)
+  const staticWinRates = bluePool.map(
+    (cand) => runAdversarial5v5MonteCarlo(mapData, defSection, cand.path, cand.kit, 32, true).attackWinRate
+  );
 
   const generations: CoEvoGenerationPoint[] = [];
   let redTargetSite = naiveSite;
@@ -204,7 +209,8 @@ export function runCoEvolutionArmsRace(
       currentRed.adaptedSection,
       initialPath,
       initialKit,
-      36
+      36,
+      true
     );
     if (naiveVsAdapted.attackWinRate < naiveWorstCase) {
       naiveWorstCase = naiveVsAdapted.attackWinRate;
@@ -216,16 +222,17 @@ export function runCoEvolutionArmsRace(
     let genBestGenome = bluePool[0];
     let genBestMc = naiveVsAdapted;
 
-    for (const cand of bluePool) {
+    for (let ci = 0; ci < bluePool.length; ci++) {
+      const cand = bluePool[ci];
       const mcAdapted = runAdversarial5v5MonteCarlo(
         mapData,
         currentRed.adaptedSection,
         cand.path,
         cand.kit,
-        32
+        32,
+        true
       );
-      const mcStatic = runAdversarial5v5MonteCarlo(mapData, defSection, cand.path, cand.kit, 32);
-      const minimaxFit = Math.min(mcAdapted.attackWinRate, mcStatic.attackWinRate);
+      const minimaxFit = Math.min(mcAdapted.attackWinRate, staticWinRates[ci]);
       if (minimaxFit > genBestScore) {
         genBestScore = minimaxFit;
         genBestGenome = cand;

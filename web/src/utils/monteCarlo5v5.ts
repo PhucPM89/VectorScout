@@ -293,13 +293,16 @@ function runSingle5v5Rollout(
       }
     }
 
-    // 3. Real 2.5D Wall-Raycast + Smoke-Occluded Gunfight Resolution
-    for (const a of attackers) {
+    // 3. Real 2.5D Wall-Raycast + Smoke-Occluded Gunfight Resolution (zero-alloc inner loop)
+    for (let ai = 0; ai < attackers.length; ai++) {
+      const a = attackers[ai];
       if (!a.alive) continue;
-      for (const d of defenders) {
+      for (let di = 0; di < defenders.length; di++) {
+        const d = defenders[di];
         if (!d.alive) continue;
-        const dist = Math.hypot(a.x - d.x, a.y - d.y);
-        if (dist > 2500) continue;
+        const ddx = a.x - d.x;
+        const ddy = a.y - d.y;
+        if (ddx * ddx + ddy * ddy > 6250000) continue; // 2500^2
         if (isBlockedByMapWall(mapData, a.x, a.y, d.x, d.y)) continue;
 
         const smokeBlocked = sec >= 3 && sec <= 18 && isBlockedBySmoke(a.x, a.y, d.x, d.y, smokes);
@@ -307,13 +310,31 @@ function runSingle5v5Rollout(
 
         if (siteAlertTime === null) siteAlertTime = sec;
 
-        const reconExposed = recons.some((rc) => Math.hypot(d.x - rc.x, d.y - rc.y) <= rc.radiusWorld + 480);
-        // Base duel odds: defender holds angle advantage (57%) or Op advantage (70%), flipped by Recon reveal (+22% attacker) or active trap clear!
+        let reconExposed = false;
+        for (let ri = 0; ri < recons.length; ri++) {
+          const rc = recons[ri];
+          const rdx = d.x - rc.x;
+          const rdy = d.y - rc.y;
+          const rLim = rc.radiusWorld + 480;
+          if (rdx * rdx + rdy * rdy <= rLim * rLim) {
+            reconExposed = true;
+            break;
+          }
+        }
+        // Base duel odds: defender holds angle advantage (56%) or Op advantage (70%), flipped by Recon reveal or trap clear
         let atkDuelWin = d.isOp ? 0.30 : 0.44;
         if (reconExposed) atkDuelWin += 0.24;
         if (clears.length > 0) atkDuelWin += 0.06;
-        // Attacker numerical swing advantage if teammate is within trade distance (<650cm)
-        const tradingAllies = attackers.filter((o) => o.alive && o.id !== a.id && Math.hypot(o.x - a.x, o.y - a.y) < 750).length;
+        // Zero-allocation teammate trade count (<750cm = 562500 sq)
+        let tradingAllies = 0;
+        for (let oi = 0; oi < attackers.length; oi++) {
+          if (oi === ai) continue;
+          const o = attackers[oi];
+          if (!o.alive) continue;
+          const tdx = o.x - a.x;
+          const tdy = o.y - a.y;
+          if (tdx * tdx + tdy * tdy < 562500) tradingAllies++;
+        }
         atkDuelWin = Math.min(0.84, Math.max(0.18, atkDuelWin + tradingAllies * 0.08));
 
         if (rng() < 0.62) {
@@ -434,15 +455,18 @@ export function runAdversarial5v5MonteCarlo(
   defSection: TeamMapSection,
   attackPath: Array<[number, number]>,
   counterUtil: CounterUtilityItem[],
-  rollouts = 160
+  rollouts = 160,
+  skipBaselineDry = false
 ): MonteCarlo5v5Result {
   const rngDry = makeRng(1337);
   const rngUtil = makeRng(4242);
 
   let dryWins = 0;
-  for (let i = 0; i < rollouts; i++) {
-    const r = runSingle5v5Rollout(mapData, defSection, attackPath, [], rngDry, false);
-    if (r.attackWon) dryWins++;
+  if (!skipBaselineDry) {
+    for (let i = 0; i < rollouts; i++) {
+      const r = runSingle5v5Rollout(mapData, defSection, attackPath, [], rngDry, false);
+      if (r.attackWon) dryWins++;
+    }
   }
 
   let utilWins = 0;

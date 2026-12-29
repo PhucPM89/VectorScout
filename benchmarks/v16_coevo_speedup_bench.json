@@ -1,0 +1,17 @@
+{
+  "version": "v16.0-coevolution-zero-alloc-5v5-montecarlo",
+  "date": "2026-12-29",
+  "optimizations": [
+    "monteCarlo5v5.ts: Replaced Math.hypot + attackers.filter() array allocations inside 5v5 inner gunfight loop with zero-allocation squared-distance scans",
+    "coevolution.ts: Precomputed invariant static GRID defense scores once before the 6-gen loop (eliminates 5x redundant rollouts) + skipBaselineDry=true during genome scoring (bit-identical output)"
+  ],
+  "beforeAfterMetrics": {
+    "coEvolutionBeforeMs": 953,
+    "coEvolutionAfterMs": 384,
+    "coEvolutionSpeedupX": 2.48,
+    "enginesSuiteBeforeMs": 2498,
+    "enginesSuiteAfterMs": 1466,
+    "enginesSuiteReductionPct": -41.3
+  },
+  "vitestPassed": "31/31"
+}
