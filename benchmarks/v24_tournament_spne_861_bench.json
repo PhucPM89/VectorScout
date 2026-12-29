@@ -1,0 +1,13 @@
+{
+  "version": "v24.0",
+  "target": "VectorScout Exact 7-Map Asymmetric Side-Choice Bo3 SPNE across ALL 42x41/2 = 861 Real VCT & GC Pro Matchups",
+  "totalMatchups": 861,
+  "spneNeverWorseThanGreedy": 861,
+  "spneStrictlyBeatsGreedy": 107,
+  "pctMatchupsStrictlyBeaten": 12.4,
+  "maxLiftPct": 3.11,
+  "bestPair": "Bon Bon Bum vs 2Game",
+  "avgLiftWhenBetterPct": 0.79,
+  "totalSolveMs": 136.9,
+  "avgPerMatchupMs": 0.159
+}
