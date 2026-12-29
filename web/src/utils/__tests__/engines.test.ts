@@ -337,4 +337,14 @@ describe("VectorScout v5 Mathematical & Real-GRID Contract Suite", () => {
     expect(pov.smokeSpheres.length).toBe(1);
     expect(pov.columns[40].perpDist).toBeGreaterThan(40);
   });
+
+  it("VectorScout v18 Exact Primal-Dual Simplex LP solves tactical zero-sum matrices to machine epsilon (<1e-10)", () => {
+    const start: [number, number] = [lotusMap.landmarks.attackerSpawn.x, lotusMap.landmarks.attackerSpawn.y];
+    const sol = solveSpatialStackelbergPlaybook(lotusMap, g2Lotus, "all", start, []);
+    expect(sol.dualityGap).toBeLessThan(1e-10);
+    const exact = solveZeroSumMinimax(sol.payoffMatrix);
+    expect(exact.dualityGap).toBeLessThan(1e-10);
+    expect(exact.x.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 10);
+    expect(exact.y.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 10);
+  });
 });

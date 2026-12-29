@@ -1,0 +1,33 @@
+{
+  "version": "v18.0",
+  "target": "VectorScout Stackelberg Zero-Sum Nash Solver + CELF Counter-Utility Optimizer (stackelberg.ts + wargame.ts)",
+  "dataset": "Real GRID VCT/GC G2 Gozen on Lotus (41-team dossier)",
+  "upgrades": [
+    "Replaced O(1/T) approximate OMWU on tactical matrices (<=24x24) with Exact Primal-Dual Simplex LP",
+    "Added CELF (Cost-Effective Lazy Forward) submodular acceleration to optimizeCounterUtilityKit",
+    "Added WeakMap base ThreatField caching + tight circular bounding-box attenuation in buildCounterfactualThreatField"
+  ],
+  "minimax_50x_before": {
+    "ms": 29.88,
+    "dualityGap": 0.003577,
+    "nashValue": 0.55983
+  },
+  "minimax_50x_after": {
+    "ms": 2.803,
+    "speedup": "10.66x",
+    "dualityGap": 1.1102230246251565e-16,
+    "nashValue": 0.560907
+  },
+  "kit_optimizer_before": {
+    "ms": 180.82,
+    "kitIds": ["opt-clear-shear-B Main-5926", "opt-recon-B Site-6978"],
+    "kitDrops": [2.4, 1.4]
+  },
+  "kit_optimizer_after": {
+    "ms": 88.46,
+    "speedup": "2.04x",
+    "bitExactMatch": true,
+    "kitIds": ["opt-clear-shear-B Main-5926", "opt-recon-B Site-6978"],
+    "kitDrops": [2.4, 1.4]
+  }
+}

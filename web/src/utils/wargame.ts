@@ -197,6 +197,42 @@ export function isBlockedBySmoke(
   return false;
 }
 
+const baseThreatFieldCache = new WeakMap<TeamMapSection, Map<string, ThreatField>>();
+
+function getCachedBaseThreatField(
+  mapData: MapData,
+  defSection: TeamMapSection,
+  timeFilter: TimeFilter,
+  siteWeakPosteriors?: Record<string, { posterior: number }>
+): ThreatField {
+  if (siteWeakPosteriors && Object.keys(siteWeakPosteriors).length > 0) {
+    return buildThreatField(mapData, defSection, timeFilter, siteWeakPosteriors);
+  }
+  let byKey = baseThreatFieldCache.get(defSection);
+  if (!byKey) {
+    byKey = new Map<string, ThreatField>();
+    baseThreatFieldCache.set(defSection, byKey);
+  }
+  const key = `${mapData.map}:${timeFilter}`;
+  let cached = byKey.get(key);
+  if (!cached) {
+    cached = buildThreatField(mapData, defSection, timeFilter, undefined);
+    byKey.set(key, cached);
+  }
+  return cached;
+}
+
+function cloneThreatField(src: ThreatField): ThreatField {
+  return {
+    gridSize: src.gridSize,
+    walkable: src.walkable,
+    placeableRisk: src.placeableRisk,
+    operatorRisk: new Float32Array(src.operatorRisk),
+    anchorRisk: new Float32Array(src.anchorRisk),
+    totalRisk: new Float32Array(src.totalRisk),
+  };
+}
+
 /**
  * Rebuilds a ThreatField under Counter-Utility interventions:
  *   - Smoke occludes 4D Operator beams intersecting the smoke sphere & softens anchor crossfire behind it
@@ -216,7 +252,7 @@ export function buildCounterfactualThreatField(
 } {
   if (counterUtil.length === 0) {
     return {
-      field: buildThreatField(mapData, defSection, timeFilter, siteWeakPosteriors),
+      field: getCachedBaseThreatField(mapData, defSection, timeFilter, siteWeakPosteriors),
       occludedSightlines: [],
       clearedTraps: [],
     };
@@ -227,30 +263,38 @@ export function buildCounterfactualThreatField(
   const recons = counterUtil.filter((u) => u.kind === "recon");
 
   const clearedTraps: WargameEvaluation["clearedTraps"] = [];
-  const filteredDefenderUtil = defSection.utility.defender.map((u) => {
-    if (u.category !== "placeable") return u;
-    const remaining = u.clusters.filter((cl) => {
-      const hitByClear = clears.some((c) => Math.hypot(cl.cx - c.x, cl.cy - c.y) <= c.radiusWorld + 180);
-      if (hitByClear) {
-        clearedTraps.push({
-          ability: u.ability,
-          displayName: u.displayName,
-          zone: cl.zone,
-          rate: cl.rate,
-          cx: cl.cx,
-          cy: cl.cy,
+  const filteredDefenderUtil =
+    clears.length === 0
+      ? defSection.utility.defender
+      : defSection.utility.defender.map((u) => {
+          if (u.category !== "placeable") return u;
+          const remaining = u.clusters.filter((cl) => {
+            const hitByClear = clears.some((c) => {
+              const lim = c.radiusWorld + 180;
+              const dx = cl.cx - c.x;
+              const dy = cl.cy - c.y;
+              return dx * dx + dy * dy <= lim * lim;
+            });
+            if (hitByClear) {
+              clearedTraps.push({
+                ability: u.ability,
+                displayName: u.displayName,
+                zone: cl.zone,
+                rate: cl.rate,
+                cx: cl.cx,
+                cy: cl.cy,
+              });
+              return false;
+            }
+            return true;
+          });
+          return { ...u, clusters: remaining };
         });
-        return false;
-      }
-      return true;
-    });
-    return { ...u, clusters: remaining };
-  });
 
   const occludedSightlines: WargameEvaluation["occludedSightlines"] = [];
   const origOp = defSection.weapons.defender?.operator;
   let patchedWeapons = defSection.weapons;
-  if (origOp) {
+  if (origOp && smokes.length > 0) {
     const keptSightlines: WeaponSightline[] = [];
     for (const sl of origOp.sightlines) {
       if (timeFilter !== "all" && sl.bucket !== timeFilter) {
@@ -270,68 +314,90 @@ export function buildCounterfactualThreatField(
         keptSightlines.push(sl);
       }
     }
-    patchedWeapons = {
-      ...defSection.weapons,
-      defender: {
-        ...defSection.weapons.defender,
-        operator: {
-          ...origOp,
-          sightlines: keptSightlines,
+    if (occludedSightlines.length > 0) {
+      patchedWeapons = {
+        ...defSection.weapons,
+        defender: {
+          ...defSection.weapons.defender,
+          operator: {
+            ...origOp,
+            sightlines: keptSightlines,
+          },
         },
-      },
-    };
+      };
+    }
   }
 
-  const patchedSection: TeamMapSection = {
-    ...defSection,
-    utility: {
-      ...defSection.utility,
-      defender: filteredDefenderUtil,
-    },
-    weapons: patchedWeapons,
-  };
+  let field: ThreatField;
+  if (clearedTraps.length === 0 && occludedSightlines.length === 0) {
+    // Fast path: no traps cleared & no sightlines occluded — clone cached base field in ~0.02ms!
+    const base = getCachedBaseThreatField(mapData, defSection, timeFilter, siteWeakPosteriors);
+    field = smokes.length > 0 || recons.length > 0 ? cloneThreatField(base) : base;
+  } else {
+    const patchedSection: TeamMapSection = {
+      ...defSection,
+      utility: {
+        ...defSection.utility,
+        defender: filteredDefenderUtil,
+      },
+      weapons: patchedWeapons,
+    };
+    field = buildThreatField(mapData, patchedSection, timeFilter, siteWeakPosteriors);
+  }
 
-  const field = buildThreatField(mapData, patchedSection, timeFilter, siteWeakPosteriors);
-
-  // Apply Smoke & Recon anchor attenuation directly on grid cells
+  // Apply Smoke & Recon anchor attenuation strictly inside tight circular bounding boxes (zero full-grid scan!)
   if (smokes.length > 0 || recons.length > 0) {
     const g = field.gridSize;
     const { minX, maxX, minY, maxY } = mapData.bounds;
     const cw = (maxX - minX) / g;
     const ch = (maxY - minY) / g;
+    const invCw = 1 / cw;
+    const invCh = 1 / ch;
 
-    for (let r = 0; r < g; r++) {
-      const wy = minY + (r + 0.5) * ch;
-      for (let c = 0; c < g; c++) {
-        const idx = r * g + c;
-        if (!field.walkable[idx]) continue;
-        const wx = minX + (c + 0.5) * cw;
-        let anchorScale = 1.0;
-        let opScale = 1.0;
+    const touched = new Uint8Array(g * g);
+    const opMult = new Float32Array(g * g);
+    const ancMult = new Float32Array(g * g);
 
-        for (const sm of smokes) {
-          const d = Math.hypot(wx - sm.x, wy - sm.y);
-          if (d <= sm.radiusWorld * 1.15) {
-            opScale = Math.min(opScale, 0.12);
-            anchorScale = Math.min(anchorScale, 0.55);
+    const markCircle = (cx: number, cy: number, rad: number, oScale: number, aScale: number) => {
+      const r2 = rad * rad;
+      const c0 = Math.max(0, Math.floor((cx - rad - minX) * invCw));
+      const c1 = Math.min(g - 1, Math.ceil((cx + rad - minX) * invCw));
+      const r0 = Math.max(0, Math.floor((cy - rad - minY) * invCh));
+      const r1 = Math.min(g - 1, Math.ceil((cy + rad - minY) * invCh));
+      for (let r = r0; r <= r1; r++) {
+        const dy = minY + (r + 0.5) * ch - cy;
+        const dy2 = dy * dy;
+        const rowOff = r * g;
+        for (let c = c0; c <= c1; c++) {
+          const idx = rowOff + c;
+          if (!field.walkable[idx]) continue;
+          const dx = minX + (c + 0.5) * cw - cx;
+          if (dx * dx + dy2 <= r2) {
+            if (!touched[idx]) {
+              touched[idx] = 1;
+              opMult[idx] = oScale;
+              ancMult[idx] = aScale;
+            } else {
+              if (oScale < opMult[idx]) opMult[idx] = oScale;
+              if (aScale < ancMult[idx]) ancMult[idx] = aScale;
+            }
           }
-        }
-        for (const rc of recons) {
-          const d = Math.hypot(wx - rc.x, wy - rc.y);
-          if (d <= rc.radiusWorld) {
-            anchorScale = Math.min(anchorScale, 0.45);
-          }
-        }
-
-        if (anchorScale < 1.0 || opScale < 1.0) {
-          field.operatorRisk[idx] *= opScale;
-          field.anchorRisk[idx] *= anchorScale;
-          field.totalRisk[idx] = Math.min(
-            1.0,
-            field.placeableRisk[idx] * 0.62 + field.operatorRisk[idx] * 0.55 + field.anchorRisk[idx] * 0.45
-          );
         }
       }
+    };
+
+    for (const sm of smokes) markCircle(sm.x, sm.y, sm.radiusWorld * 1.15, 0.12, 0.55);
+    for (const rc of recons) markCircle(rc.x, rc.y, rc.radiusWorld, 1.0, 0.45);
+
+    const nCells = g * g;
+    for (let idx = 0; idx < nCells; idx++) {
+      if (!touched[idx]) continue;
+      field.operatorRisk[idx] *= opMult[idx];
+      field.anchorRisk[idx] *= ancMult[idx];
+      field.totalRisk[idx] = Math.min(
+        1.0,
+        field.placeableRisk[idx] * 0.62 + field.operatorRisk[idx] * 0.55 + field.anchorRisk[idx] * 0.45
+      );
     }
   }
 
