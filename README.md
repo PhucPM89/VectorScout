@@ -1,71 +1,59 @@
-# VectorScout v6 — VALORANT 3D Hologram War-Table, Counterfactual Wargame & Spatial Stackelberg-Nash Engine
+# VectorScout — VALORANT Tactical Scouting, Counterfactual Wargame & Exact Game-Theory Engine
 
-**VectorScout** is an out-of-sample validated tactical wargame & scouting engine built for the **Cloud9 x JetBrains: Sky's The Limit Hackathon 2026** (Category 1: VALORANT / Game Changers). Powered by **817 official GRID VALORANT series (`1,983` maps · `40,595` rounds · `1.4M` 3D ability casts)** and mathematically aligned to **all 13 official Riot tactical minimaps & pro callouts (`93.8%–99.7%` verified pixel alignment)**, VectorScout fuses an interactive **60fps 3D Extruded Hologram War-Table**, a **60-Second Live Stage Timeout Commander with Voice IGL Script & Patch-Persistence Audit**, **2.5D Counter-Utility LOS Occlusion**, **OMWU Stackelberg-Nash Minimax Playbooks**, **Live Joint Bayesian Inference**, and a runnable **JetBrains MCP Server**.
+> **Category 1 (VALORANT / Game Changers) — Cloud9 × JetBrains: Sky's The Limit Hackathon 2026**
+> **"See the round before it happens."**
 
-> **Live Hosted Demo:** [https://phucpm89.github.io/VectorScout/](https://phucpm89.github.io/VectorScout/)  
-> **30-Second Judge Fast-Path:** See [`JUDGE.md`](./JUDGE.md)  
-> **AI Workflow Story ($1,000 Bonus):** See [`AI_SHOWCASE.md`](./AI_SHOWCASE.md) · **JetBrains MCP Server:** [`mcp-server/server.mjs`](./mcp-server/server.mjs)  
-> **Out-of-Sample Benchmark Artifact:** See [`benchmarks/walkforward_report.json`](./benchmarks/walkforward_report.json)
+![VectorScout Live Tactical War-Room showing 3 Ordered Counter Calls and 99.7% Aligned Official Riot Lotus Minimap](./docs/hero.png)
 
----
-
-## Key Capabilities Built for Cloud9 Coaches & IGLs (v5)
-
-0. **2.5D Counterfactual Wargame + Spatial Stackelberg-Nash Minimax Solver (NEW in v5):**
-   - **Interactive Counter-Utility Raycaster:** Click anywhere on the Riot minimap to drop **Smokes** (physically severing 4D Operator sightlines via 2.5D LOS occlusion), **Shock Clears** (neutralizing Sentinel traps), or **Recon**, or hit **⚡ Auto-Optimize 3-Util** to run the submodular greedy kit optimizer.
-   - **Real Archived Pro-Round Stress-Test + `Δt` Timing Perturbation (`-2s..+3s`):** Replays your execute path second-by-second against real GRID 20s defender trajectories using `wallHex` 2.5D LOS raycasts with Wilson 95% survival bounds.
-   - **Unexploitable OMWU Minimax Playbook (`duality gap < 0.5%`):** Solves the exact zero-sum game across the opponent's real discovered defensive setups to guarantee a higher worst-case EV floor than naive single-site anti-stratting.
-   - **JetBrains MCP Server (`mcp-server/server.mjs`) + Qodana + CI Guard:** Exposes 4 JSON-RPC 2.0 scouting/Bayes tools directly to JetBrains AI Assistant & Junie, verified by 20+ automated tests (`Pytest + Vitest + MCP`) and a Zero-GRID-Leak GitHub Actions CI guard.
-
-1. **Official Riot Tactical Minimaps & Pro Callouts (`93.8%–99.7%` Verified Sub-Meter Alignment):**
-   - Renders all 13 competitive maps (including `corrode` & `summit`) using Riot's verified UV coordinate transforms with real tournament callouts (*A Rubble, A Tree, B Pillars, C Waterfall, Garage, Catwalk, Market, Boat House*).
-   - Combines with a **scale-invariant 2.5D Elevation-Aware Walkable/Wall Grid (`160×160`)** that preserves thin interior walls & separates wall-mounted placeables, parabolic thrown-orb arcs (`Poison Cloud`, `Cyber Cage`, `Barrier Mesh`), and ground-anchored devices (`Turret`, `Alarmbot`, `Shear`, `Trademark`) — achieving **76.4% direct wall/floor grounding** across `151,320` real pro placeables.
-
-2. **Live Multi-Signal Joint Bayesian Belief Engine (`SPOTTED ✓` + `CONFIRMED ABSENT ✕`):**
-   - Coaches and IGLs toggle **multiple** `0–15s` defensive cues simultaneously as **Spotted** or **Confirmed Absent** to compute damped Empirical Bayes joint posteriors (`α=4.0, damp=0.30`) for every bomb site (`P(Weak/Solo Site | Joint Evidence)`) with live Effective Sample Size (`ESS`) and visual Prior→Posterior shift bars.
-
-3. **Chronological 70/30 Walk-Forward Out-of-Sample Backtest (Zero Leakage):**
-   - Evaluated strictly on **783 unseen future pro maps (`8,179` unseen defense rounds)** across `283` chronological team-map splits:
-     - **Weak-Site Joint Bayes:** Brier **`0.1719`** vs Naive Prior `0.1816` (**`+5.36%` Brier Skill Score**) vs unregularized Raw MLE `0.2039` (which overfits worse than baseline!) · **Expected Calibration Error `1.7%`**.
-     - **Placeable Hotzone Precision@3 (within 4.5m on unseen matches):** **`47.4%` (`7.29×` lift vs random walkable)**.
-     - **Full-Presence 4D Operator Top-2 Callout Hit Rate (unseen matches):** **`35.7%` (`4.10×` lift vs uniform)**.
-
-4. **Interactive 2.5D Dijkstra Anti-Strat Route Planner & Ambush Risk Curve:**
-   - Synthesizes a 3-layer empirical **Threat Cost Field** on the map's walkable terrain (`2.5D Placeable Traps + Full-Presence 4D Op Sightlines × Clock Window + Joint Bayesian Anchor Density`).
-   - Click anywhere on the map to set a Start waypoint and instantly compare the **Direct Default Execute Path** against the **Lowest-Risk 2.5D Dijkstra Anti-Strat Route** (`-Δ Risk%`, point-by-point Ambush Risk Curve sparkline, choke-point hazard diagnostics, and recommended counter-utility kit).
-
-5. **Anti-Survivorship Full-Presence 4D Operator Profiler + H2H Matchup + 20s 2D Proof Replays:**
-   - Eliminates kill-only survivorship bias by fusing `Kills + Tags + Holder Deaths + Passive Utility-Cast Holds (3D aim vectors)` — lifting Op round coverage from **52.8% → 95.1% (+42.3pp)** across `5,754` Operator defense rounds (`100%` on G2, Sentinels, and Cloud9 Lotus!).
-   - Dedicated **Scout Opp**, **C9 / C9 GC Self-Scout**, **H2H Matchup Collision (`ATK vs DEF` + Swap)**, **Patch Era (`All` vs `Recent 2 Patches`)**, **1-Click Coach Pre-Match Brief (`.md`) Export**, and inline **60fps 20-second 2D Proof Mini-Replays**.
-
-6. **Automated Shift-Left Physics Gate (Zero Hallucination Guarantee):**
-   - Every damaging projectile model must beat the median baseline by **≥ +0.30m** on an 80/20 holdout split — or is automatically rejected and downgraded to an honest Aim Corridor (`orbital-strike`, `guided-salvo`, `armageddon`, `hunter's-fury` transparently audited in the `Backtest` tab).
+**[▶ Launch Live App](https://phucpm89.github.io/VectorScout/)** · **[Watch 3-Min Demo Video](https://youtu.be/FAE9SwfWwdI)** · **[30-Second Judge Fast-Path](./JUDGE.md)** · **[JetBrains AI Workflow Story ($1,000 Bonus)](./AI_SHOWCASE.md)** · **[JetBrains Bonus Video](https://youtu.be/dZA6u_EHAoI)**
 
 ---
 
-## Strict GRID Data Compliance
-Per the official GRID Hackathon License (`LICENSE.md §4`), **zero raw GRID files** (`.zst`, `.jsonl`, `meta/*.csv`, `series.csv`, or extracted databases) are stored or committed in this repository. External source data is referenced strictly via `STL_DATA_DIR` (`../grid-starter-data`).
+## Verified Out-of-Sample & Mathematical Benchmarks (Zero Leakage, Zero Magic Constants)
+
+Powered by **817 official GRID VALORANT & Game Changers series (`1,983` maps · `40,595` rounds · `1.4M` 3D ability casts · 42 teams)** and aligned to **all 13 official Riot tactical minimaps (`93.8%–99.7%` verified UV pixel alignment)**. Every claim is backed by committed falsification receipts in [`benchmarks/`](./benchmarks/):
+
+| Verified Benchmark (Strict Out-of-Sample / Exact Solver) | VectorScout | Baseline | Result | Receipt |
+| :--- | :---: | :---: | :--- | :--- |
+| **Weak-Site Joint Bayes Brier** (`783` unseen future maps, `19,516` preds) | **`0.1719`** | `0.1816` (Prior) / `0.2039` (MLE) | **`+5.36%` BSS · `1.7%` ECE** | [`walkforward_report.json`](./benchmarks/walkforward_report.json) |
+| **Placeable Hotzone Precision@3** (`20,231` unseen pro casts) | **`47.35%`** | `6.50%` (Random walkable) | **`7.29×` lift** | [`walkforward_report.json`](./benchmarks/walkforward_report.json) |
+| **4D Full-Presence Operator Top-2 Hit Rate** (`1,649` unseen Op rds) | **`35.66%`** | `8.69%` (Uniform) | **`4.10×` lift** (`52.8%→95.1%` coverage) | [`walkforward_report.json`](./benchmarks/walkforward_report.json) |
+| **5-Fold LOMO CV Hierarchical EB Prior** (`422` team-maps, `24,542` rds) | **`0.00866` MSE** | `0.01086` (Naive) / `0.01101` (Map) | **`-20.3%` MSE** (`5/5` folds positive DNA lift) | [`v11_falsification_bench.json`](./benchmarks/v11_falsification_bench.json) |
+| **Exact 7-Map Asymmetric Side-Choice Bo3 SPNE** (`41` real opponents) | **`974` states (`0.22ms`)** | Greedy Veto | **Beats Greedy on `9/41` teams (up to `+2.03%`)** | [`v12_falsification_bench.json`](./benchmarks/v12_falsification_bench.json) |
+| **Automated Verification Suite** (`Vitest + Pytest + MCP + CI`) | **`30/30` TS + `10/10` Py** | Zero raw GRID files committed | **CI + GitHub Pages GREEN** | [`.github/workflows/`](./.github/workflows/) |
 
 ---
 
-## Quick Start (Local Development & PyCharm / IntelliJ Run Configurations)
+## Core Capabilities for Cloud9 VALORANT & Game Changers Coaches
+
+1. **3-Second Coach Executive Gameplan (`CoachTldrCard.tsx`):**
+   - Opens directly with **3 Ordered Counter Calls (`CALL #1 / #2 / #3`)** — top weak-site exploit, 4D Operator sightline hazard, and dominant placeable trap — each backed by exact `k/n` counts, Wilson 95% CIs, and automatic **`LOW SAMPLE (n < 15)`** abstention.
+2. **Exact Raiffa-Schlaifer EVSI + Bellman 2-Step Adaptive Probe Policy (`activeInfoGain.ts`):**
+   - Computes exact Value of Sample Information in true calibrated win-rate percentage points (zero magic multipliers) and solves the optimal **2-Step Adaptive Policy Tree** (`Probe 1 → if Spotted check X2a | if Absent check X2b`).
+3. **500-Iteration CFR+ Nash Playbook with Empirical-Bayes Bradley-Terry Payoffs (`nashCfr.ts`):**
+   - Eliminates single-site predictability by solving the zero-sum matchup over real discovered defensive setups (`ε → 0`).
+4. **Exact 7-Map Asymmetric Side-Choice Bo3 Veto SPNE (`seriesVeto.ts` & `Bo3VetoDrawer.tsx`):**
+   - Models real VCT starting-side selection rules (non-picking team chooses DEF vs ATK for the 12-round first half) via exact backward induction over all `974` subgame states.
+5. **2.5D Counterfactual Wargame, 20s Archived Pro Replays & 60fps 3D Hologram War-Table:**
+   - Drop Smokes/Shock Clears on official Riot minimaps to physically sever 4D Op sightlines, stress-test execute routes against archived real GRID defender trajectories, and inspect **8D Behavioral DNA Twins** across all 42 VCT + Game Changers teams.
+6. **Runnable JetBrains MCP Server (`mcp-server/server.mjs`) + PyCharm/WebStorm/Junie Workflow:**
+   - Exposes 4 live JSON-RPC 2.0 scouting/Bayes tools directly to JetBrains AI Assistant & Junie.
+
+---
+
+## Quickstart & Verification
 
 ```bash
-# 1. Install Python dependencies & run 10 unit/regression tests
-pip install -r requirements.txt
-pytest -v etl/tests/
-
-# 2. Run the full 817-series v3 ETL + Walk-Forward Backtest (requires GRID starter data outside repo)
-$env:STL_DATA_DIR = "D:\grid-starter-data"
-python -m etl.extract_val
-
-# 3. Launch the 60fps React + TypeScript War Room
+# 1. Frontend unit tests (30/30 Vitest) & production build
 cd web
-npm install
-npm run dev
+npm ci
+npm test -- --run
+npm run build
+
+# 2. Python ETL & geometry tests (10/10 Pytest)
+cd ..
+python -m pytest etl/tests -q
+
+# 3. JetBrains MCP server self-test
+node mcp-server/test_mcp.mjs
 ```
-
-*(Open `D:\VectorScout` in PyCharm / WebStorm / IntelliJ IDEA Ultimate to execute the pre-configured `.idea/runConfigurations/` directly.)*
-
-## License
-MIT License — see [`LICENSE`](./LICENSE).
