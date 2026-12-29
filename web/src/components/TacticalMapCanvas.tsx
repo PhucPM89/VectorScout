@@ -14,6 +14,7 @@ import type {
 import type { JointBeliefResult } from "../utils/jointBayes";
 import type { AntiStratComparison, ThreatField } from "../utils/dijkstra";
 import { evaluateSiteMatchup } from "../utils/matchup";
+import { renderAntiStratRouteOverlay, renderWargameOverlay } from "../utils/tacticalMapOverlays";
 import type { CounterUtilityItem, WargameEvaluation } from "../utils/wargame";
 
 interface Props {
@@ -457,315 +458,40 @@ export const TacticalMapCanvas: React.FC<Props> = ({
     }
 
     // =========================================================================
-    // MODE B2: v5 COUNTERFACTUAL 2.5D WARGAME & COUNTER-UTILITY RAYCASTER
+    // MODE B2: v5 COUNTERFACTUAL 2.5D WARGAME & COUNTER-UTILITY RAYCASTER (modular batched renderer)
     // =========================================================================
     if (activeLayer === "wargame" && wargameEval) {
-      const cfField = wargameEval.counterfactualField;
-      const g = cfField.gridSize;
-      const { minX, maxX, minY, maxY } = mapData.bounds;
-      const cw = (maxX - minX) / g;
-      const ch = (maxY - minY) / g;
-      const [p0x, p0y] = worldToCanvas(minX, minY);
-      const [p1x, p1y] = worldToCanvas(minX + cw, minY + ch);
-      const cellPx = Math.max(2, Math.abs(p1x - p0x) + 1.2);
-      const cellPy = Math.max(2, Math.abs(p1y - p0y) + 1.2);
-
-      // 1. Render Counterfactual 2.5D Threat Heatmap
-      for (let r = 0; r < g; r++) {
-        const wy = minY + (r + 0.5) * ch;
-        for (let c = 0; c < g; c++) {
-          const val = cfField.totalRisk[r * g + c];
-          if (val < 0.08) continue;
-          const wx = minX + (c + 0.5) * cw;
-          const [cx, cy] = worldToCanvas(wx, wy);
-          const alpha = Math.min(0.5, val * 0.62);
-          ctx.fillStyle =
-            val >= 0.55
-              ? `rgba(244, 63, 94, ${alpha})`
-              : val >= 0.3
-              ? `rgba(245, 158, 11, ${alpha * 0.85})`
-              : `rgba(56, 189, 248, ${alpha * 0.55})`;
-          ctx.fillRect(cx - cellPx / 2, cy - cellPy / 2, cellPx, cellPy);
-        }
-      }
-
-      // 2. Draw Occluded (CUT) 4D Operator Sightlines in dashed slate + X marker
-      for (const sl of wargameEval.occludedSightlines.slice(0, 20)) {
-        const [sx, sy] = worldToCanvas(sl.sx, sl.sy);
-        const [vx, vy] = worldToCanvas(sl.vx, sl.vy);
-        ctx.save();
-        ctx.strokeStyle = "rgba(148, 163, 184, 0.45)";
-        ctx.lineWidth = 1.4;
-        ctx.setLineDash([4, 4]);
-        ctx.beginPath();
-        ctx.moveTo(sx, sy);
-        ctx.lineTo(vx, vy);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        const mx = (sx + vx) / 2;
-        const my = (sy + vy) / 2;
-        ctx.font = "700 8.5px 'JetBrains Mono', monospace";
-        ctx.fillStyle = "#c4b5fd";
-        ctx.textAlign = "center";
-        ctx.fillText("✕ CUT", mx, my);
-        ctx.restore();
-      }
-
-      // 3. Draw Cleared Traps as dashed amber rings
-      for (const tr of wargameEval.clearedTraps) {
-        const [tx, ty] = worldToCanvas(tr.cx, tr.cy);
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(tx, ty, 12, 0, Math.PI * 2);
-        ctx.strokeStyle = "rgba(251, 191, 36, 0.85)";
-        ctx.lineWidth = 1.8;
-        ctx.setLineDash([3, 3]);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.font = "700 8.5px 'JetBrains Mono', monospace";
-        ctx.fillStyle = "#fde68a";
-        ctx.textAlign = "center";
-        ctx.fillText("CLEARED", tx, ty - 15);
-        ctx.restore();
-      }
-
-      // 4. Draw Placed Counter-Utility Spheres (Smoke / Clear / Recon)
-      const scaleWorldToPx = Math.abs(worldToCanvas(1000, 0)[0] - worldToCanvas(0, 0)[0]) / 1000;
-      (counterUtil || []).forEach((item, uIdx) => {
-        const [ux, uy] = worldToCanvas(item.x, item.y);
-        const radPx = Math.max(12, Math.min(72, item.radiusWorld * scaleWorldToPx));
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(ux, uy, radPx, 0, Math.PI * 2);
-        if (item.kind === "smoke") {
-          ctx.fillStyle = "rgba(139, 92, 246, 0.28)";
-          ctx.strokeStyle = "#a78bfa";
-        } else if (item.kind === "clear") {
-          ctx.fillStyle = "rgba(245, 158, 11, 0.24)";
-          ctx.strokeStyle = "#fbbf24";
-        } else {
-          ctx.fillStyle = "rgba(16, 185, 129, 0.14)";
-          ctx.strokeStyle = "#34d399";
-          ctx.setLineDash([5, 4]);
-        }
-        ctx.fill();
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        ctx.font = "700 9px 'JetBrains Mono', monospace";
-        const tag = `${item.kind.toUpperCase()} @ ${item.callout}`;
-        const tw = ctx.measureText(tag).width + 8;
-        const bx = Math.max(6, Math.min(634 - tw, ux - tw / 2));
-        const by = Math.max(20, Math.min(624, uy + ((uIdx % 3) - 1) * 16));
-        ctx.fillStyle = "rgba(7, 11, 20, 0.9)";
-        ctx.fillRect(bx, by - 7, tw, 14);
-        ctx.fillStyle = item.kind === "smoke" ? "#ddd6fe" : item.kind === "clear" ? "#fde68a" : "#6ee7b7";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(tag, bx + tw / 2, by);
-        ctx.restore();
+      renderWargameOverlay({
+        ctx,
+        mapData,
+        wargameEval,
+        counterUtil: counterUtil || [],
+        customWaypoints: customWaypoints || [],
+        worldToCanvas,
+        targets,
       });
-
-      // 5. Draw Baseline Optimal Route (dashed amber) vs Counterfactual Optimal Route (glowing emerald)
-      const drawPath = (pts: Array<[number, number]>, color: string, width: number, dashed: boolean) => {
-        if (pts.length < 2) return;
-        ctx.save();
-        ctx.strokeStyle = color;
-        ctx.lineWidth = width;
-        ctx.lineCap = "round";
-        ctx.lineJoin = "round";
-        if (dashed) ctx.setLineDash([6, 4]);
-        ctx.beginPath();
-        pts.forEach(([wx, wy], i) => {
-          const [cx, cy] = worldToCanvas(wx, wy);
-          if (i === 0) ctx.moveTo(cx, cy);
-          else ctx.lineTo(cx, cy);
-        });
-        ctx.stroke();
-        ctx.restore();
-      };
-      drawPath(wargameEval.baselineRoute.directRoute.pathWorld, "rgba(251, 113, 133, 0.55)", 2.2, true);
-      drawPath(wargameEval.counterfactualRoute.optimalRoute.pathWorld, "rgba(16, 185, 129, 0.95)", 4.0, false);
-      if (customWaypoints && customWaypoints.length >= 1) {
-        if (customWaypoints.length >= 2) drawPath(customWaypoints, "#38bdf8", 3.6, false);
-        customWaypoints.forEach(([wx, wy], idx) => {
-          const [cx, cy] = worldToCanvas(wx, wy);
-          ctx.save();
-          ctx.beginPath();
-          ctx.arc(cx, cy, 8, 0, Math.PI * 2);
-          ctx.fillStyle = "#0ea5e9";
-          ctx.fill();
-          ctx.strokeStyle = "#ffffff";
-          ctx.lineWidth = 1.6;
-          ctx.stroke();
-          ctx.font = "800 9px 'JetBrains Mono', monospace";
-          ctx.fillStyle = "#ffffff";
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText(String(idx + 1), cx, cy);
-          ctx.restore();
-        });
-      }
-
-      // 6. Replay Stress-Test Intercept Pins (CAUGHT = rose, SAVED = emerald shield)
-      for (const o of wargameEval.replayOutcomes) {
-        if (!o.contactPoint) continue;
-        const [ix, iy] = worldToCanvas(o.contactPoint[0], o.contactPoint[1]);
-        const isSaved = o.status === "SAVED_BY_UTIL";
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(ix, iy, 7.5, 0, Math.PI * 2);
-        ctx.fillStyle = isSaved ? "#10b981" : "#f43f5e";
-        ctx.fill();
-        ctx.strokeStyle = "#ffffff";
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
-        ctx.font = "800 9px 'JetBrains Mono', monospace";
-        ctx.fillStyle = "#ffffff";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(isSaved ? "✓" : "!", ix, iy);
-        ctx.restore();
-
-        targets.push({
-          x: ix,
-          y: iy,
-          r: 13,
-          tip: {
-            x: ix,
-            y: iy,
-            title: `${isSaved ? "SAVED BY SMOKE" : "CAUGHT"} · R${o.roundNum} vs ${o.opponent}`,
-            lines: [
-              `${o.defenderName || "Defender"} @ ${o.contactCallout || "Choke"} (t=${o.contactTimeSec}s)`,
-              "Click to inspect 20s 2D Proof Replay →",
-            ],
-            replayId: o.replayId,
-          },
-        });
-      }
-
       hitTargetsRef.current = targets;
       return;
     }
 
     // =========================================================================
-    // MODE B: 2.5D DIJKSTRA ANTI-STRAT ROUTE PLANNER & THREAT FIELD
+    // MODE B: 2.5D A* ANTI-STRAT ROUTE PLANNER & THREAT FIELD (modular batched renderer)
     // =========================================================================
     if (activeLayer === "route" && threatField && routeComparison) {
-      // 1. Render Threat Field Heatmap on walkable cells
-      const g = threatField.gridSize;
-      const { minX, maxX, minY, maxY } = mapData.bounds;
-      const cw = (maxX - minX) / g;
-      const ch = (maxY - minY) / g;
-      for (let r = 0; r < g; r++) {
-        const wy = minY + (r + 0.5) * ch;
-        for (let c = 0; c < g; c++) {
-          const risk = threatField.totalRisk[r * g + c];
-          if (risk < 0.14) continue;
-          const [px, py] = worldToCanvas(minX + (c + 0.5) * cw, wy);
-          const alpha = Math.min(0.68, risk * 0.72);
-          ctx.fillStyle =
-            risk >= 0.55
-              ? `rgba(244, 63, 94, ${alpha})`
-              : risk >= 0.30
-              ? `rgba(251, 146, 60, ${alpha})`
-              : `rgba(250, 204, 21, ${alpha * 0.75})`;
-          ctx.fillRect(px - 2.6, py - 2.6, 5.2, 5.2);
-        }
-      }
-
-      // 2. Draw Default/Direct Route (Dashed Crimson)
-      const drawPath = (
-        pts: Array<[number, number]>,
-        color: string,
-        width: number,
-        dash: number[],
-        glow: boolean
-      ) => {
-        if (pts.length < 2) return;
-        ctx.save();
-        if (glow) {
-          ctx.shadowColor = color;
-          ctx.shadowBlur = 10;
-        }
-        ctx.strokeStyle = color;
-        ctx.lineWidth = width;
-        ctx.lineCap = "round";
-        ctx.lineJoin = "round";
-        ctx.setLineDash(dash);
-        ctx.beginPath();
-        pts.forEach(([wx, wy], i) => {
-          const [cx, cy] = worldToCanvas(wx, wy);
-          if (i === 0) ctx.moveTo(cx, cy);
-          else ctx.lineTo(cx, cy);
-        });
-        ctx.stroke();
-        ctx.restore();
-      };
-
-      drawPath(routeComparison.directRoute.pathWorld, "#fb7185", 2.6, [6, 5], false);
-      drawPath(routeComparison.optimalRoute.pathWorld, "#10b981", 3.6, [], true);
-
-      // 3. Draw Peak Hazard Warning Markers on Direct Route
-      for (const hz of routeComparison.directRoute.hazards.slice(0, 2)) {
-        const [hx, hy] = worldToCanvas(hz.x, hz.y);
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(hx, hy, 8, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(244, 63, 94, 0.9)";
-        ctx.fill();
-        ctx.strokeStyle = "#ffffff";
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
-        ctx.font = "800 10px 'JetBrains Mono', monospace";
-        ctx.fillStyle = "#ffffff";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText("!", hx, hy);
-        ctx.restore();
-
-        targets.push({
-          x: hx,
-          y: hy,
-          r: 14,
-          tip: {
-            x: hx,
-            y: hy,
-            title: `⚠ ${hz.kind} @ ${hz.callout} (Risk ${hz.risk}/100)`,
-            lines: [hz.detail, "Optimal emerald Dijkstra route bypasses or minimizes exposure here."],
-          },
-        });
-      }
-
-      // 4. Draw Start Pin (clickable anywhere on map!)
-      const startPt = routeStartWorld || [attackerSpawn.x, attackerSpawn.y];
-      const [sx, sy] = worldToCanvas(startPt[0], startPt[1]);
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(sx, sy, 8.5, 0, Math.PI * 2);
-      ctx.fillStyle = "#38bdf8";
-      ctx.fill();
-      ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.font = "700 9.5px 'JetBrains Mono', monospace";
-      const stTxt = "START (click map to move)";
-      const stW = ctx.measureText(stTxt).width + 10;
-      ctx.fillStyle = "rgba(7, 11, 20, 0.9)";
-      ctx.fillRect(sx - stW / 2, sy + 12, stW, 15);
-      ctx.fillStyle = "#7dd3fc";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(stTxt, sx, sy + 19.5);
-      ctx.restore();
-
+      renderAntiStratRouteOverlay({
+        ctx,
+        mapData,
+        threatField,
+        routeComparison,
+        startPoint: routeStartWorld || [attackerSpawn.x, attackerSpawn.y],
+        worldToCanvas,
+        targets,
+      });
       hitTargetsRef.current = targets;
       return;
     }
 
-    // =========================================================================
-    // MODE C: LIVE MULTI-SIGNAL JOINT BAYESIAN BELIEF MAP
+    // =========================================================================    // MODE C: LIVE MULTI-SIGNAL JOINT BAYESIAN BELIEF MAP
     // =========================================================================
     if (activeLayer === "tells") {
       Object.entries(sites).forEach(([sname, pt]) => {
