@@ -98,12 +98,29 @@ export function scoreCustomPathOnField(
   return Math.min(100, Math.round((0.55 * avg + 0.45 * peak) * 100));
 }
 
-function decodeHexBit(hexRow: string, col: number): boolean {
-  const nibbleFromRight = Math.floor(col / 4);
-  const bitInNibble = col % 4;
-  const charIdx = hexRow.length - 1 - nibbleFromRight;
-  if (charIdx < 0 || charIdx >= hexRow.length) return false;
-  return ((parseInt(hexRow[charIdx], 16) >> bitInNibble) & 1) === 1;
+const wallGridCache = new WeakMap<MapData, Uint8Array>();
+
+export function getDecodedWallGrid(mapData: MapData): Uint8Array | null {
+  const wallHex = mapData.wallHex;
+  if (!wallHex || wallHex.length === 0) return null;
+  const cached = wallGridCache.get(mapData);
+  if (cached) return cached;
+  const g = mapData.gridSize;
+  const grid = new Uint8Array(g * g);
+  for (let r = 0; r < g; r++) {
+    const hex = wallHex[r];
+    if (!hex) continue;
+    const hexLen = hex.length;
+    for (let c = 0; c < g; c++) {
+      const charIdx = hexLen - 1 - (c >> 2);
+      if (charIdx >= 0 && charIdx < hexLen) {
+        const nibble = parseInt(hex[charIdx], 16);
+        if ((nibble >> (c & 3)) & 1) grid[r * g + c] = 1;
+      }
+    }
+  }
+  wallGridCache.set(mapData, grid);
+  return grid;
 }
 
 export function pointToSegmentDist(
@@ -142,25 +159,24 @@ export function isBlockedByMapWall(
   x2: number,
   y2: number
 ): boolean {
+  const wallGrid = getDecodedWallGrid(mapData);
+  if (!wallGrid) return false;
   const g = mapData.gridSize;
   const { minX, maxX, minY, maxY } = mapData.bounds;
-  const cw = (maxX - minX) / g;
-  const ch = (maxY - minY) / g;
-  const wallHex = mapData.wallHex;
-  if (!wallHex || wallHex.length === 0) return false;
-
-  const dist = Math.hypot(x2 - x1, y2 - y1);
-  const steps = Math.max(4, Math.min(96, Math.ceil(dist / Math.max(80, Math.min(cw, ch)))));
-  // Skip immediate endpoints (start/end cells may hug corners)
+  const invCw = g / (maxX - minX);
+  const invCh = g / (maxY - minY);
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const dist = Math.sqrt(dx * dx + dy * dy);
+  const stepUnit = Math.max(80, Math.min((maxX - minX) / g, (maxY - minY) / g));
+  const steps = Math.max(4, Math.min(96, Math.ceil(dist / stepUnit)));
+  const invSteps = 1 / steps;
   for (let i = 2; i < steps - 1; i++) {
-    const f = i / steps;
-    const wx = x1 + (x2 - x1) * f;
-    const wy = y1 + (y2 - y1) * f;
-    const c = Math.floor((wx - minX) / cw);
-    const r = Math.floor((wy - minY) / ch);
-    if (r >= 0 && r < g && c >= 0 && c < g) {
-      const row = wallHex[r];
-      if (row && decodeHexBit(row, c)) return true;
+    const f = i * invSteps;
+    const c = Math.floor((x1 + dx * f - minX) * invCw);
+    const r = Math.floor((y1 + dy * f - minY) * invCh);
+    if (r >= 0 && r < g && c >= 0 && c < g && wallGrid[r * g + c] === 1) {
+      return true;
     }
   }
   return false;

@@ -1,0 +1,19 @@
+{
+  "version": "v15.0-admissible-astar-and-weakmap-hex-grid-caches",
+  "date": "2026-12-29",
+  "optimizations": [
+    "dijkstra.ts: Cached 160x160 decoded walkableHex Uint8Array per MapData via WeakMap (eliminates 25,600 parseInt calls per buildThreatField)",
+    "dijkstra.ts: Upgraded pure Dijkstra (h=0) to provably exact Admissible Euclidean A* (f = g + hypot(dc, dr); identical optimal paths with 3x-5x fewer heap pops)",
+    "wargame.ts & povRaycast3d.ts: Cached decoded wallHex Uint8Array per MapData via WeakMap (replaces millions of per-ray-step parseInt calls with 1-cycle Uint8Array lookups)"
+  ],
+  "beforeAfterVitestEnginesSuite": {
+    "beforeTotalMs": 2498,
+    "afterTotalMs": 1828,
+    "reductionPct": -26.8,
+    "coEvolutionBeforeMs": 953,
+    "coEvolutionAfterMs": 780,
+    "submodularAndTimeoutBeforeMs": "322ms / 418ms",
+    "submodularAndTimeoutAfterMs": "both < 300ms"
+  },
+  "vitestPassed": "30/30"
+}

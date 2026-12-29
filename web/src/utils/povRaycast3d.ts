@@ -1,6 +1,6 @@
 import type { MapData, TeamMapSection } from "../types";
 import type { CounterUtilityItem } from "./wargame";
-import { isBlockedBySmoke } from "./wargame";
+import { getDecodedWallGrid, isBlockedBySmoke } from "./wargame";
 
 export interface PovColumnSample {
   distWorld: number;
@@ -37,23 +37,15 @@ export interface PovSceneResult {
   }>;
 }
 
-function decodeHexBit(hexRow: string, col: number): boolean {
-  const nibbleFromRight = Math.floor(col / 4);
-  const bitInNibble = col % 4;
-  const charIdx = hexRow.length - 1 - nibbleFromRight;
-  if (charIdx < 0 || charIdx >= hexRow.length) return false;
-  return ((parseInt(hexRow[charIdx], 16) >> bitInNibble) & 1) === 1;
-}
-
 function isWallAtWorld(mapData: MapData, wx: number, wy: number): boolean {
+  const wallGrid = getDecodedWallGrid(mapData);
+  if (!wallGrid) return false;
   const { minX, maxX, minY, maxY } = mapData.bounds;
   const g = mapData.gridSize;
   const c = Math.floor(((wx - minX) / Math.max(1, maxX - minX)) * g);
   const r = Math.floor(((wy - minY) / Math.max(1, maxY - minY)) * g);
   if (r < 0 || r >= g || c < 0 || c >= g) return true;
-  const row = mapData.wallHex[r];
-  if (!row) return false;
-  return decodeHexBit(row, c);
+  return wallGrid[r * g + c] === 1;
 }
 
 /**
