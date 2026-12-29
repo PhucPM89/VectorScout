@@ -45,6 +45,7 @@ import { compileTacticalCommand } from "./utils/tacticalCompiler";
 import { exportVectorScoutCardPng } from "./utils/scoutCard";
 import { computeBo3VetoPlan } from "./utils/seriesVeto";
 import { Bo3VetoDrawer } from "./components/Bo3VetoDrawer";
+import { TacticalTopHeader } from "./components/TacticalTopHeader";
 import {
   COUNTER_UTIL_RADIUS,
   evaluateCounterfactualWargame,
@@ -752,289 +753,42 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#090B0E] text-[#E5E7EB]">
-      {/* VCT MASTERS MATTE TACTICAL HEADER */}
-      <header className="sticky top-0 z-30 border-b border-[#1E232B] bg-[#090B0E]/95 backdrop-blur">
-        <div className="max-w-[1640px] mx-auto px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-[4px] bg-[#FF4655] flex items-center justify-center">
-              <Radar className="w-4 h-4 text-white stroke-[2.5]" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2.5">
-                <h1 className="text-sm font-black tracking-tight text-white uppercase">
-                  Vector<span className="text-[#FF4655]">Scout</span>
-                </h1>
-                {index.walkforward && (
-                  <button
-                    onClick={() => setPanelTab("backtest")}
-                    className="hidden sm:inline-flex items-center gap-1 text-[10.5px] font-mono text-[#9CA3AF] hover:text-white transition"
-                    title="Out-of-sample verified on 783 unseen maps — click for full calibration curve"
-                  >
-                    <CheckCircle2 className="w-3 h-3 text-[#10B981]" />
-                    +{index.walkforward.weakSitePrediction.brierSkillScorePct}% BSS ·{" "}
-                    {(index.walkforward.weakSitePrediction.expectedCalibrationError * 100).toFixed(1)}% ECE
-                  </button>
-                )}
-              </div>
-              <div className="text-[10.5px] font-mono text-[#6B7280]">
-                {index.corpus.seriesCount} GRID series · {index.corpus.gamesCount} maps ·{" "}
-                {(index.corpus.roundsCount / 1000).toFixed(1)}k rds
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center bg-[#111419] border border-[#1E232B] rounded-md p-0.5">
-            <button
-              onClick={() => handleModeSwitch("opponent")}
-              className={`px-2.5 py-1 rounded text-xs font-semibold transition flex items-center gap-1.5 ${
-                mode === "opponent" ? "bg-[#FF4655] text-white" : "text-[#9CA3AF] hover:text-white"
-              }`}
-            >
-              <Eye className="w-3.5 h-3.5" /> Scout Opp
-            </button>
-            <button
-              onClick={() => handleModeSwitch("self")}
-              className={`px-2.5 py-1 rounded text-xs font-semibold transition flex items-center gap-1.5 ${
-                mode === "self" ? "bg-[#E5E7EB] text-[#090B0E]" : "text-[#9CA3AF] hover:text-white"
-              }`}
-            >
-              <Shield className="w-3.5 h-3.5" /> C9 Self-Scout
-            </button>
-            <button
-              onClick={() => handleModeSwitch("matchup")}
-              className={`px-2.5 py-1 rounded text-xs font-semibold transition flex items-center gap-1.5 ${
-                mode === "matchup" ? "bg-[#E5E7EB] text-[#090B0E]" : "text-[#9CA3AF] hover:text-white"
-              }`}
-            >
-              <Swords className="w-3.5 h-3.5" /> H2H
-            </button>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {mode === "matchup" && (
-              <div className="flex items-center gap-1.5">
-                <span className="text-[10px] font-mono text-[#FF4655] font-bold">ATK</span>
-                <select
-                  id="attacker-selector"
-                  name="attackerTeamId"
-                  value={attackerTeamId}
-                  onChange={(e) => setAttackerTeamId(e.target.value)}
-                  aria-label="Select Attacking Team"
-                  className="bg-[#111419] border border-[#262C36] rounded-md px-2.5 py-1 text-xs font-semibold text-white focus:outline-none"
-                >
-                  {index.teams.map((t) => (
-                    <option key={t.teamId} value={t.teamId} className="bg-[#111419]">
-                      {t.name} ({t.games}g)
-                    </option>
-                  ))}
-                </select>
-                <button
-                  onClick={handleSwapMatchupSides}
-                  className="p-1.5 rounded-md bg-[#111419] border border-[#262C36] hover:border-[#4B5563] text-[#9CA3AF] hover:text-white transition"
-                  title="Swap ATK / DEF Teams"
-                  aria-label="Swap Attack and Defense Teams"
-                >
-                  <ArrowLeftRight className="w-3.5 h-3.5" />
-                </button>
-                <span className="text-[10px] font-mono text-[#9CA3AF] font-bold">DEF</span>
-              </div>
-            )}
-
-            <select
-              id="team-selector"
-              name="teamId"
-              value={teamId}
-              onChange={(e) => setTeamId(e.target.value)}
-              aria-label="Select Team"
-              className="bg-[#111419] border border-[#262C36] hover:border-[#4B5563] rounded-md px-2.5 py-1 text-xs font-semibold text-white focus:outline-none"
-            >
-              {(mode === "matchup" ? index.teams : filteredTeams).map((t) => (
-                <option key={t.teamId} value={t.teamId} className="bg-[#111419]">
-                  {t.name} ({t.circuit} · {t.games}g)
-                </option>
-              ))}
-            </select>
-
-            <select
-              id="map-selector"
-              name="mapName"
-              value={mapName}
-              onChange={(e) => handleMapChange(e.target.value)}
-              aria-label="Select Map"
-              className="bg-[#111419] border border-[#262C36] hover:border-[#4B5563] rounded-md px-2.5 py-1 text-xs font-semibold text-white uppercase focus:outline-none"
-            >
-              {dossier &&
-                Object.entries(dossier.maps)
-                  .sort((a, b) => b[1].defRounds + b[1].atkRounds - (a[1].defRounds + a[1].atkRounds))
-                  .map(([m, sec]) => (
-                    <option key={m} value={m} className="bg-[#111419]">
-                      {m.toUpperCase()} ({sec.games}g)
-                    </option>
-                  ))}
-            </select>
-
-            {mode !== "matchup" && (
-              <div className="flex items-center bg-[#111419] border border-[#1E232B] rounded-md p-0.5">
-                <button
-                  onClick={() => {
-                    setSide("defender");
-                    setSelectedAbility(null);
-                  }}
-                  className={`px-2 py-1 rounded text-xs font-semibold transition ${
-                    side === "defender" ? "bg-[#E5E7EB] text-[#090B0E]" : "text-[#9CA3AF] hover:text-white"
-                  }`}
-                >
-                  DEF
-                </button>
-                <button
-                  onClick={() => {
-                    setSide("attacker");
-                    setSelectedAbility(null);
-                  }}
-                  className={`px-2 py-1 rounded text-xs font-semibold transition ${
-                    side === "attacker" ? "bg-[#FF4655] text-white" : "text-[#9CA3AF] hover:text-white"
-                  }`}
-                >
-                  ATK
-                </button>
-              </div>
-            )}
-
-            <button
-              onClick={() => setTimeoutOpen(true)}
-              disabled={!mapSection}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#FF4655] hover:bg-[#E13B49] text-white text-xs font-bold transition disabled:opacity-40"
-              title="Open 60-Second Live Stage Timeout Call-Card + Voice IGL Script"
-            >
-              <Timer className="w-3.5 h-3.5" /> 60s Timeout
-            </button>
-
-            <button
-              onClick={() => setView3D((v) => !v)}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-semibold transition ${
-                view3D
-                  ? "bg-[#E5E7EB] border-[#E5E7EB] text-[#090B0E]"
-                  : "bg-[#111419] hover:border-[#4B5563] border-[#262C36] text-[#E5E7EB]"
-              }`}
-              title="Switch between 2D Tactical Minimap and 3D Extruded Hologram War-Table"
-            >
-              <Box className="w-3.5 h-3.5" /> {view3D ? "2D Map" : "3D Table"}
-            </button>
-
-            <button
-              onClick={handleExportBrief}
-              disabled={!mapSection}
-              className="p-1.5 rounded-md bg-[#111419] hover:border-[#4B5563] border border-[#262C36] text-[#9CA3AF] hover:text-white transition disabled:opacity-40"
-              title="Export 1-Click Coach Pre-Match Brief (.md)"
-            >
-              <Download className="w-3.5 h-3.5" />
-            </button>
-
-            <button
-              onClick={() => dossier && mapSection && exportVectorScoutCardPng(dossier, mapSection, wargameEval)}
-              disabled={!mapSection}
-              className="px-2 py-1 rounded-md bg-[#111419] hover:border-[#FF4655] border border-[#262C36] text-[11px] font-mono font-bold text-white/85 hover:text-white transition disabled:opacity-40"
-              title="Export 1600x900 Stage Coaching Call-Sheet (.PNG) for iPad / Slack"
-            >
-              Card .PNG
-            </button>
-
-            <button
-              onClick={() => setVetoOpen(true)}
-              disabled={!dossier || !attackerDossier}
-              className="px-2.5 py-1 rounded-md bg-[#00AEFF]/15 hover:bg-[#00AEFF]/25 border border-[#00AEFF]/50 text-[11px] font-mono font-bold text-[#7AD6FF] hover:text-white transition disabled:opacity-40"
-              title="Open Multi-Map Bo3 Series Veto & Ban/Pick Advisor (Cloud9 vs Opponent)"
-            >
-              Bo3 Veto
-            </button>
-
-            <button
-              onClick={() => setBriefChapter((c) => (c > 0 ? 0 : 1))}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-mono font-bold transition ${
-                briefChapter > 0
-                  ? "bg-[#10B981] border-[#10B981] text-[#080A0F] animate-pulse"
-                  : "bg-[#111419] hover:border-[#10B981] border-[#262C36] text-[#10B981]"
-              }`}
-              title="Launch Autonomous 4-Chapter 3D Broadcast Coach Director"
-            >
-              {briefChapter > 0 ? `■ Ch ${briefChapter}/4` : "▶ Auto-Brief"}
-            </button>
-            <button
-              onClick={() => setWorkflowOpen(true)}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#111419] hover:border-[#4B5563] border border-[#262C36] text-[#9CA3AF] hover:text-white text-xs font-mono transition"
-              title="Inspect JetBrains IDE + Junie + Shift-Left Physics Gates"
-            >
-              <Cpu className="w-3.5 h-3.5" /> MCP
-            </button>
-          </div>
-        </div>
-
-        {/* MINIMAL SCENARIO RIBBON */}
-        <div className="border-t border-[#171B22] bg-[#0D1015]">
-          <div className="max-w-[1640px] mx-auto px-5 py-1.5 flex items-center gap-2 overflow-x-auto">
-            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#6B7280] shrink-0">
-              Presets
-            </span>
-            {PRESET_SCENARIOS.slice(0, 3).map((sc) => (
-              <button
-                key={sc.id}
-                onClick={() => handleApplyScenario(sc)}
-                title={sc.hint}
-                className={`px-2.5 py-0.5 rounded text-[11px] font-mono whitespace-nowrap border transition ${
-                  activeScenarioId === sc.id
-                    ? "bg-[#E5E7EB] border-[#E5E7EB] text-[#090B0E] font-bold"
-                    : "bg-transparent border-[#1F242D] text-[#9CA3AF] hover:border-[#3B4252] hover:text-white"
-                }`}
-              >
-                {sc.label}
-              </button>
-            ))}
-            <select
-              aria-label="More scouting scenarios"
-              value={PRESET_SCENARIOS.slice(3).some((sc) => sc.id === activeScenarioId) ? (activeScenarioId ?? "") : ""}
-              onChange={(e) => {
-                const sc = PRESET_SCENARIOS.find((x) => x.id === e.target.value);
-                if (sc) handleApplyScenario(sc);
-              }}
-              className="px-2 py-0.5 rounded bg-[#080A0F] border border-[#262C36] text-[11px] font-mono text-[#9CA3AF] hover:text-white outline-none"
-            >
-              <option value="">More Scenarios ▾</option>
-              {PRESET_SCENARIOS.slice(3).map((sc) => (
-                <option key={sc.id} value={sc.id}>{sc.label}</option>
-              ))}
-            </select>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                handleRunCommand();
-              }}
-              className="ml-auto flex items-center gap-1.5 shrink-0"
-            >
-              <input
-                value={cmdInput}
-                onChange={(e) => setCmdInput(e.target.value)}
-                placeholder="Command Desk (e.g. Bo3 veto vs G2 · Walk-forward proof · Counter Lotus)"
-                className="w-64 lg:w-80 bg-[#080A0F] border border-[#262C36] focus:border-[#FF4655] rounded px-2.5 py-0.5 text-[11px] font-mono text-white placeholder-white/35 outline-none"
-              />
-              <button
-                type="submit"
-                className="px-2.5 py-0.5 rounded bg-[#FF4655] hover:bg-[#E13B49] text-white text-[10.5px] font-mono font-bold transition"
-              >
-                Run
-              </button>
-            </form>
-          </div>
-          {cmdToast && (
-            <div className="max-w-[1640px] mx-auto px-5 pb-1.5 flex items-center justify-between gap-2 text-[10.5px] font-mono text-[#10B981]">
-              <span className="truncate">⚡ COMPILER: {cmdToast}</span>
-              <button onClick={() => setCmdToast(null)} className="text-white/45 hover:text-white shrink-0">
-                ×
-              </button>
-            </div>
-          )}
-        </div>
-      </header>
-
+      <TacticalTopHeader
+        index={index}
+        mode={mode}
+        teamId={teamId}
+        attackerTeamId={attackerTeamId}
+        filteredTeams={filteredTeams}
+        dossier={dossier}
+        attackerDossier={attackerDossier}
+        mapName={mapName}
+        mapSection={mapSection}
+        side={side}
+        view3D={view3D}
+        briefChapter={briefChapter}
+        wargameEval={wargameEval}
+        presetScenarios={PRESET_SCENARIOS}
+        activeScenarioId={activeScenarioId}
+        cmdInput={cmdInput}
+        cmdToast={cmdToast}
+        onJumpToBacktest={() => setPanelTab("backtest")}
+        onModeSwitch={handleModeSwitch}
+        onSelectAttackerTeam={setAttackerTeamId}
+        onSwapMatchupSides={handleSwapMatchupSides}
+        onSelectTeam={setTeamId}
+        onSelectMap={handleMapChange}
+        onSelectSide={(nextSide) => { setSide(nextSide); setSelectedAbility(null); }}
+        onOpenTimeout={() => setTimeoutOpen(true)}
+        onToggleView3D={() => setView3D((v) => !v)}
+        onExportBrief={handleExportBrief}
+        onOpenVeto={() => setVetoOpen(true)}
+        onToggleAutoBrief={() => setBriefChapter((c) => (c > 0 ? 0 : 1))}
+        onOpenWorkflow={() => setWorkflowOpen(true)}
+        onApplyScenario={(id) => { const sc = PRESET_SCENARIOS.find((x) => x.id === id); if (sc) handleApplyScenario(sc); }}
+        onCmdInputChange={setCmdInput}
+        onRunCommand={handleRunCommand}
+        onDismissToast={() => setCmdToast(null)}
+      />
       <WorkflowModal
         open={workflowOpen}
         onClose={() => setWorkflowOpen(false)}
