@@ -37,7 +37,7 @@ function rpc(id, method, params = {}) {
   assert.equal(init.result.serverInfo.name, "vectorscout-mcp");
 
   const listed = await rpc(2, "tools/list");
-  assert.equal(listed.result.tools.length, 4);
+  assert.equal(listed.result.tools.length, 5);
 
   const bench = await rpc(3, "tools/call", { name: "list_teams_and_benchmarks", arguments: { circuit: "VCT Tier 1" } });
   const benchJson = JSON.parse(bench.result.content[0].text);
@@ -60,10 +60,19 @@ function rpc(id, method, params = {}) {
   const utilJson = JSON.parse(util.result.content[0].text);
   assert.ok(utilJson.trapClearTargets.length >= 1);
 
+  const spne = await rpc(7, "tools/call", {
+    name: "solve_bo3_spne_veto",
+    arguments: { teamA: "Cloud9", teamB: "G2 Gozen" },
+  });
+  const spneJson = JSON.parse(spne.result.content[0].text);
+  assert.equal(spneJson.statesEvaluated, 974);
+  assert.equal(spneJson.optimalVetoSequence.length, 7);
+
   console.log("MCP_TESTS_OK", {
     tools: listed.result.tools.map((t) => t.name),
     g2LotusAWeakPosterior: bayesJson.sitePosteriors.A.posterior,
-    topTrap: utilJson.trapClearTargets[0],
+    spneBo3WinProbPct: spneJson.spneBo3WinProbPct,
+    spneStates: spneJson.statesEvaluated,
   });
   child.kill();
 })().catch((e) => {

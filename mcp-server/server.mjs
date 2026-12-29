@@ -92,6 +92,18 @@ const TOOLS = [
       required: ["team", "map"],
     },
   },
+  {
+    name: "solve_bo3_spne_veto",
+    description: "Run the exact 974-state Backward-Induction Subgame-Perfect Nash Equilibrium (SPNE) 7-map Bo3 Veto solver modeling real VCT DEF/ATK starting-side asymmetry.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        teamA: { type: "string", description: "Our team ID or name (default: 'Cloud9')" },
+        teamB: { type: "string", description: "Opponent team ID or name (e.g. 'G2 Esports', 'G2 Gozen')" },
+      },
+      required: ["teamB"],
+    },
+  },
 ];
 
 function handleToolCall(name, args = {}) {
@@ -119,6 +131,89 @@ function handleToolCall(name, args = {}) {
         rounds: t.rounds,
         maps: t.maps,
       })),
+    };
+  }
+
+  if (name === "solve_bo3_spne_veto") {
+    const idA = resolveTeamId(args.teamA || "Cloud9");
+    const idB = resolveTeamId(args.teamB);
+    if (!idA || !idB) throw new Error(`Team not found: ${args.teamA || "Cloud9"} vs ${args.teamB}`);
+    const dA = loadTeam(idA);
+    const dB = loadTeam(idB);
+    const allMaps = Array.from(new Set([...Object.keys(dA.maps || {}), ...Object.keys(dB.maps || {})])).sort();
+    const sideWr = (sec, s) => {
+      if (!sec) return 0.5;
+      const r = s === "def" ? sec.defRounds || 0 : sec.atkRounds || 0;
+      const wr = s === "def" ? sec.defWinRate || 0.5 : sec.atkWinRate || 0.5;
+      return Math.max(0.05, Math.min(0.95, (wr * r + 4) / (r + 8)));
+    };
+    const mapWin = (sA, sB, startDef) => {
+      const bt = (a, b) => 1 / (1 + Math.exp(-(logit(a) - logit(b))));
+      const pD = bt(sideWr(sA, "def"), sideWr(sB, "atk"));
+      const pK = bt(sideWr(sA, "atk"), sideWr(sB, "def"));
+      const rWr = startDef ? (12 * pD + 9.5 * pK) / 21.5 : (12 * pK + 9.5 * pD) / 21.5;
+      return sigmoid((rWr - 0.5) * 9.8 * 1.7);
+    };
+    const pool = allMaps
+      .map((m) => ({
+        map: m,
+        games: (dA.maps?.[m]?.games || 0) + (dB.maps?.[m]?.games || 0),
+        pDef: mapWin(dA.maps?.[m], dB.maps?.[m], true),
+        pAtk: mapWin(dA.maps?.[m], dB.maps?.[m], false),
+      }))
+      .sort((a, b) => b.games - a.games)
+      .slice(0, 7);
+    if (pool.length < 7) throw new Error("Need at least 7 shared/archived maps for SPNE Bo3 veto.");
+    const info = pool.map((x) => ({
+      map: x.map,
+      pA: Math.min(x.pDef, x.pAtk),
+      pB: Math.max(x.pDef, x.pAtk),
+      pDec: 0.5 * (x.pDef + x.pAtk),
+    }));
+    const bo3 = (a, b, c) => a * b + a * (1 - b) * c + (1 - a) * b * c;
+    const memo = new Map();
+    const rec = (mask, turn, p1, p2) => {
+      if (turn === 6) {
+        let dec = 0;
+        while (((mask >> dec) & 1) === 0) dec++;
+        return { val: bo3(info[p1].pA, info[p2].pB, info[dec].pDec), move: dec };
+      }
+      const key = (mask << 10) | (turn << 6) | ((p1 >= 0 ? p1 : 7) << 3) | (p2 >= 0 ? p2 : 7);
+      const hit = memo.get(key);
+      if (hit) return hit;
+      const isMax = turn % 2 === 0;
+      let bestVal = isMax ? -1 : 2;
+      let bestMove = -1;
+      for (let i = 0; i < 7; i++) {
+        if (((mask >> i) & 1) === 0) continue;
+        const r = rec(mask & ~(1 << i), turn + 1, turn === 2 ? i : p1, turn === 3 ? i : p2);
+        if ((isMax && r.val > bestVal) || (!isMax && r.val < bestVal)) {
+          bestVal = r.val;
+          bestMove = i;
+        }
+      }
+      const out = { val: bestVal, move: bestMove };
+      memo.set(key, out);
+      return out;
+    };
+    const full = (1 << 7) - 1;
+    const root = rec(full, 0, -1, -1);
+    const turns = ["A_BAN_1", "B_BAN_1", "A_PICK_1", "B_PICK_2", "A_BAN_2", "B_BAN_2", "DECIDER"];
+    const sequence = [];
+    let m = full, p1 = -1, p2 = -1;
+    for (let t = 0; t <= 6; t++) {
+      const r = rec(m, t, p1, p2);
+      sequence.push({ step: turns[t], map: info[r.move].map });
+      if (t === 2) p1 = r.move;
+      if (t === 3) p2 = r.move;
+      m &= ~(1 << r.move);
+    }
+    return {
+      teamA: dA.name,
+      teamB: dB.name,
+      spneBo3WinProbPct: Number((root.val * 100).toFixed(2)),
+      statesEvaluated: memo.size,
+      optimalVetoSequence: sequence,
     };
   }
 
