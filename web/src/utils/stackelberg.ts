@@ -426,12 +426,16 @@ export function solveSpatialStackelbergPlaybook(
       if (bestD < 3600) siteAnchorCounts[closestS] += 1;
     }
 
+    // Compute ALL sites in ONE call to computeAntiStratRoutes (eliminates 3x duplicate A* runs per setup!)
+    const cmpAll = computeAntiStratRoutes(mapData, isolatedSection, field, startWorld, sites[0]);
+    const scoreBySite = new Map(cmpAll.allSiteScores.map((x) => [x.site, x]));
+
     sites.forEach((s) => {
-      const cmp = computeAntiStratRoutes(mapData, isolatedSection, field, startWorld, s);
+      const sc = scoreBySite.get(s);
       const anchorPenalty = (siteAnchorCounts[s] - 1.5) * 0.085;
 
-      const optRiskNorm = cmp.optimalRoute.compositeScore / 100;
-      const dirRiskNorm = cmp.directRoute.compositeScore / 100;
+      const optRiskNorm = (sc ? sc.optimalRisk : cmpAll.optimalRoute.compositeScore) / 100;
+      const dirRiskNorm = (sc ? sc.directRisk : cmpAll.directRoute.compositeScore) / 100;
       // Direct fast hit gains small tempo edge (+3.5%) if clear, but pays full choke risk
       const evOpt = Math.max(0.08, Math.min(0.92, baseAtkWin + 0.16 * (0.45 - optRiskNorm) - anchorPenalty));
       const evDir = Math.max(0.08, Math.min(0.92, baseAtkWin + 0.035 + 0.22 * (0.45 - dirRiskNorm) - anchorPenalty * 1.15));
@@ -572,7 +576,7 @@ export function optimizeCounterUtilityKit(
 
   const evalKitScore = (kit: CounterUtilityItem[]): number => {
     const { field } = buildCounterfactualThreatField(mapData, defSection, timeFilter, kit);
-    const cmp = computeAntiStratRoutes(mapData, defSection, field, startWorld, targetSite);
+    const cmp = computeAntiStratRoutes(mapData, defSection, field, startWorld, targetSite, undefined, true);
     // Minimize average of direct + optimal route risk so both fast-hit and wrap benefit
     return 0.65 * cmp.directRoute.compositeScore + 0.35 * cmp.optimalRoute.compositeScore;
   };

@@ -1,0 +1,21 @@
+{
+  "version": "v21.0",
+  "target": "VectorScout Spatial Stackelberg Playbook + Single-Site CELF Utility Optimizer (dijkstra.ts + stackelberg.ts)",
+  "optimization": "Eliminated 3x redundant multi-site A* evaluations per defensive setup in solveSpatialStackelbergPlaybook (reusing allSiteScores in a single pass) and added singleSiteOnly=true fast-path in computeAntiStratRoutes for optimizeCounterUtilityKit",
+  "before_v17": {
+    "playbookAvgMs": 94.2,
+    "kitOptMs": 180.82,
+    "dualityGap": 0.003577
+  },
+  "after_v21": {
+    "playbookAvgMs": 39.34,
+    "playbookSpeedup": "2.39x",
+    "kitOptMs": 47.41,
+    "kitOptSpeedup": "3.81x",
+    "dualityGap": 1.1102230246251565e-16,
+    "nashValue": 0.560907,
+    "bitExactMatch": true,
+    "kitIds": ["opt-clear-shear-B Main-5926", "opt-recon-B Site-6978"],
+    "kitDrops": [2.4, 1.4]
+  }
+}

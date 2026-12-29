@@ -482,7 +482,8 @@ export function computeAntiStratRoutes(
   field: ThreatField,
   startWorld: [number, number],
   targetSite: string | "auto",
-  customWaypoints?: Array<[number, number]>
+  customWaypoints?: Array<[number, number]>,
+  singleSiteOnly = false
 ): AntiStratComparison {
   const g = mapData.gridSize;
   const { minX, maxX, minY, maxY } = mapData.bounds;
@@ -493,7 +494,11 @@ export function computeAntiStratRoutes(
     Math.max(0, Math.min(g - 1, Math.floor((wy - minY) / ch))),
   ];
 
-  const sites = Object.entries(mapData.landmarks.sites);
+  const allSites = Object.entries(mapData.landmarks.sites);
+  const sites =
+    singleSiteOnly && targetSite !== "auto" && mapData.landmarks.sites[targetSite]
+      ? ([[targetSite, mapData.landmarks.sites[targetSite]]] as Array<[string, { x: number; y: number }]>)
+      : allSites;
   const sCell = toCell(startWorld[0], startWorld[1]);
 
   const allSiteResults: Array<{
