@@ -1,45 +1,41 @@
-# VectorScout v6 — 30-Second Judge Fast-Path
+# VectorScout v25.0 — 30-Second Judge Fast-Path
 
 > **Cloud9 × JetBrains: Sky's The Limit Hackathon 2026**
-> **Category 1:** VALORANT / Game Changers Tactical Scouting, Utility & Operator Profiler
-> **Bonus Track:** Best AI-Powered Workflow Story
+> **Category 1:** VALORANT / Game Changers Tactical Scouting, Counterfactual Wargame & Exact Game-Theory Engine
+> **Bonus Track:** Best AI-Powered Workflow Story ([`AI_SHOWCASE.md`](./AI_SHOWCASE.md))
 
 ---
 
 ## 1. Live Interactive Verification (Zero Login, Zero Setup)
-Open **[https://phucpm89.github.io/VectorScout/](https://phucpm89.github.io/VectorScout/)** and click the **1-Click Scenarios** bar at the top:
+Open **[https://phucpm89.github.io/VectorScout/](https://phucpm89.github.io/VectorScout/)** — zero login, instant load:
 
-1. **`🧊 3D Hologram Table` + `⏱ 60s Timeout`** (`0–12s`):
-   - Orbit the **60fps 3D Extruded Tactical War-Table** (`wallHex` extruded to real `ΔZ` elevation, 3D parabolic utility arcs, 3D Smoke Domes clipping 4D Operator lasers, marching emerald Dijkstra execute pulse).
-   - Click **`60s Timeout`** in the header to toggle **Full / Force / Eco** enemy economy, inspect the **Next-Match Habit Persistence Audit** (`LOCKED META` vs `PATCH SHIFTING`), and click **`🔊 Speak IGL Call`** for a live spoken tactical timeout script.
-
-1. **`⚡ Wargame + Stackelberg`** (`0–10s`):
-   - Click **`⚡ Auto-Optimize 3-Util`** in the right panel (or click anywhere on the Riot-aligned Lotus minimap to drop Smokes / Shock Clears / Recon).
-   - Watch **2.5D Line-of-Sight Raycast** physically sever G2's 4D Operator sightlines (`✕ CUT`), neutralize Sentinel traps, re-route the 2.5D Dijkstra Anti-Strat path live, scrub **`Δt` timing shift (`-2s..+3s`)** across archived GRID pro rounds, and inspect the **OMWU Minimax Stackelberg Playbook** (`duality gap < 0.5%`).
-2. **`Joint Bayes (2 Cues)`** (`10–15s`):
-   - Multi-signal Empirical Bayes updates weak-site posteriors simultaneously from **SPOTTED (`✓`)** + **CONFIRMED ABSENT (`✕`)** `0–15s` utility cues — directly coupled into the Dijkstra threat field.
-3. **`C9 Haven 4D Op` & `C9 GC Self-Scout`** (`15–20s`):
-   - Dedicated self-scouting for both **Cloud9 (VCT Tier 1)** and **Cloud9 GC (Game Changers)** with Anti-Survivorship Full-Presence 4D Operator tracking (`52.8% → 95.1%` round coverage) and 1-click **20s 2D Proof Replays**.
-4. **`Backtest` Tab + `JetBrains AI` Modal** (`20–30s`):
-   - Inspect strict chronological **70/30 Walk-Forward Out-of-Sample Backtest** (`+5.36%` Brier Skill Score, `1.7%` ECE on **783 unseen future maps / 8,179 defense rounds**), automated **+0.30m Shift-Left Physics Gate (`9 PASS / 10 REJECTED`)**, and JetBrains IDE + MCP provenance.
+1. **Instant 3-Second Coach Brief (`CALL #1 / #2 / #3`):**
+   - Look immediately at the top of the right panel: **3 Ordered Counter Calls** (`Weak-Site Exploit`, `4D Operator Corridor`, `Dominant Sentinel Placeable`), each backed by exact `k/n` counts, Wilson 95% CIs, and automatic **`LOW SAMPLE (n < 15)`** abstention.
+2. **Exact Primal-Dual Simplex LP + CELF Submodular Wargame (`Wargame` tab):**
+   - Click **`⚡ Auto-Optimize 3-Util`** (CELF submodular optimizer — `47.4 ms`, **`3.81×`** speedup, bit-exact) or click directly on the `99.7%`-aligned Riot Lotus minimap to drop Smokes/Clears/Recons.
+   - Watch **2.5D Line-of-Sight Raycast** sever 4D Operator sightlines (`✕ CUT`), neutralize Sentinel traps, stress-test execute routes against archived real GRID pro rounds (`SAVED` / `CAUGHT`), and solve the **Exact Primal-Dual Simplex LP Zero-Sum Nash Equilibrium (`dualityGap = 1.11e-16` IEEE-754 machine epsilon, `10.66×` faster than OMWU)**.
+3. **Exact 7-Map Asymmetric Side-Choice Bo3 Veto SPNE (`Bo3 Veto` button):**
+   - Solves all `974` subgame states in `0.16 ms` under true VCT starting-side selection rules — proven across **all `861` (`42×41/2`) real VCT & GC pro matchups**: **never worse (`861/861`)** and **strictly beats Greedy on `107/861` matchups (up to `+3.11%` Bo3 win prob)**.
+4. **Exact Raiffa-Schlaifer EVSI + 5-Fold LOMO Hierarchical EB (`Frontier` & `Backtest` tabs):**
+   - Inspect the **Bellman 2-Step Adaptive Probe Policy Tree** (zero magic multipliers), **5-Fold LOMO CV Hierarchical EB Prior (`-20.3%` MSE across `422` team-maps / `24,542` held-out rounds)**, and strict chronological **70/30 Walk-Forward Proof (`783` unseen future maps: `0.1719` Brier, `+5.36%` BSS, `1.7%` ECE, `7.29×` Placeable P@3, `4.10×` 4D Op Top-2)**.
 
 ---
 
-## 2. How to Verify Every Engineering Claim Locally (<60s)
+## 2. Verify Every Claim Locally (<60s)
 
 ```bash
-# 1. Python ETL, 2.5D Geometry, Riot Callout Homography & Joint Bayes Suite (10 tests)
+# 1. Python ETL, 2.5D Geometry & Joint Bayes Suite (10/10 Pytest)
 python -m pytest -v etl/tests/
 
-# 2. Frontend Mathematical Engines (Joint Bayes, Dijkstra, OMWU Minimax, 2.5D Raycast Wargame, 13-Map Invariants — 10 tests)
-cd web && npm ci && npm test && npm run build
+# 2. Frontend Mathematical Engines, Simplex LP, Bo3 SPNE & 13-Map Invariants (32/32 Vitest)
+cd web && npm ci && npm test -- --run && npm run build
 
-# 3. JetBrains AI / Junie Model Context Protocol (MCP) Server Contract Suite (4 tools, JSON-RPC 2.0)
+# 3. JetBrains AI / Junie MCP Server Contract Suite (5 live JSON-RPC 2.0 tools incl. solve_bo3_spne_veto)
 cd .. && node mcp-server/test_mcp.mjs
 ```
 
 ---
 
-## 3. JetBrains Tools & GRID License Compliance
-- **IDE Integration:** [`.idea/runConfigurations/`](./.idea/runConfigurations/) (`ETL_Pipeline`, `Pytest_Suite`, `Web_Dev_Server`, `MCP_Server`), [`.junie/guidelines.md`](./.junie/guidelines.md), [`qodana.yaml`](./qodana.yaml), and [`mcp-server/server.mjs`](./mcp-server/server.mjs).
-- **CI Guardrails:** [`.github/workflows/ci.yml`](./.github/workflows/ci.yml) runs `pytest`, `vitest`, `mcp-server/test_mcp.mjs`, production Vite build, and an automated **Zero-GRID-Leak Guard** proving zero raw `.zst`/`.jsonl`/`meta/*.csv` files exist in Git.
+## 3. JetBrains Tools, Benchmark Receipts & GRID Compliance
+- **Receipts:** [`benchmarks/walkforward_report.json`](./benchmarks/walkforward_report.json), [`v11_falsification_bench.json`](./benchmarks/v11_falsification_bench.json), [`v18_simplex_celf_bench.json`](./benchmarks/v18_simplex_celf_bench.json), [`v21_singlepass_routes_bench.json`](./benchmarks/v21_singlepass_routes_bench.json), [`v24_tournament_spne_861_bench.json`](./benchmarks/v24_tournament_spne_861_bench.json).
+- **IDE & CI:** [`.idea/runConfigurations/`](./.idea/runConfigurations/), [`.junie/guidelines.md`](./.junie/guidelines.md), [`qodana.yaml`](./qodana.yaml), [`mcp-server/server.mjs`](./mcp-server/server.mjs), and automated **Zero-GRID-Leak Guard** in [`.github/workflows/ci.yml`](./.github/workflows/ci.yml).

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   ArrowLeftRight,
   Box,
@@ -6,6 +6,7 @@ import {
   Cpu,
   Download,
   Eye,
+  MoreHorizontal,
   Radar,
   Shield,
   Swords,
@@ -94,6 +95,7 @@ export const TacticalTopHeader: React.FC<TacticalTopHeaderProps> = ({
   onRunCommand,
   onDismissToast,
 }) => {
+  const [toolsOpen, setToolsOpen] = useState(false);
   return (
     <header className="sticky top-0 z-30 border-b border-[#1E232B] bg-[#090B0E]/95 backdrop-blur">
       <div className="max-w-[1640px] mx-auto px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
@@ -246,6 +248,15 @@ export const TacticalTopHeader: React.FC<TacticalTopHeaderProps> = ({
           </button>
 
           <button
+            onClick={onOpenVeto}
+            disabled={!dossier || !attackerDossier}
+            className="px-2.5 py-1 rounded-md bg-[#00AEFF]/15 hover:bg-[#00AEFF]/25 border border-[#00AEFF]/50 text-[11px] font-mono font-bold text-[#7AD6FF] hover:text-white transition disabled:opacity-40"
+            title="Open Exact 7-Map Asymmetric Bo3 Series Veto SPNE (Cloud9 vs Opponent)"
+          >
+            Bo3 Veto
+          </button>
+
+          <button
             onClick={onToggleView3D}
             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-semibold transition ${
               view3D
@@ -257,51 +268,61 @@ export const TacticalTopHeader: React.FC<TacticalTopHeaderProps> = ({
             <Box className="w-3.5 h-3.5" /> {view3D ? "2D Map" : "3D Table"}
           </button>
 
-          <button
-            onClick={onExportBrief}
-            disabled={!mapSection}
-            className="p-1.5 rounded-md bg-[#111419] hover:border-[#4B5563] border border-[#262C36] text-[#9CA3AF] hover:text-white transition disabled:opacity-40"
-            title="Export 1-Click Coach Pre-Match Brief (.md)"
-          >
-            <Download className="w-3.5 h-3.5" />
-          </button>
-
-          <button
-            onClick={() => dossier && mapSection && exportVectorScoutCardPng(dossier, mapSection, wargameEval)}
-            disabled={!mapSection}
-            className="px-2 py-1 rounded-md bg-[#111419] hover:border-[#FF4655] border border-[#262C36] text-[11px] font-mono font-bold text-white/85 hover:text-white transition disabled:opacity-40"
-            title="Export 1600x900 Stage Coaching Call-Sheet (.PNG) for iPad / Slack"
-          >
-            Card .PNG
-          </button>
-
-          <button
-            onClick={onOpenVeto}
-            disabled={!dossier || !attackerDossier}
-            className="px-2.5 py-1 rounded-md bg-[#00AEFF]/15 hover:bg-[#00AEFF]/25 border border-[#00AEFF]/50 text-[11px] font-mono font-bold text-[#7AD6FF] hover:text-white transition disabled:opacity-40"
-            title="Open Multi-Map Bo3 Series Veto & Ban/Pick Advisor (Cloud9 vs Opponent)"
-          >
-            Bo3 Veto
-          </button>
-
-          <button
-            onClick={onToggleAutoBrief}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-mono font-bold transition ${
-              briefChapter > 0
-                ? "bg-[#10B981] border-[#10B981] text-[#080A0F] animate-pulse"
-                : "bg-[#111419] hover:border-[#10B981] border-[#262C36] text-[#10B981]"
-            }`}
-            title="Launch Autonomous 4-Chapter 3D Broadcast Coach Director"
-          >
-            {briefChapter > 0 ? `■ Ch ${briefChapter}/4` : "▶ Auto-Brief"}
-          </button>
-          <button
-            onClick={onOpenWorkflow}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#111419] hover:border-[#4B5563] border border-[#262C36] text-[#9CA3AF] hover:text-white text-xs font-mono transition"
-            title="Inspect JetBrains IDE + Junie + Shift-Left Physics Gates"
-          >
-            <Cpu className="w-3.5 h-3.5" /> MCP
-          </button>
+          <div className="relative">
+            <button
+              onClick={() => setToolsOpen((v) => !v)}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md border text-xs font-mono font-semibold transition ${
+                toolsOpen || briefChapter > 0
+                  ? "bg-[#10B981]/20 border-[#10B981] text-[#6EE7B7]"
+                  : "bg-[#111419] hover:border-[#4B5563] border-[#262C36] text-[#9CA3AF] hover:text-white"
+              }`}
+              title="Coach Exports, Auto-Brief Director & JetBrains MCP Inspector"
+            >
+              <MoreHorizontal className="w-3.5 h-3.5" /> {briefChapter > 0 ? `Ch ${briefChapter}/4` : "Tools"}
+            </button>
+            {toolsOpen && (
+              <div className="absolute right-0 mt-1.5 w-52 rounded-lg bg-[#0D1017] border border-[#262C36] shadow-2xl p-1.5 flex flex-col gap-1 z-50">
+                <button
+                  onClick={() => {
+                    onToggleAutoBrief();
+                    setToolsOpen(false);
+                  }}
+                  className="w-full text-left px-2.5 py-1.5 rounded text-xs font-mono text-[#10B981] hover:bg-white/5 flex items-center justify-between"
+                >
+                  <span>{briefChapter > 0 ? "■ Stop Auto-Brief" : "▶ 4-Ch Auto-Brief"}</span>
+                </button>
+                <button
+                  onClick={() => {
+                    if (dossier && mapSection) exportVectorScoutCardPng(dossier, mapSection, wargameEval);
+                    setToolsOpen(false);
+                  }}
+                  disabled={!mapSection}
+                  className="w-full text-left px-2.5 py-1.5 rounded text-xs font-mono text-white/85 hover:bg-white/5 disabled:opacity-40"
+                >
+                  Export Stage Card (.PNG)
+                </button>
+                <button
+                  onClick={() => {
+                    onExportBrief();
+                    setToolsOpen(false);
+                  }}
+                  disabled={!mapSection}
+                  className="w-full text-left px-2.5 py-1.5 rounded text-xs font-mono text-white/80 hover:bg-white/5 disabled:opacity-40 inline-flex items-center gap-1.5"
+                >
+                  <Download className="w-3 h-3" /> Export Brief (.md)
+                </button>
+                <button
+                  onClick={() => {
+                    onOpenWorkflow();
+                    setToolsOpen(false);
+                  }}
+                  className="w-full text-left px-2.5 py-1.5 rounded text-xs font-mono text-[#9CA3AF] hover:text-white hover:bg-white/5 inline-flex items-center gap-1.5 border-t border-white/10 pt-1.5 mt-0.5"
+                >
+                  <Cpu className="w-3 h-3" /> JetBrains MCP & Gate
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
