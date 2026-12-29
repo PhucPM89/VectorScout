@@ -793,11 +793,33 @@ export const TacticalMapCanvas: React.FC<Props> = ({
             ctx.lineWidth = 1.6;
             ctx.stroke();
 
+            // Broadcast tactical target ring + crisp pill label on high-confidence hotspots
+            if (displayRate >= 0.25) {
+              ctx.beginPath();
+              ctx.arc(cx, cy, Math.max(11, radius * 0.72), 0, Math.PI * 2);
+              ctx.strokeStyle = `${col}bb`;
+              ctx.lineWidth = 1.3;
+              ctx.setLineDash([4, 3]);
+              ctx.stroke();
+              ctx.setLineDash([]);
+            }
+
             if (displayRate >= 0.14 || selectedAbility) {
-              ctx.font = "700 10px 'JetBrains Mono', monospace";
+              const lbl = displayRate >= 0.3 ? `${Math.round(displayRate * 100)}% · ${cl.zone.toUpperCase()}` : `${Math.round(displayRate * 100)}%`;
+              ctx.font = "700 9.5px 'JetBrains Mono', monospace";
+              const tw = ctx.measureText(lbl).width + 10;
+              const ty = cy - Math.max(13, radius * 0.68);
+              if (displayRate >= 0.3) {
+                ctx.fillStyle = "rgba(7, 11, 20, 0.9)";
+                ctx.fillRect(cx - tw / 2, ty - 7, tw, 14);
+                ctx.strokeStyle = `${col}88`;
+                ctx.lineWidth = 1;
+                ctx.strokeRect(cx - tw / 2, ty - 7, tw, 14);
+              }
               ctx.fillStyle = "#f8fafc";
               ctx.textAlign = "center";
-              ctx.fillText(`${Math.round(displayRate * 100)}%`, cx, cy - Math.max(10, radius * 0.6));
+              ctx.textBaseline = "middle";
+              ctx.fillText(lbl, cx, ty);
             }
           }
           ctx.restore();

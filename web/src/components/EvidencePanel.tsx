@@ -244,7 +244,13 @@ export const EvidencePanel: React.FC<Props> = ({
         {/* ==================== 1. COACH BRIEF ==================== */}
         {tab === "callouts" && (
           <>
-            <CoachTldrCard teamName={teamName} mapName={mapSection.map} isSelfScout={isSelfScout} tldr={tldr} />
+            <CoachTldrCard
+              teamName={teamName}
+              mapName={mapSection.map}
+              isSelfScout={isSelfScout}
+              tldr={tldr}
+              onJumpTab={(t) => onTabChange(t)}
+            />
             <DynamicFilterBar
               players={filterOpts.players}
               agents={filterOpts.agents}
