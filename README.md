@@ -20,7 +20,9 @@ Powered by **817 official GRID VALORANT & Game Changers series (`1,983` maps · 
 | **4D Full-Presence Operator Top-2 Hit Rate** (`1,649` unseen Op rds) | **`35.66%`** | `8.69%` (Uniform) | **`4.10×` lift** (`52.8%→95.1%` coverage) | [`walkforward_report.json`](./benchmarks/walkforward_report.json) |
 | **5-Fold LOMO CV Hierarchical EB Prior** (`422` team-maps, `24,542` rds) | **`0.00866` MSE** | `0.01086` (Naive) / `0.01101` (Map) | **`-20.3%` MSE** (`5/5` folds positive DNA lift) | [`v11_falsification_bench.json`](./benchmarks/v11_falsification_bench.json) |
 | **Exact 7-Map Asymmetric Side-Choice Bo3 SPNE** (`41` real opponents) | **`974` states (`0.22ms`)** | Greedy Veto | **Beats Greedy on `9/41` teams (up to `+2.03%`)** | [`v12_falsification_bench.json`](./benchmarks/v12_falsification_bench.json) |
-| **Automated Verification Suite** (`Vitest + Pytest + MCP + CI`) | **`30/30` TS + `10/10` Py** | Zero raw GRID files committed | **CI + GitHub Pages GREEN** | [`.github/workflows/`](./.github/workflows/) |
+| **Exact Primal-Dual Simplex LP Zero-Sum Nash** (`50×` solves) | **`2.80 ms` (`1.11e-16` gap)** | `29.88 ms` (`0.0036` OMWU) | **`10.66×` faster · machine-epsilon Nash** | [`v18_simplex_celf_bench.json`](./benchmarks/v18_simplex_celf_bench.json) |
+| **CELF Submodular Counter-Utility + Co-Evolution Speedup** | **`88.5 ms` kit / `384 ms` CoEvo** | `180.8 ms` / `953 ms` | **`2.04×` kit · `2.48×` CoEvo (bit-exact)** | [`v16_coevo_speedup_bench.json`](./benchmarks/v16_coevo_speedup_bench.json) |
+| **Automated Verification Suite** (`Vitest + Pytest + 5-Tool MCP + CI`) | **`32/32` TS + `10/10` Py + `5` MCP** | Zero raw GRID files committed | **CI + GitHub Pages GREEN** | [`.github/workflows/`](./.github/workflows/) |
 
 ---
 
@@ -37,14 +39,14 @@ Powered by **817 official GRID VALORANT & Game Changers series (`1,983` maps · 
 5. **2.5D Counterfactual Wargame, 20s Archived Pro Replays & 60fps 3D Hologram War-Table:**
    - Drop Smokes/Shock Clears on official Riot minimaps to physically sever 4D Op sightlines, stress-test execute routes against archived real GRID defender trajectories, and inspect **8D Behavioral DNA Twins** across all 42 VCT + Game Changers teams.
 6. **Runnable JetBrains MCP Server (`mcp-server/server.mjs`) + PyCharm/WebStorm/Junie Workflow:**
-   - Exposes 4 live JSON-RPC 2.0 scouting/Bayes tools directly to JetBrains AI Assistant & Junie.
+   - Exposes **5 live JSON-RPC 2.0 tools** (`list_teams_and_benchmarks`, `scout_team_map`, `evaluate_joint_bayes`, `recommend_counter_utility`, `solve_bo3_spne_veto`) directly to JetBrains AI Assistant & Junie.
 
 ---
 
 ## Quickstart & Verification
 
 ```bash
-# 1. Frontend unit tests (30/30 Vitest) & production build
+# 1. Frontend unit tests (32/32 Vitest) & production build
 cd web
 npm ci
 npm test -- --run
