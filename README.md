@@ -5,7 +5,7 @@
 
 ![VectorScout Live Tactical War-Room showing 3 Ordered Counter Calls and 99.7% Aligned Official Riot Lotus Minimap](./docs/hero.png)
 
-**[▶ Launch Live App](https://phucpm89.github.io/VectorScout/)** · **[Watch 3-Min Demo Video](https://youtu.be/FAE9SwfWwdI)** · **[30-Second Judge Fast-Path](./JUDGE.md)** · **[JetBrains AI Workflow Story ($1,000 Bonus)](./AI_SHOWCASE.md)** · **[JetBrains Bonus Video](https://youtu.be/dZA6u_EHAoI)**
+**[▶ Launch Live App](https://phucpm89.github.io/VectorScout/)** · **[Watch 3-Min Demo Video](https://youtu.be/d9I0zbatQ9g)** · **[30-Second Judge Fast-Path](./JUDGE.md)** · **[JetBrains AI Workflow Story ($1,000 Bonus)](./AI_SHOWCASE.md)** · **[JetBrains Bonus Video](https://youtu.be/dZA6u_EHAoI)**
 
 ---
 
