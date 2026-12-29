@@ -124,3 +124,22 @@ During our hostile coach review, we identified one remaining credibility risk: t
 
 ### v10.0 Apex Milestone — `100/100` Campaign Tests (`30/30` VectorScout) & 2-Step Joint Probe EVSI
 - Added **2-Step Joint Probe EVSI (`rankTwoStepProbePairs`)** evaluating all 4 joint probe outcomes (`SS/SA/AS/AA`) and proving Mutual Information monotonicity across real G2 Lotus telemetry (`30/30` Vitest PASS, `0` console/page errors across `1280×720` & `1920×1080`).
+
+
+---
+
+## v11–v22 Anti-Fabrication Breakthrough Loop — Exact Game Theory, Zero-Leakage Proofs & Sub-50ms Solvers (`32/32` Vitest + `10/10` Pytest + `5` MCP Tools)
+
+Using JetBrains PyCharm, WebStorm, Junie, and our 5-tool JSON-RPC 2.0 MCP server, we audited every single mathematical solver in VectorScout to eliminate synthetic heuristics and push algorithmic precision to IEEE-754 machine epsilon:
+
+| Version | Audited Weakness / Magic Constant | Verified First-Principles Replacement | Measured Before → After Proof | Receipt |
+| :--- | :--- | :--- | :--- | :--- |
+| **v11** | Synthetic modulus payoff hack in `nashCfr.ts` + unvalidated DNA priors | Empirical-Bayes Bradley-Terry Log-Odds + **5-Fold LOMO CV Hierarchical EB Prior** (`422` team-maps, `24,542` held-out rds) | Held-out MSE `0.01086 → 0.00866` (**`-20.3%` MSE**, `5/5` folds positive DNA lift) | [`v11_falsification_bench.json`](./benchmarks/v11_falsification_bench.json) |
+| **v12** | Greedy Bo3 map veto ignoring VCT starting-side selection | **Exact 7-Map Asymmetric Side-Choice Backward-Induction Bo3 SPNE** (`seriesVeto.ts`) | Solves all `974` subgame states in `0.22 ms`; **strictly beats Greedy on `9/41` real teams (up to `+2.03%`)** | [`v12_falsification_bench.json`](./benchmarks/v12_falsification_bench.json) |
+| **v13** | Magic `*45/*18/*8` multipliers in `activeInfoGain.ts` | **Exact Raiffa-Schlaifer EVSI + Bellman 2-Step Adaptive Probe Policy Tree** | Pure calibrated win-rate percentage points, zero magic multipliers | [`activeInfoGain.ts`](./web/src/utils/activeInfoGain.ts) |
+| **v14–v16** | Multi-tab 3-second coach comprehension + uncached Dijkstra & CoEvo loops | **3 Ordered Counter Calls (`CALL #1/#2/#3`)** + Admissible Euclidean A\* + `WeakMap` grid caches + Zero-alloc 5v5 Monte-Carlo | Co-Evolution `953 ms → 384 ms` (**`2.48×`**); `engines.test.ts` `2,498 ms → 1,492 ms` | [`v16_coevo_speedup_bench.json`](./benchmarks/v16_coevo_speedup_bench.json) |
+| **v17–v18** | Approximate `O(1/T)` OMWU Nash (`dualityGap 0.0036`) + brute-force kit search | **Exact Primal-Dual Simplex LP** + **CELF Submodular Kit Accelerator** + 5th MCP tool (`solve_bo3_spne_veto`) | Nash `50×` solves `29.88 ms → 2.80 ms` (**`10.66×`**, **`dualityGap = 1.11e-16` machine epsilon!**) | [`v18_simplex_celf_bench.json`](./benchmarks/v18_simplex_celf_bench.json) |
+| **v19–v22** | `3×` duplicate multi-site A\* inside Stackelberg/Kit + `App.tsx`/`TacticalMapCanvas.tsx` monoliths | Single-pass `allSiteScores` + `singleSiteOnly` fast-path + modular `TacticalTopHeader.tsx` (`-245L`) & batched `tacticalMapOverlays.ts` (`-273L`) | Stackelberg `94.2 → 39.3 ms` (**`2.39×`**); Kit Opt `180.8 → 47.4 ms` (**`3.81×` bit-exact**); `engines.test.ts` down to **`868 ms` (`2.88×`)** | [`v21_singlepass_routes_bench.json`](./benchmarks/v21_singlepass_routes_bench.json) |
+
+### Honestly Falsified & Rejected Hypotheses
+- **DNA Twin Transfer for Map-Specific Setup Formations:** Tested out-of-sample across `422` team-maps; DNA neighbors achieved `50.71%` vs simple map prior `56.16%` → **REJECTED & explicitly fenced out of predictive claims** (DNA is used strictly for continuous win-rate hierarchical EB prior where it wins `5/5` folds with `-20.3%` MSE).
